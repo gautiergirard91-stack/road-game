@@ -532,6 +532,7 @@ function startTutorial() {
   $('#pause-overlay').classList.remove('active');
   $('#tut-banner').classList.remove('hidden');
   hudLevel.textContent = '👶 Tutoriel';
+  const lb0 = $('#lane-btns'); if (lb0) lb0.classList.add('hidden'); // v1.3.95 : pas de boutons de voie au tutoriel
   hudScore.textContent = '0';
   hudCombo.textContent = '';
   continuesThisRun = 0;
@@ -1250,6 +1251,8 @@ function startLevel(level, replayRep = null) {
   hudLevel.textContent = `${level.id}. ${level.name}`;
   if (replayRep) hudLevel.textContent = '▶ REPLAY · ' + hudLevel.textContent; // v1.3.79 : badge mode lecture
   if (save.training) hudLevel.textContent = '🎓 ENTRAÎNEMENT · ' + hudLevel.textContent; // v1.3.82 #1
+  const laneBtns = $('#lane-btns'); // v1.3.95 : boutons de voie = mode pilote uniquement (pas en replay)
+  if (laneBtns) laneBtns.classList.toggle('hidden', !!replayRep || save.difficulty !== 'pilote');
   hudScore.textContent = '0';
   const ht0 = $('#hud-time'); if (ht0) ht0.textContent = '0:00.00';
   clearInterval(hudTimer); // v1.3.77 : chrono live dans le HUD (mode unique)
@@ -2314,11 +2317,15 @@ function noteInputLatency(e) {
   return Math.min(120, Math.max(0, inputLatAvg));
 }
 
+// v1.3.95 : boutons de changement de voie (mode pilote) — tap simple, multi-touch OK avec les zones de tap
+on('btn-lane-left', 'pointerdown', (e) => { e.preventDefault(); if (game && game.running && !game.replayPlay) game.swipeLeft(); });
+on('btn-lane-right', 'pointerdown', (e) => { e.preventDefault(); if (game && game.running && !game.replayPlay) game.swipeRight(); });
+
 function trySwipe(x) {
   if (!pointerStart || swipeFired) return;
   let dx = x - pointerStart.x;
   if (save.leftHanded) dx = -dx; // v1.3.82 #8 : mode gaucher inverse le swipe
-  const minSwipe = save.bigTargets ? 25 : 40; // v1.3.80 #6 : seuil de swipe réglable
+  const minSwipe = Math.max(16, (save.bigTargets ? 25 : 40) - (game && game.effSpeed > 0 ? game.effSpeed * 0.02 : 0)); // v1.3.80 #6 + v1.3.95 : seuil de swipe réduit à haute vitesse (ex. 1000 px/s -> 20 px)
   if (dx < -minSwipe) {
     swipeFired = true;
     if (canPlayNow()) game.swipeLeft();
@@ -2347,6 +2354,8 @@ window.addEventListener('pointerdown', (e) => {
     renderSettings();
     return;
   }
+  // v1.3.95 : un clic sur un contrôle (ex. boutons de voie) ne déclenche aucune action bindée
+  if (e.target.closest && e.target.closest('button, input, select, textarea, a, label')) return;
   // en jeu : un bouton de souris bindé déclenche son action (et bloque le tap de zone pour ce clic)
   if (mcode && save.keys && Object.values(save.keys).includes(mcode) && currentScreen === 'screen-game' && game && game.running) {
     const action = keyToAction(mcode, !save.verticalZones, save.keys);
@@ -2356,7 +2365,7 @@ window.addEventListener('pointerdown', (e) => {
       if (action === 'swipe') game.swipeLeft();
       else if (action === 'swipeRight') game.swipeRight(); // v1.3.76 : retour manuel à droite
       else if (action === 'retry') { if (currentLevel) startLevel(currentLevel); }
-      else game.tap(action, false, false, noteInputLatency(e)); // v1.3.94 : latence d'entrée mesurée
+      else game.tap(action, false, false, noteInputLatency(e), { x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight }); // v1.3.94/95 : latence + position du tap (replay)
     }
   }
 }, true); // capture : avant le handler global de zones
@@ -2379,7 +2388,7 @@ window.addEventListener('pointerdown', (e) => {
   const px = save.leftHanded ? window.innerWidth - e.clientX : e.clientX; // v1.3.82 #8 : mode gaucher
   const py = save.leftHanded ? window.innerHeight - e.clientY : e.clientY;
   const zone = zoneFromPoint(px, py, window.innerWidth, window.innerHeight, !save.verticalZones, save.bigTargets ? 0.6 : 0.5); // v1.3.80 #6 : zones 60/40 si gros doigts
-  game.tap(zone, false, false, noteInputLatency(e)); // v1.3.94 : latence tactile compensée dans le jugement
+  game.tap(zone, false, false, noteInputLatency(e), { x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight }); // v1.3.94/95 : latence compensée + position du tap (marqueurs replay)
 });
 
 window.addEventListener('pointermove', (e) => {

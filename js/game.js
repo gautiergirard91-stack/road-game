@@ -739,6 +739,7 @@ export class Game {
     this.replay = { seed: levelSeed(this.level ? this.level.id : 0, this.mode), mode: this.mode, taps: [] }; // v1.3.79 : enregistrement du run (replay vérifiable #30)
     this.replayPlay = opts.replay || null; // v1.3.79 : mode lecture — les taps du replay sont rejoués automatiquement
     this.replayIdx = 0;
+    this.replayMarks = []; // v1.3.95 : marqueurs visuels des taps en mode replay (où/quand)
     this.chunkN = 0;
     this.effects = opts.effects || [];
     this.windows = opts.windows || WINDOWS;
@@ -785,6 +786,7 @@ export class Game {
     this.chunkN = 0;
     if (!this.replayPlay) this.replay.taps = []; // v1.3.79 : nouveau run -> nouvel enregistrement de taps
     this.replayIdx = 0;
+    this.replayMarks = []; // v1.3.95 : marqueurs visuels des taps en mode replay (où/quand)
     this.lines = buildPattern(this.level, seed, this.mode).map((l, i) => ({ _gi: i, // v1.3.82 #3 : index pour le fantôme du record
       type: l.type,
       type: l.type,
@@ -915,7 +917,9 @@ export class Game {
         const tp = this.replayPlay.taps[this.replayIdx++];
         if (tp.miss) this.registerMiss(null, tp.a);
         else this.tap(tp.a, true);
+        this.replayMarks.push({ a: tp.a, x: tp.x, y: tp.y, at: tp.t }); // v1.3.95 : marqueur visuel du tap (où/quand)
       }
+      while (this.replayMarks.length && this.replayMarks[0].at < nowMs - 1300) this.replayMarks.shift(); // v1.3.95 : visible 1,3 s
     }
     if (this.speedrun) this.elapsed += dt; // le chrono ne tourne pas en pause/tuto (return ci-dessus)
     const baseSpeed = this.level.endless
@@ -1136,6 +1140,13 @@ export class Game {
     const cwY = this.lineY(this.ped.line);
     const pedNearRoad = this.ped.x > this.roadX - 90 && this.ped.x < this.roadX + this.roadW + 90;
     this.autoStop = pedNearRoad && cwY >= this.wheelY - 240 && cwY <= this.wheelY + 80;
+    // v1.3.95 : s'arrêter au passage piéton sur la voie de GAUCHE (oncoming) est ridicule/dangereux ->
+    // on se rabat d'abord à droite (si la voiture doublée est bien derrière et pas de danger de face)
+    if (this.autoStop && this.mode === 'pilote' && this.laneTarget === ONCOMING_LANE) {
+      const oc = this.lastOvertaken;
+      const ocBehind = !oc || (this.wheelY + this.distance - oc.p) > this.h + 40;
+      if (ocBehind && (this.danger || 0) < 0.35) this.laneTarget = CAR_LANE; // file à droite avant l'arrêt
+    }
     const past = this.ped.dir > 0 ? this.ped.x > this.roadX + this.roadW + 34 : this.ped.x < this.roadX - 34;
     if (past) {
       this.ped = null;
@@ -1202,7 +1213,13 @@ export class Game {
       // joueur) -> elle retombe derrière naturellement au lieu d'être gelée et de glisser
       // à travers la voiture du joueur (bug visuel « le modèle traverse la voiture »)
       for (const c of this.sameDir) {
-        c.p += c.v * dt;
+        // v1.3.95 : joueur arrêté au passage piéton -> les voitures de la file s'arrêtent aussi dans la
+        // fenêtre [-320, +300] autour du joueur (ne le traversent plus, devant comme derrière)
+        if (this.autoStop && c.p > this.distance - 320 && c.p < this.distance + 300) {
+          c.p = Math.min(Math.max(c.p + c.v * dt, this.distance - 320), this.distance + 300); // file à l'arrêt
+        } else {
+          c.p += c.v * dt;
+        }
       }
       for (const c of this.sameDir) {
         if (c.overtaken) continue;
@@ -1360,11 +1377,12 @@ export class Game {
     }
   }
 
-  tap(zone = 'rear', auto = false, fromBuffer = false, inputLatencyMs = 0) { // v1.3.94 : latence pipeline d'entrée (event.timeStamp)
+  tap(zone = 'rear', auto = false, fromBuffer = false, inputLatencyMs = 0, tapPos = null) { // v1.3.94 : latence d'entrée ; v1.3.95 : position du tap (marqueurs replay)
     if (this.replayPlay && !auto) return; // v1.3.79 : en mode replay, les entrées joueur sont ignorées
     if (!this.running || this.paused || this.tutHold) return;
     const axle = this.mode === 'auto' ? 'rear' : zone;
     const il = auto ? 0 : Math.min(120, Math.max(0, inputLatencyMs || 0)); // v1.3.94 : clamp [0,120] ms
+    const pos = (!auto && tapPos && isFinite(tapPos.x) && isFinite(tapPos.y)) ? { x: Math.min(1, Math.max(0, tapPos.x)), y: Math.min(1, Math.max(0, tapPos.y)) } : null; // v1.3.95 : clamp [0,1]
     if (!auto && !fromBuffer && this.inputBuffer) this.inputBuffer.push(this.time * 1000 - il, axle); // v1.3.82 #2 + v1.3.94 : temps corrigé de la latence d'entrée
     const speed = this.effSpeed;
     // v1.3.27 : voiture à l'arrêt (piéton) -> effSpeed = 0 -> tout tap est un "clic dans le vide"
@@ -1385,7 +1403,7 @@ export class Game {
               if (this.remaining === 0) this.lastResolveMs = (this.elapsed + this.penaltyMs / 1000) * 1000; // v1.3.78 : dernier tap
             }
             cw.result = 'good';
-            this.replay.taps.push({ a: axle, cw: 1, t: Math.round(this.time * 1000) }); // v1.3.79 : passage piéton aussi enregistré
+            this.replay.taps.push({ a: axle, cw: 1, t: Math.round(this.time * 1000), ...(pos ? { x: pos.x, y: pos.y } : {}) }); // v1.3.79 + v1.3.95 : x/y du tap
             cw.flash = this.access.reduceAnims ? 0 : 0.3; // v1.3.80 #15
             this.audio.good?.();
             this.popups.push({ text: `${axle === 'front' ? 'AV ' : 'AR '}PASSAGE CÉDÉ`, y: this.lineAxleY(axle) - 70, life: 0.8, color: RESULT_STYLE.good.color });
@@ -1459,7 +1477,7 @@ export class Game {
     this.stats.score = this.score;
     this.stats.reactions.push(Math.abs(dtMs));
     this.stats.reactionsSigned.push(dtMs); // v1.3.78 : dtMs signé conservé (biais ±ms)
-    this.replay.taps.push({ a: axle, dt: Math.round(dtMs * 10) / 10, t: Math.round(this.time * 1000) }); // v1.3.79 : tap enregistré pour le replay
+    this.replay.taps.push({ a: axle, dt: Math.round(dtMs * 10) / 10, t: Math.round(this.time * 1000), ...(pos ? { x: pos.x, y: pos.y } : {}) }); // v1.3.79 + v1.3.95 : x/y du tap
     if (result === 'perfect') this.stats.perfects++;
     else if (result === 'good') this.stats.goods++;
     else this.stats.passables++;
@@ -1519,6 +1537,22 @@ export class Game {
       g.addColorStop(1, 'rgba(4,7,18,0.45)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, this.w, this.h);
+    }
+    // v1.3.95 : en mode replay, on voit OÙ et QUAND le joueur a tapé (anneaux qui s'estompent en 1,3 s)
+    if (this.replayPlay && this.replayMarks.length) {
+      const nowMs = this.time * 1000;
+      for (const m of this.replayMarks) {
+        const age = (nowMs - m.at) / 1300;
+        if (age > 1) continue;
+        const cx = (m.x != null ? m.x : (m.a === 'front' ? 0.25 : 0.75)) * this.w;
+        const cy = (m.y != null ? m.y : this.h * 0.8) * this.h;
+        const alpha = 1 - age;
+        ctx.strokeStyle = `rgba(84,240,255,${(0.85 * alpha).toFixed(3)})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(cx, cy, 12 + age * 30, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = `rgba(255,255,255,${(0.9 * alpha).toFixed(3)})`;
+        ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fill();
+      }
     }
   }
 

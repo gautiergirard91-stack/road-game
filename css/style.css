@@ -693,7 +693,7 @@ canvas.swatch.snd-preview {
 }
 
 .lb-name {
-  flex: 1;
+  flex: 1; min-width: 0; // v1.3.95 : le nom tronque (ellipsis) au lieu d'être écrasé sur mobile
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -905,6 +905,42 @@ canvas.swatch.snd-preview {
     font-size: 12px;
   }
 }
+
+/* v1.3.95 : classement lisible sur téléphone — noms de joueurs visibles */
+@media (max-width: 480px) {
+  .lb-row { gap: 6px; padding: 10px; }
+  .lb-rank { width: 24px; font-size: 13px; }
+  .lb-name { font-size: 14px; }
+  .lb-level { display: none; } /* le niveau est déjà dans le filtre actif */
+  .lb-time { min-width: 0; font-size: 11px; }
+  .lb-score { font-size: 14px; }
+}
+
+/* v1.3.95 : boutons de changement de voie (coins bas, gros doigts, hors pilote -> cachés) */
+#lane-btns {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: space-between;
+  padding: 0 12px;
+  pointer-events: none;
+  z-index: 5;
+}
+#lane-btns.hidden { display: none; }
+.lane-btn {
+  pointer-events: auto;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 2px solid rgba(84, 240, 255, 0.5);
+  background: rgba(22, 29, 61, 0.65);
+  color: #54f0ff;
+  font-size: 26px;
+  touch-action: none;
+}
+.lane-btn:active { background: rgba(84, 240, 255, 0.3); }
 
 /* --- v1.3.36 : bannière événement week-end (menu, visible samedi/dimanche uniquement) --- */
 #weekend-banner {
