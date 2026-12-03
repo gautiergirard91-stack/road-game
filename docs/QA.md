@@ -1,6 +1,6 @@
 # ✅ Assurance qualité
 
-> **Note (v1.3.77)** : les checklists ci-dessous sont un *historique* — l'état courant du jeu est **v1.3.94**. Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes.
+> **Note (v1.3.77)** : les checklists ci-dessous sont un *historique* — l'état courant du jeu est **v1.3.95**. Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes.
 
 ## Processus de test
 
@@ -808,3 +808,11 @@ Ouvrir une issue GitHub avec : comportement attendu / observé, appareil + navig
 - Fix : latence mesurée par event (`performance.now() - e.timeStamp`), lissée (moy. glissante 70/30), clampée [0,120] ms (`noteInputLatency`, main.js) → passée aux 3 `game.tap(...)` (zones pointer, souris bindée, clavier) ; `game.tap(zone, auto, fromBuffer, inputLatencyMs)` la déduit du `dtMs` (la calibration manuelle `latencyOffsetMs` reste) et le buffer coyote stocke le temps corrigé. Stats ⚡ envoyées au classement corrigées aussi.
 - Avec le bip à −45 ms (v1.3.92) : taper sur le bip ≈ 0 ms réel.
 - Tests : BS (fonctionnel : dt +80 ms -> good sans compensation, -> perfect avec 80 ms) + BR récupéré ; audit OK ; triple bump v1.3.94/roadtap-v100.
+
+## v1.3.95 — gameplay pilote, passages piétons, classement mobile, marqueurs replay
+
+- **Changement de voie en pilote** : nouveaux **boutons ◀ ▶** (coins bas, 64 px, multi-touch) visibles uniquement en mode pilote → `swipeLeft/swipeRight` par simple tap (plus besoin de swiper en même temps que taper) ; seuil de swipe adaptatif (`max(16, base − effSpeed×0,02)`) ; un clic sur un bouton ne déclenche plus d'action clavier/souris bindée.
+- **Passages piétons** : si arrêt (autoStop) en voie de gauche → **rabattement automatique à droite** d'abord (si voiture doublée derrière + danger faible) ; et quand le joueur est arrêté, les voitures de la file sont **clampées dans [−320, +300] px** autour de lui → ne le traversent plus.
+- **Classement mobile** : `.lb-name { min-width: 0 }` (le nom tronque en « … » au lieu d'être invisible) + `@media (max-width: 480px)` (gap/padding réduits, `.lb-level` masqué, `.lb-time`/`.lb-score` plus petits).
+- **Replay** : les taps enregistrent leur **position écran (x/y normalisés)**, et en mode lecture des **anneaux** montrent où/quand le joueur a tapé (1,3 s, estompé) ; replays anciens sans x/y → position par défaut (zone).
+- Tests : section BT (fonctionnel : replayMarks peuplés avec x/y, tap avec position → `replay.taps[].x/y`) ; audit OK ; triple bump v1.3.95/roadtap-v101.

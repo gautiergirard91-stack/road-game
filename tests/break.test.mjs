@@ -2169,8 +2169,8 @@ console.log('BS. v1.3.94 : latence tactile compensée — event.timeStamp -> not
   const fsBS = await import('node:fs');
   const mainSrc = fsBS.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
   const gameSrc = fsBS.readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
-  ok('main.js : noteInputLatency(e) (perf.now - e.timeStamp, moyenne glissante, clamp [0,120]) passée aux 3 game.tap (zones pointer, souris bindée, clavier)', mainSrc.includes('function noteInputLatency(e)') && (mainSrc.match(/game\.tap\([^)]*noteInputLatency\(e\)\)/g) || []).length === 3);
-  ok('game.js : tap(..., inputLatencyMs=0) + il clampé [0,120] + buffer au temps corrigé + dtMs = dy/speed - latencyOffset - il', gameSrc.includes('inputLatencyMs = 0)') && gameSrc.includes('Math.min(120, Math.max(0, inputLatencyMs || 0))') && gameSrc.includes('this.inputBuffer.push(this.time * 1000 - il, axle)') && gameSrc.includes('- (this.access.latencyOffsetMs || 0) - il;'));
+  ok('main.js : noteInputLatency(e) (perf.now - e.timeStamp, moyenne glissante, clamp [0,120]) passée aux 3 game.tap (zones pointer, souris bindée, clavier)', mainSrc.includes('function noteInputLatency(e)') && (mainSrc.match(/game\.tap\([^;]*noteInputLatency\(e\)/g) || []).length === 3 && (mainSrc.match(/\{ x: e\.clientX \/ window\.innerWidth/g) || []).length === 2);
+  ok('game.js : tap(..., inputLatencyMs=0) + il clampé [0,120] + buffer au temps corrigé + dtMs = dy/speed - latencyOffset - il', gameSrc.includes('inputLatencyMs = 0, tapPos = null)') && gameSrc.includes('Math.min(120, Math.max(0, inputLatencyMs || 0))') && gameSrc.includes('this.inputBuffer.push(this.time * 1000 - il, axle)') && gameSrc.includes('- (this.access.latencyOffsetMs || 0) - il;'));
   {
     const g = makeGame(LEVELS[0], 'auto');
     g.start();
@@ -2196,5 +2196,40 @@ console.log('BR. v1.3.93 : musique « forte dès le début » — intro dans mus
   ok('musicKick : downbeat à currentTime + 0.05 + scheduleStep immédiat + kick d’intro fort (0.55)', audioSrc.includes('const t0 = c.currentTime + 0.05;') && audioSrc.includes('scheduleStep(musicStep, t0);') && audioSrc.includes("oscNote(c, getBus(c).g, t0, 150, 0.16, 'sine', 0.55, 45);"));
   ok('musicKick : musicNext = t0 + pas du tempo ; startMusic ne remet plus musicStep/musicNext à 0 (plus de double downbeat)', audioSrc.includes('musicNext = t0 + 60 / musicTempo(musicCombo) / 4;') && !/function startMusic\(\) \{[\s\S]*?musicNext = 0;/.test(audioSrc)); // v1.3.93 : startMusic ne reset plus (let musicNext = 0; = déclaration initiale, OK)
   ok('headless : musicKick(2) applique le thème (Si b mineur, root 246.94) + combo intro 8, sans crash', (audio.musicKick(2), audio.getMusicLevel().root === 246.94 && audio.getMusicState().combo === 8));
+}
+console.log('BT. v1.3.95 : (1) boutons de voie ◀▶ en mode pilote + seuil de swipe adaptatif ; (2) passage piéton : rabattement à droite + file de voitures à l’arrêt ; (3) classement lisible sur mobile (noms) ; (4) replay : marqueurs des taps (x/y)');
+{
+  const fsBT = await import('node:fs');
+  const mainSrc = fsBT.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const gameSrc = fsBT.readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
+  const html = fsBT.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const css = fsBT.readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+  ok('boutons de voie : HTML #lane-btns + #btn-lane-left/right, CSS .lane-btn (gros doigts, coins bas), handlers pointerdown -> swipeLeft/Right, visibles seulement en pilote hors replay, cachés au tutoriel', html.includes('id="lane-btns"') && html.includes('id="btn-lane-left"') && html.includes('id="btn-lane-right"') && css.includes('.lane-btn') && mainSrc.includes("on('btn-lane-left', 'pointerdown'") && mainSrc.includes("on('btn-lane-right', 'pointerdown'") && mainSrc.includes("laneBtns.classList.toggle('hidden', !!replayRep || save.difficulty !== 'pilote')") && mainSrc.includes("lb0.classList.add('hidden')"));
+  ok('swipe plus facile à haute vitesse : minSwipe = max(16, base - effSpeed*0.02)', mainSrc.includes('Math.max(16, (save.bigTargets ? 25 : 40) -'));
+  ok('clic sur un contrôle (bouton) ne déclenche plus d’action bindée (guard closest button dans le handler capture)', mainSrc.includes("if (e.target.closest && e.target.closest('button, input, select, textarea, a, label')) return;"));
+  ok('passage piéton : si autoStop en voie de gauche (pilote) -> laneTarget retombe à droite (si voiture doublée derrière et danger faible)', gameSrc.includes('if (this.autoStop && this.mode === \'pilote\' && this.laneTarget === ONCOMING_LANE)') && gameSrc.includes('this.laneTarget = CAR_LANE;'));
+  ok('passage piéton : file de voitures clampée autour du joueur arrêté (plus de « traverse le joueur ») : fenêtre [-320, +300]', gameSrc.includes('this.distance - 320') && gameSrc.includes('this.distance + 300') && gameSrc.includes('file à l'));
+  ok('classement mobile : .lb-name min-width:0 (ellipsis au lieu d’écrasé) + @media 480px (gap/padding réduits, .lb-level masqué, .lb-time/.lb-score plus petits)', css.includes('flex: 1; min-width: 0;') && css.includes('@media (max-width: 480px)') && css.includes('.lb-level { display: none; }'));
+  ok('replay : tap(..., tapPos) + pos clampé [0,1] + x/y enregistrés dans replay.taps (dt + cw)', gameSrc.includes('tapPos = null)') && gameSrc.includes('Math.min(1, Math.max(0, tapPos.x))') && (gameSrc.match(/\.\.\.\(pos \? \{ x: pos\.x, y: pos\.y \} : \{\}\)/g) || []).length === 2);
+  ok('replay : replayMarks (init ctor+start, push dans la boucle replay avec x/y, prune à 1,3 s) + overlay render (arc qui s’estompe)', (gameSrc.match(/this\.replayMarks = \[\];/g) || []).length === 2 && gameSrc.includes('this.replayMarks.push({ a: tp.a, x: tp.x, y: tp.y, at: tp.t })') && gameSrc.includes('nowMs - 1300') && gameSrc.includes('on voit OÙ et QUAND le joueur a tapé'));
+  ok('main.js : position du tap (x/y normalisés) passée aux handlers pointer (zones + souris bindée), pas au clavier', (mainSrc.match(/\{ x: e\.clientX \/ window\.innerWidth, y: e\.clientY \/ window\.innerHeight \}/g) || []).length === 2);
+  {
+    // fonctionnel : marqueurs replay + enregistrement x/y
+    const rep = { seed: 1, mode: 'auto', taps: [{ a: 'rear', t: 50, x: 0.3, y: 0.7 }, { a: 'rear', t: 150, x: 0.6, y: 0.8 }] };
+    const g2 = makeGame(LEVELS[0], 'auto', { replay: rep });
+    g2.start();
+    g2.update(0.2); // 200 ms -> les 2 taps sont rejoués
+    ok('replay : taps rejoués -> replayMarks peuplés avec x/y (où/quand)', g2.replayMarks.length >= 1 && g2.replayMarks[0].x === 0.3 && g2.replayMarks[0].y === 0.7);
+    const g3 = makeGame(LEVELS[0], 'auto');
+    g3.start();
+    g3.update(1 / 60);
+    const sp = g3.effSpeed;
+    const line = { type: 'dash', dist: g3.distance + sp * 0.5, axle: 'rear', hits: { front: null, rear: null }, state: 'pending', result: null, flash: 0, glow: 0 };
+    g3.lines = [line];
+    g3.distance = line.dist - g3.axleDelta('rear'); // dt = 0
+    g3.tap('rear', false, false, 0, { x: 0.42, y: 0.66 });
+    const last = g3.replay.taps[g3.replay.taps.length - 1];
+    ok('enregistrement : tap avec position -> replay.taps[].x/y = 0.42/0.66', !!last && last.x === 0.42 && last.y === 0.66 && line.hits.rear === 'perfect');
+  }
 }
 console.log(`\nOK - ${passed} assertions adversariales passent (rien ne plante)`);

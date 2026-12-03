@@ -289,3 +289,8 @@ Les deux modes ne différaient que par le chrono/bonus de vitesse : **un seul mo
 ## v1.3.94 — le PARFAIT retombe sur la ligne sur mobile (latence tactile compensée)
 
 - Latence pipeline de chaque input mesurée via `event.timeStamp` (`performance.now() - e.timeStamp`), lissée, clampée [0,120] ms, puis déduite du `dtMs` jugé : taper visuellement sur la ligne = 0 ms = PARFAIT (avant : « Très bien » en retard). Tactile + souris + clavier ; buffer coyote et stats ⚡ corrigés aussi.
+
+
+## v1.3.95 — pilote + piétons + classement mobile + replays avec marqueurs de taps
+
+- Mode pilote : **boutons de voie ◀▶** (tap, multi-touch) + swipe à seuil adaptatif (réduit à haute vitesse). Passages piétons : rabattement auto à droite avant l'arrêt + file de voitures qui s'arrête avec le joueur (plus de traversée). Classement : noms visibles sur téléphone (min-width:0 + media 480px). Replays : les taps ont leur position (x/y) et des anneaux la montrent en lecture.

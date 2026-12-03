@@ -19,6 +19,12 @@
 <body>
   <canvas id="game"></canvas>
 
+  <!-- v1.3.95 : boutons de changement de voie (mode pilote) — tap simple, compatible multi-touch avec les zones de tap -->
+  <div id="lane-btns" class="hidden">
+    <button class="lane-btn" id="btn-lane-left" aria-label="Dépasser — voie de gauche">⬅</button>
+    <button class="lane-btn" id="btn-lane-right" aria-label="Revenir voie de droite">➡</button>
+  </div>
+
   <div id="tut-banner" class="hidden">
     <div id="tut-head">
       <span id="tut-dots"></span>
