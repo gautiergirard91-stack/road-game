@@ -82,16 +82,16 @@ export const LEVELS = [
   { id: 3, name: 'Double file', theme: 'autoroute', diff: 'auto', speed: 340, lines: 20, gapMin: 400, gapMax: 560, w: { dash: 0.7, band: 0.3 }, pDouble: 0.3, cost: 300 },
   { id: 4, name: 'En ville', theme: 'ville', diff: 'auto', speed: 360, lines: 34, gapMin: 390, gapMax: 560, w: { dash: 0.6, chevron: 0.4 }, pDouble: 0.2, cost: 500, crosswalk: true },
   { id: 5, name: 'Heures de pointe', theme: 'ville', diff: 'auto', speed: 380, lines: 36, gapMin: 360, gapMax: 520, w: { dash: 0.5, band: 0.25, chevron: 0.25 }, pDouble: 0.3, cost: 800, crosswalk: true, boss: true }, // v1.3.81 #12
-  { id: 6, name: 'Désert', theme: 'desert', diff: 'permisA', speed: 400, lines: 38, gapMin: 350, gapMax: 500, w: { dash: 0.5, band: 0.3, chevron: 0.2 }, pDouble: 0.25, cost: 1200 },
-  { id: 7, name: 'Coucher de soleil', theme: 'desert', diff: 'permisA', speed: 420, lines: 40, gapMin: 330, gapMax: 480, w: { dash: 0.4, band: 0.3, chevron: 0.3 }, pDouble: 0.35, cost: 1800 },
-  { id: 8, name: 'Nuit', theme: 'nuit', diff: 'permisA', speed: 440, lines: 40, gapMin: 330, gapMax: 470, w: { dash: 0.4, band: 0.3, chevron: 0.3 }, pDouble: 0.3, cost: 2600 },
-  { id: 9, name: 'Néon', theme: 'nuit', diff: 'permisA', speed: 470, lines: 44, gapMin: 310, gapMax: 440, w: { dash: 0.35, band: 0.3, chevron: 0.35 }, pDouble: 0.35, cost: 3600 },
-  { id: 10, name: 'Neige', theme: 'neige', diff: 'permisA', speed: 490, lines: 44, gapMin: 320, gapMax: 450, w: { dash: 0.4, band: 0.3, chevron: 0.3 }, pDouble: 0.35, cost: 5000, boss: true }, // v1.3.81 #12
-  { id: 11, name: 'Tempête', theme: 'neige', diff: 'pilote', speed: 510, lines: 48, gapMin: 300, gapMax: 420, w: { dash: 0.35, band: 0.3, chevron: 0.35 }, pDouble: 0.35, cost: 7000 },
-  { id: 12, name: 'Hyperdrive', theme: 'nuit', diff: 'pilote', speed: 580, lines: 55, gapMin: 280, gapMax: 380, w: { dash: 0.3, band: 0.35, chevron: 0.35 }, pDouble: 0.35, cost: 8000 },
-  { id: 13, name: 'Néon', theme: 'neon', diff: 'pilote', speed: 620, lines: 50, gapMin: 270, gapMax: 360, w: { dash: 0.3, band: 0.35, chevron: 0.35 }, pDouble: 0.35, cost: 9000 },
-  { id: 14, name: 'Golden hour', theme: 'sunset', diff: 'pilote', speed: 640, lines: 50, gapMin: 275, gapMax: 370, w: { dash: 0.3, band: 0.3, chevron: 0.4 }, pDouble: 0.35, cost: 11000 },
-  { id: 15, name: 'Enfer', theme: 'nuit', diff: 'pilote', speed: 660, lines: 55, gapMin: 260, gapMax: 350, w: { dash: 0.25, band: 0.35, chevron: 0.4 }, pDouble: 0.35, cost: 13000, boss: true }, // v1.3.81 #12
+  { id: 6, name: 'Désert', theme: 'desert', diff: 'permisA', speed: 400, lines: 38, gapMin: 350, gapMax: 500, w: { dash: 0.5, band: 0.3, chevron: 0.2 }, pDouble: 0.25, cost: 0 },
+  { id: 7, name: 'Coucher de soleil', theme: 'desert', diff: 'permisA', speed: 420, lines: 40, gapMin: 330, gapMax: 480, w: { dash: 0.4, band: 0.3, chevron: 0.3 }, pDouble: 0.35, cost: 800 },
+  { id: 8, name: 'Nuit', theme: 'nuit', diff: 'permisA', speed: 440, lines: 40, gapMin: 330, gapMax: 470, w: { dash: 0.4, band: 0.3, chevron: 0.3 }, pDouble: 0.3, cost: 900 },
+  { id: 9, name: 'Néon', theme: 'nuit', diff: 'permisA', speed: 470, lines: 44, gapMin: 310, gapMax: 440, w: { dash: 0.35, band: 0.3, chevron: 0.35 }, pDouble: 0.35, cost: 1000 },
+  { id: 10, name: 'Neige', theme: 'neige', diff: 'permisA', speed: 490, lines: 44, gapMin: 320, gapMax: 450, w: { dash: 0.4, band: 0.3, chevron: 0.3 }, pDouble: 0.35, cost: 1100, boss: true }, // v1.3.81 #12
+  { id: 11, name: 'Tempête', theme: 'neige', diff: 'pilote', speed: 510, lines: 48, gapMin: 300, gapMax: 420, w: { dash: 0.35, band: 0.3, chevron: 0.35 }, pDouble: 0.35, cost: 0 },
+  { id: 12, name: 'Hyperdrive', theme: 'nuit', diff: 'pilote', speed: 580, lines: 55, gapMin: 280, gapMax: 380, w: { dash: 0.3, band: 0.35, chevron: 0.35 }, pDouble: 0.35, cost: 1100 },
+  { id: 13, name: 'Néon', theme: 'neon', diff: 'pilote', speed: 620, lines: 50, gapMin: 270, gapMax: 360, w: { dash: 0.3, band: 0.35, chevron: 0.35 }, pDouble: 0.35, cost: 1200 },
+  { id: 14, name: 'Golden hour', theme: 'sunset', diff: 'pilote', speed: 640, lines: 50, gapMin: 275, gapMax: 370, w: { dash: 0.3, band: 0.3, chevron: 0.4 }, pDouble: 0.35, cost: 1300 },
+  { id: 15, name: 'Enfer', theme: 'nuit', diff: 'pilote', speed: 660, lines: 55, gapMin: 260, gapMax: 350, w: { dash: 0.25, band: 0.35, chevron: 0.4 }, pDouble: 0.35, cost: 1400, boss: true }, // v1.3.81 #12
 ];
 
 export const SKINS = [
@@ -103,30 +103,30 @@ export const SKINS = [
   { id: 'sport', name: 'Sport orange', color: '#ffb020', cost: 1800, currency: 'permisA', model: 'sport' },
   { id: 'taxi', name: 'Taxi', color: '#f7d117', cost: 2400, currency: 'permisA', model: 'citadine' },
   { id: 'suv', name: '4x4 vert', color: '#3f7d4e', cost: 7500, currency: 'permisA', model: 'suv' },
-  { id: 'suvnoir', name: '4x4 noir mat', color: '#23262e', cost: 9600, currency: 'permisA', model: 'suv', shine: true },
+  { id: 'suvnoir', name: '4x4 noir mat', color: '#23262e', cost: 7800, currency: 'permisA', model: 'suv', shine: true },
   { id: 'or', name: 'Berline or', color: '#f5c542', cost: 3600, currency: 'pilote', model: 'berline', shine: true },
   { id: 'arc', name: 'Sport arc-en-ciel', color: '#ff5c8a', cost: 6000, currency: 'pilote', model: 'sport', rainbow: true },
   { id: 'police', name: 'Police', color: '#eef2f7', cost: 9000, currency: 'pilote', model: 'berline' },
   // v1.3.35 : récompense Survie ∞ (50 lignes) — coût 0 = jamais achetable (voir store.buySkin)
   { id: 'endless_or', name: '🏆 Survie d’or', color: '#ffd700', cost: 0, currency: 'auto', model: 'limo', style: 'holo', shine: true },
-  { id: 'f1rouge', name: 'F1 rouge', color: '#d21f2b', cost: 15000, currency: 'pilote', model: 'f1' },
-  { id: 'f1noire', name: 'F1 noire', color: '#15171c', cost: 19500, currency: 'pilote', model: 'f1', shine: true },
+  { id: 'f1rouge', name: 'F1 rouge', color: '#d21f2b', cost: 10000, currency: 'pilote', model: 'f1' },
+  { id: 'f1noire', name: 'F1 noire', color: '#15171c', cost: 12000, currency: 'pilote', model: 'f1', shine: true },
   // v1.3.12 : styles de rendu variés (du photoréaliste aux blocs)
   { id: 'blocs', name: 'Classique (blocs)', color: '#8a93a6', cost: 0, currency: 'auto', model: 'citadine', style: 'flat' },
   { id: 'pixel', name: 'Pixel 8-bit', color: '#54f0ff', cost: 3600, currency: 'auto', model: 'citadine', style: 'pixel' },
   { id: 'retro', name: 'Rétro 80s', color: '#e05c9a', cost: 5400, currency: 'auto', model: 'berline', style: 'retro' },
   { id: 'toy', name: 'Jouet plastique', color: '#ff8a3d', cost: 6600, currency: 'permisA', model: 'citadine', style: 'toy' },
-  { id: 'neoncar', name: 'Néon', color: '#54f0ff', cost: 10500, currency: 'permisA', model: 'sport', style: 'neon' },
-  { id: 'holo', name: 'Hologramme', color: '#9ef0ff', cost: 16500, currency: 'pilote', model: 'sport', style: 'holo' },
+  { id: 'neoncar', name: 'Néon', color: '#54f0ff', cost: 8800, currency: 'permisA', model: 'sport', style: 'neon' },
+  { id: 'holo', name: 'Hologramme', color: '#9ef0ff', cost: 10500, currency: 'pilote', model: 'sport', style: 'holo' },
   // v1.3.15 : nouveaux modèles top-down
   { id: 'kart', name: 'Kart', color: '#ff6b35', cost: 4500, currency: 'auto', model: 'kart' },
   { id: 'deuxcv', name: '2CV vintage', color: '#7fb3d5', cost: 6000, currency: 'auto', model: '2cv', style: 'retro' },
   { id: 'van', name: 'Fourgon', color: '#e8e8e8', cost: 8400, currency: 'permisA', model: 'van' },
-  { id: 'decab', name: 'Décapotable', color: '#d21f2b', cost: 9600, currency: 'permisA', model: 'decapotable' },
-  { id: 'camion', name: 'Camion benne', color: '#f39c12', cost: 13500, currency: 'pilote', model: 'camion' },
-  { id: 'monster', name: 'Monster truck', color: '#8e44ad', cost: 18000, currency: 'pilote', model: 'monster' },
-  { id: 'limo', name: 'Limousine', color: '#1a1a22', cost: 24000, currency: 'pilote', model: 'limo', shine: true },
-  { id: 'supercar', name: 'Supercar', color: '#00c2ff', cost: 28500, currency: 'pilote', model: 'supercar' },
+  { id: 'decab', name: 'Décapotable', color: '#d21f2b', cost: 8000, currency: 'permisA', model: 'decapotable' },
+  { id: 'camion', name: 'Camion benne', color: '#f39c12', cost: 9500, currency: 'pilote', model: 'camion' },
+  { id: 'monster', name: 'Monster truck', color: '#8e44ad', cost: 11000, currency: 'pilote', model: 'monster' },
+  { id: 'limo', name: 'Limousine', color: '#1a1a22', cost: 13000, currency: 'pilote', model: 'limo', shine: true },
+  { id: 'supercar', name: 'Supercar', color: '#00c2ff', cost: 14000, currency: 'pilote', model: 'supercar' },
 ];
 
 export const EFFECTS = [
@@ -162,8 +162,8 @@ export const PACKS = [
     ],
   },
   {
-    id: 'pack_sport', name: '🏎️ Pack Sport', currency: 'pilote', cost: 19500,
-    desc: 'Sport orange + F1 rouge + confettis + traînée de feu.',
+    id: 'pack_sport', name: '🏎️ Pack Sport', currency: 'pilote', cost: 12000,
+    desc: 'Sport orange + F1 rouge + confettis + traînée de feu, moins cher qu’à l’unité.',
     items: [
       { type: 'skin', id: 'sport' },
       { type: 'skin', id: 'f1rouge' },
@@ -203,20 +203,20 @@ export const ACHIEVEMENTS = [
   { id: 'combo10', name: 'Combo x10', desc: 'Atteindre un combo de 10', reward: 100, test: (c) => c.stats.bestCombo >= 10 },
   { id: 'combo25', name: 'Combo x25', desc: 'Atteindre un combo de 25', reward: 250, test: (c) => c.stats.bestCombo >= 25 },
   { id: 'finish1', name: 'Premier niveau terminé', desc: 'Terminer le niveau 1', reward: 150, test: (c) => c.stats.completed && c.level.id === 1 },
-  { id: 'finish12', name: 'Pilote confirmé', desc: 'Terminer le niveau 12', reward: 1000, test: (c) => c.stats.completed && c.level.id === 12 },
-  { id: 'overtake5', name: 'Roi de la route', desc: '5 dépassements au total', reward: 200, test: (c) => c.totals.overtakes >= 5 },
+  { id: 'finish12', name: 'Pilote confirmé', desc: 'Terminer le niveau 12', reward: 1000, currency: 'pilote', test: (c) => c.stats.completed && c.level.id === 12 },
+  { id: 'overtake5', name: 'Roi de la route', desc: '5 dépassements au total', reward: 200, currency: 'pilote', test: (c) => c.totals.overtakes >= 5 },
   { id: 'perfects100', name: 'Doigts de fée', desc: '100 PARFAIT au total', reward: 300, test: (c) => c.totals.perfects >= 100 },
   { id: 'survie500', name: 'Survivant', desc: '500 points en mode Survie ∞', reward: 200, test: (c) => c.level.endless && c.stats.score >= 500 },
-  { id: 'permisA_win', name: 'Permis A obtenu', desc: 'Terminer un niveau en Permis A', reward: 300, test: (c) => c.stats.completed && c.mode === 'permisA' },
-  { id: 'pilote_win', name: 'Grand permis', desc: 'Terminer un niveau en Pilote', reward: 500, test: (c) => c.stats.completed && c.mode === 'pilote' },
+  { id: 'permisA_win', name: 'Permis A obtenu', desc: 'Terminer un niveau en Permis A', reward: 300, currency: 'permisA', test: (c) => c.stats.completed && c.mode === 'permisA' },
+  { id: 'pilote_win', name: 'Grand permis', desc: 'Terminer un niveau en Pilote', reward: 500, currency: 'pilote', test: (c) => c.stats.completed && c.mode === 'pilote' },
   { id: 'combo50', name: 'Machine', desc: 'Atteindre un combo de 50', reward: 500, test: (c) => c.stats.bestCombo >= 50 },
   { id: 'survie1000', name: 'Légende de la survie', desc: '1000 points en mode Survie ∞', reward: 500, test: (c) => c.level.endless && c.stats.score >= 1000 },
-  { id: 'champion', name: 'Champion', desc: 'Terminer les 15 niveaux', reward: 2000, test: (c) => LEVELS.filter((l) => !l.endless).every((l) => (c.best[l.id] || 0) > 0) },
+  { id: 'champion', name: 'Champion', desc: 'Terminer les 15 niveaux', reward: 2000, currency: 'pilote', test: (c) => LEVELS.filter((l) => !l.endless).every((l) => (c.best[l.id] || 0) > 0) },
   { id: 'trophy_all', name: 'Collectionneur', desc: 'Médaille 🥇 (full parfait) sur tous les niveaux', reward: 3000, test: (c) => Object.keys(c.trophies || {}).length >= LEVELS.filter((l) => !l.endless).length },
   // v1.3.66 : +12 succès
-  { id: 'overtake1', name: 'Premier dépassement', desc: 'Réussir un dépassement', reward: 50, test: (c) => c.totals.overtakes >= 1 },
-  { id: 'overtake25', name: 'As du volant', desc: '25 dépassements au total', reward: 400, test: (c) => c.totals.overtakes >= 25 },
-  { id: 'overtake100', name: 'Routard', desc: '100 dépassements au total', reward: 1000, test: (c) => c.totals.overtakes >= 100 },
+  { id: 'overtake1', name: 'Premier dépassement', desc: 'Réussir un dépassement', reward: 50, currency: 'pilote', test: (c) => c.totals.overtakes >= 1 },
+  { id: 'overtake25', name: 'As du volant', desc: '25 dépassements au total', reward: 400, currency: 'pilote', test: (c) => c.totals.overtakes >= 25 },
+  { id: 'overtake100', name: 'Routard', desc: '100 dépassements au total', reward: 1000, currency: 'pilote', test: (c) => c.totals.overtakes >= 100 },
   { id: 'perfects1000', name: 'Laser', desc: '1000 PARFAIT au total', reward: 800, test: (c) => c.totals.perfects >= 1000 },
   { id: 'combo100', name: 'Inarrêtable', desc: 'Atteindre un combo de 100', reward: 1500, test: (c) => c.stats.bestCombo >= 100 },
   { id: 'star3', name: 'Étoile filante', desc: 'Une médaille 🥇 (3 étoiles) sur un niveau', reward: 300, test: (c) => Object.values(c.trophies || {}).some((v) => v >= 3) },
@@ -225,6 +225,6 @@ export const ACHIEVEMENTS = [
   { id: 'streak7', name: 'Semaine parfaite', desc: 'Streak de 7 jours', reward: 400, test: (c) => (c.streak || 0) >= 7 },
   { id: 'rich10k', name: 'Économe', desc: '10 000 pièces au total dans les portefeuilles', reward: 600, test: (c) => Object.values(c.wallets || {}).reduce((s2, v) => s2 + (v || 0), 0) >= 10000 },
   { id: 'friend1', name: 'Sociable', desc: 'Ajouter un ami au classement', reward: 100, test: (c) => (c.friends || []).length >= 1 },
-  { id: 'weekend_win', name: 'Week-ender', desc: 'Terminer le niveau week-end 🎉', reward: 800, test: (c) => c.stats.completed && c.level && c.level.weekend === true },
+  { id: 'weekend_win', name: 'Week-ender', desc: 'Terminer le niveau week-end 🎉', reward: 800, currency: 'pilote', test: (c) => c.stats.completed && c.level && c.level.weekend === true },
   { id: 'all_modes', name: 'Triple couronne', desc: 'Un record > 0 dans les 3 difficultés', reward: 1200, test: (c) => ['auto', 'permisA', 'pilote'].every((m) => Object.keys(c.best || {}).some((k) => k.startsWith(m + ':') && c.best[k] > 0)) },
 ];

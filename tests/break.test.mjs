@@ -1319,7 +1319,7 @@ console.log('AP. v1.3.66 : liste du joueur (2/2) — prix boutique x3, affichage
   const dataSrc = fsN.readFileSync(new URL('../js/data.js', import.meta.url), 'utf8');
 
   // prix x3 (arrondi 50) côté boutique, niveaux inchangés
-  ok('boutique : prix x3 arrondis (rouge 200->600, f1noire 6500->19500, effet trail 400->1200)', data.SKINS.find((x) => x.id === 'rouge').cost === 600 && data.SKINS.find((x) => x.id === 'f1noire').cost === 19500 && data.EFFECTS.find((x) => x.id === 'trail').cost === 1200);
+  ok('boutique : rouge 600 et trail 1200 inchangés ; f1noire ramenée à 12000 (v1.3.99, ~10 parties du palier)', data.SKINS.find((x) => x.id === 'rouge').cost === 600 && data.SKINS.find((x) => x.id === 'f1noire').cost === 12000 && data.EFFECTS.find((x) => x.id === 'trail').cost === 1200);
   ok('niveaux : coûts de déblocage inchangés (niveau 2 = 150)', data.LEVELS.find((l) => l.id === 2).cost === 150);
   ok('cost: 0 préservé (skins gratuites)', data.SKINS.find((x) => x.id === 'default').cost === 0 && data.SKINS.find((x) => x.id === 'blocs').cost === 0);
 

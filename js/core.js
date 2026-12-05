@@ -90,16 +90,22 @@ export function isPerfectClear(stats) {
   return n(s.perfects) > 0 && n(s.goods) === 0 && n(s.passables) === 0 && n(s.misses) === 0;
 }
 
+function payoutId(level) {
+  const id = Number(level && level.id);
+  if (!Number.isFinite(id) || id < 0) return 0;
+  return Math.min(15, id); // v1.3.99 : le week-end (100) et l'orage (900) ne paient pas comme un niveau 100 ou 900
+}
+
 export function perfectClearBonus(level) {
-  return 300 + level.id * 60;
+  return 300 + payoutId(level) * 60;
 }
 
 export function coinsForResult(stats, level, completed) {
   // v1.3.27 : stats corrompues -> 0 (jamais NaN, sinon le portefeuille devenait NaN)
   const fin = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
   const s = stats || {};
-  const id = fin(level && level.id);
-  const perfectBonus = completed && isPerfectClear(s) ? perfectClearBonus({ id }) : 0;
+  const id = payoutId(level);
+  const perfectBonus = completed && isPerfectClear(s) ? perfectClearBonus(level) : 0;
   // gains volontairement sobres (anti-farm) : score/8 + 3×PARFAIT + complétion
   return Math.round(fin(s.score) / 8) + fin(s.perfects) * 3 + (completed ? 100 + id * 20 : 0) + perfectBonus;
 }
@@ -119,7 +125,7 @@ export function maxMissesFor(mode) {
 }
 
 export function firstClearBonus(level) {
-  return 150 + level.id * 30;
+  return 150 + payoutId(level) * 30;
 }
 
 export function axleDelta(wheelY, frontAxleY, axle) {
