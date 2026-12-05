@@ -80,6 +80,14 @@ export function musicLayers(combo) {
 export function setMusicCombo(n) {
   musicCombo = Number.isFinite(n) ? Math.max(0, Math.min(99, n)) : 0;
 }
+// PARFAIT ouvre le groove, BIEN le garde, OK le calme sans le couper. Le raté passe par musicSting (0).
+export function musicComboForJudge(combo, result) {
+  const c = Number.isFinite(combo) ? Math.max(0, combo) : 0;
+  if (result === 'perfect') return Math.max(c, 5);
+  if (result === 'good') return Math.max(c, 3);
+  if (result === 'passable') return Math.max(2, Math.round(c * 0.5));
+  return Math.max(2, c);
+}
 export function getMusicState() {
   return { combo: musicCombo, intensity: comboIntensity(musicCombo), tempo: musicTempo(musicCombo), on: musicOn };
 }
@@ -221,10 +229,14 @@ export function musicLineAnchor() {
   const t0 = c.currentTime + 0.02;
   // v1.3.97 : kick d'accent sur la ligne seulement. Un scheduleStep + musicStep++ en plus
   // doublait la note et faisait avancer le tempo à chaque ligne (le groove « sautait »).
+  const step = 60 / musicTempo(musicCombo) / 4;
   try {
     oscNote(c, getBus(c).g, t0, 150, 0.12, 'sine', 0.35, 45);
   } catch { /* ignore */ }
-  if (musicNext < t0) musicNext = t0 + 60 / musicTempo(musicCombo) / 4; // re-ancrage sans écraser le scheduling déjà devant
+  // Recale la grille sur la ligne. Le lookahead (150 ms) déjà programmé n'est pas rejoué.
+  if (musicNext < t0) musicNext = t0 + 60 / musicTempo(musicCombo) / 4;
+  else if (musicNext > t0 + 0.15) musicNext = t0 + step;
+  if (musicStep % 4 !== 0) musicStep += 4 - (musicStep % 4);
 }
 
 export function setMusicEnabled(on) {

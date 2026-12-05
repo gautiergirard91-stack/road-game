@@ -32,10 +32,13 @@ const defaults = () => ({
   pseudo: '',
   leaderboardOptIn: false,
   music: true,
+  lineBeat: true, // tic des lignes (−45 ms), allumé par défaut, jamais hors classement
   wideWindows: false,
   colorblind: false,
   themeOverride: '',
   tutorialDone: false,
+  introRewardClaimed: false, // les 200 pièces du tutoriel ne sont versées qu'une fois
+  trainingOfferSeen: false, // proposition d'entraînement au premier game over
   tutorialCross: false, // v1.3.96 : leçon passage piéton (niveau 4)
   tutorialPermis: false, // leçon Permis A (niveau 6)
   tutorialPilote: false, // leçon Pilote (niveau 11)
@@ -172,10 +175,13 @@ function sanitize(s) {
   s.leaderboardOptIn = bool(s.leaderboardOptIn);
   s.sound = bool(s.sound, true);
   s.music = bool(s.music, true);
+  s.lineBeat = bool(s.lineBeat, true);
   s.wideWindows = bool(s.wideWindows);
   s.colorblind = bool(s.colorblind);
   s.themeOverride = str(s.themeOverride);
   s.tutorialDone = bool(s.tutorialDone);
+  s.introRewardClaimed = bool(s.introRewardClaimed);
+  s.trainingOfferSeen = bool(s.trainingOfferSeen);
   s.tutorialCross = bool(s.tutorialCross);
   s.tutorialPermis = bool(s.tutorialPermis);
   s.tutorialPilote = bool(s.tutorialPilote);
@@ -588,6 +594,25 @@ export function buyTheme(id, cost, currency = 'auto') {
 
 export function setTutorialDone() {
   save.tutorialDone = true;
+  persist();
+}
+
+export function introRewardClaimed() {
+  return !!save.introRewardClaimed;
+}
+
+export function setIntroRewardClaimed() {
+  save.introRewardClaimed = true;
+  persist();
+}
+
+export function setLineBeat(on) {
+  save.lineBeat = Boolean(on);
+  persist();
+}
+
+export function setTrainingOfferSeen() {
+  save.trainingOfferSeen = true;
   persist();
 }
 

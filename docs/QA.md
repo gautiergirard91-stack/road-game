@@ -855,3 +855,18 @@ Ouvrir une issue GitHub avec : comportement attendu / observé, appareil + navig
 - [ ] Finir le niveau 5 ouvre le 6 sans achat. Finir le 6 une fois permet d’acheter le 7.
 - [ ] Finir le niveau 10 ouvre le 11 sans achat. Finir le 11 une fois permet d’acheter le 12.
 - [ ] Week-end doré et Orage hebdo paient comme un niveau 15, pas des dizaines de milliers de pièces.
+
+## v1.3.100 — cinq profils
+
+- Tic des lignes optionnel (Paramètres, allumé par défaut). Le couper ne sort pas du classement.
+- Une partie qui a utilisé Continuer n’envoie pas son score et ne valide pas le défi du jour. Le chrono, lui, compte les +2 s.
+- Les 200 pièces du tutoriel ne sont versées qu’une fois.
+- Un score au-dessus du plafond théorique n’est pas envoyé.
+- La musique se calme sur un OK et se recale sur les lignes, sans rejouer un pas déjà programmé.
+- Le défi du jour est sur le menu, à côté de Jouer.
+- Au premier game over, un bouton propose l’entraînement (vies infinies, hors classement).
+- [ ] Paramètres : décocher le tic. Une partie PARFAIT sur la ligne visuelle, sans bip, part au classement si le compte est lié.
+- [ ] Rater un niveau, Continuer, finir : le score ne s’affiche pas comme record en ligne. Le temps affiché inclut les +2 s.
+- [ ] Plus → Tutoriel une deuxième fois : pas de +200 pièces.
+- [ ] Le menu montre le défi du jour. S’il est sur un niveau encore verrouillé, le jeu l’explique.
+- [ ] Premier game over : « S’entraîner » relance le niveau en vies infinies. Le second game over ne repropose pas le bouton.

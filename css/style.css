@@ -943,6 +943,12 @@ canvas.swatch.snd-preview {
 .lane-btn:active { background: rgba(84, 240, 255, 0.3); }
 
 /* --- v1.3.36 : bannière événement week-end (menu, visible samedi/dimanche uniquement) --- */
+#btn-daily {
+  white-space: normal;
+  line-height: 1.3;
+  font-size: 14px;
+}
+
 #weekend-banner {
   width: 100%;
   max-width: 560px;

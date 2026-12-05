@@ -57,7 +57,9 @@ export function stepsFor(kind, zonesTxt) {
       missStep: true,
     },
     {
-      text: '🏁 Tutoriel terminé ! +200 🪙 — à toi de jouer.',
+      text: store.introRewardClaimed()
+        ? '🏁 Tutoriel terminé — à toi de jouer.'
+        : '🏁 Tutoriel terminé ! +200 🪙 — à toi de jouer.',
       autoNext: true,
     },
   ];
@@ -235,7 +237,11 @@ export class Tutorial {
     if (this.finished) return;
     this.finished = true;
     if (this.kind === 'intro') {
-      store.addCoins('auto', 200);
+      if (!store.introRewardClaimed()) {
+        store.addCoins('auto', 200);
+        store.setIntroRewardClaimed();
+        this.rewarded = true;
+      }
       store.setTutorialDone();
     } else {
       store.setLessonDone(this.kind);
