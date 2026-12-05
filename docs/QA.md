@@ -816,3 +816,24 @@ Ouvrir une issue GitHub avec : comportement attendu / observé, appareil + navig
 - **Classement mobile** : `.lb-name { min-width: 0 }` (le nom tronque en « … » au lieu d'être invisible) + `@media (max-width: 480px)` (gap/padding réduits, `.lb-level` masqué, `.lb-time`/`.lb-score` plus petits).
 - **Replay** : les taps enregistrent leur **position écran (x/y normalisés)**, et en mode lecture des **anneaux** montrent où/quand le joueur a tapé (1,3 s, estompé) ; replays anciens sans x/y → position par défaut (zone).
 - Tests : section BT (fonctionnel : replayMarks peuplés avec x/y, tap avec position → `replay.taps[].x/y`) ; audit OK ; triple bump v1.3.95/roadtap-v101.
+
+## v1.3.96 — boucle de sortie
+
+- Menu : Jouer, Boutique, Classement, Plus. Garage, défis, replays, tutoriel, succès et paramètres sont dans Plus.
+- Difficulté imposée par le palier (1–5 auto, 6–10 permis A, 11–15 pilote). Le sélecteur ne change que la Survie ∞.
+- Tutoriel d'accueil : tap, PARFAIT, raté. Leçon piéton au niveau 4, Permis A au 6, Pilote au 11.
+- Continuer : un bouton « +2 s ». Plus de pièces, plus de pub factice.
+- Courbe : vitesse strictement croissante, pDouble plafonné à 0,35 (boss compris). Succès Champion : 15 niveaux.
+- [ ] Menu : 4 boutons. Plus ramène garage, défis, replays, tutoriel, succès, paramètres. Retour de ces écrans revient à Plus. Classement et Boutique reviennent au menu.
+- [ ] Niveau 1 se lance en Auto école, niveau 6 en Permis A, niveau 11 en Pilote, même si le sélecteur Survie est sur une autre difficulté.
+- [ ] Premier lancement : 3 gestes puis les niveaux. Niveau 4 / 6 / 11 : une leçon, une seule fois. Quitter la leçon la repropose.
+- [ ] Dernier raté : seul « Continuer — +2 s ». Le chrono augmente. Pas de modal pub.
+- [ ] Cartes : la vitesse monte à chaque niveau (pas de creux au 10 ni au 14).
+
+## v1.3.97 — le PARFAIT est sur les roues
+
+- Le délai `event.timeStamp` n'est plus retiré du jugement : la frame dessinée est ce que le doigt vise. Le soustraire mettait le PARFAIT après la ligne, plus loin quand la vitesse monte.
+- La voiture est descendue pour que les roues arrière soient sur la ligne de jugement.
+- Musique : un BIEN/OK ne coupe plus le groove (plancher). Le kick de ligne ne double plus une note du séquenceur. Le bip est plafonné à 60 ms de compensation de sortie.
+- [ ] Niveau 1, téléphone : le centre de la ligne sur les roues arrière = PARFAIT. Le niveau 3 aussi.
+- [ ] La musique tient un rythme stable. Un raté la calme. Elle ne « saute » pas à chaque ligne.

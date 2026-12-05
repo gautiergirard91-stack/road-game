@@ -26,7 +26,7 @@ python3 -m http.server 8080
 - [ ] Niveau 1 : tap sur les lignes → PARFAIT/BIEN/OK + combo + popup de points
 - [ ] **Clic dans le vide = −1 ❤️** (compteur en haut)
 - [ ] Vies : **3 ❤️ en Auto école, 5 ❤️ en Permis A / Pilote**
-- [ ] Au dernier raté → overlay Continuer (pièces 🪙 / pub 🎬 simulée / abandonner) ; après continue, les ❤️ sont remis à fond
+- [ ] Au dernier raté → un seul bouton « Continuer — +2 s » (pas de pièces, pas de pub) ; après continue, les ❤️ sont remis à fond et le chrono a pris +2 s
 - [ ] Pièces gagnées à la fin + achats persistants après rechargement
 - [ ] Hors ligne : couper le réseau après 1er chargement → le jeu se relance
 

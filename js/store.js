@@ -28,6 +28,7 @@ const defaults = () => ({
   sound: true,
   keys: { ...DEFAULT_KEYS }, // v1.3.47 : touches personnalisables (menu Paramètres)
   difficulty: 'auto',
+  survivalMode: 'auto', // v1.3.96 : le sélecteur ne concerne que la Survie ∞
   pseudo: '',
   leaderboardOptIn: false,
   music: true,
@@ -35,6 +36,9 @@ const defaults = () => ({
   colorblind: false,
   themeOverride: '',
   tutorialDone: false,
+  tutorialCross: false, // v1.3.96 : leçon passage piéton (niveau 4)
+  tutorialPermis: false, // leçon Permis A (niveau 6)
+  tutorialPilote: false, // leçon Pilote (niveau 11)
   achievements: [],
   totals: { runs: 0, perfects: 0, overtakes: 0 },
   themes: [],
@@ -172,6 +176,10 @@ function sanitize(s) {
   s.colorblind = bool(s.colorblind);
   s.themeOverride = str(s.themeOverride);
   s.tutorialDone = bool(s.tutorialDone);
+  s.tutorialCross = bool(s.tutorialCross);
+  s.tutorialPermis = bool(s.tutorialPermis);
+  s.tutorialPilote = bool(s.tutorialPilote);
+  s.survivalMode = ['auto', 'permisA', 'pilote'].includes(s.survivalMode) ? s.survivalMode : 'auto';
   s.speedrun = bool(s.speedrun);
   s.keys = sanitizeKeys(s.keys); // v1.3.47 : touches valides, défauts sinon
   s.verticalZones = bool(s.verticalZones); // v1.3.76 : migration faite dans load() sur le JSON brut
@@ -526,6 +534,18 @@ export function setSound(on) {
 
 export function setDifficulty(id) {
   save.difficulty = id;
+  persist();
+}
+
+export function setSurvivalMode(id) {
+  save.survivalMode = ['auto', 'permisA', 'pilote'].includes(id) ? id : 'auto';
+  persist();
+}
+
+export function setLessonDone(kind) {
+  if (kind === 'cross') save.tutorialCross = true;
+  if (kind === 'permis') save.tutorialPermis = true;
+  if (kind === 'pilote') save.tutorialPilote = true;
   persist();
 }
 

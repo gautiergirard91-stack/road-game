@@ -1294,7 +1294,7 @@ console.log('AO. v1.3.65 : liste du joueur — tuto raccourci (9 étapes, ❤ r�
   ok('core.js : cap crosswalk dans buildPattern (crosswalks < 1)', coreSrc.includes('crosswalks < 1'));
 
   // tuto
-  ok('tutorial.js : 9 étapes, plus de « 2ème »/« 1er essai », okLines>=3, missStep −1 ❤️', tutSrc.includes('okLines >= 3') && !/2ème|1er essai/.test(tutSrc) && tutSrc.includes('missStep: true'));
+  ok('tutorial.js : leçons (missStep, okLines>=3, kind pilote), plus de « 2ème »/« 1er essai »', tutSrc.includes('okLines >= 3') && tutSrc.includes("kind === 'pilote'") && !/2ème|1er essai/.test(tutSrc) && tutSrc.includes('missStep: true'));
   ok('game.js : tutoriel -> raté compte VRAIMENT (misses++ + onMiss(misses) + popup −1 ❤) mais return avant le game over', gameSrc.includes('if (this.tutorial) {') && gameSrc.includes('this.stats.misses++;') && gameSrc.includes('this.onMiss(this.stats.misses);') && gameSrc.includes('RATÉ −1 ❤'));
 
   // filtres LB persistés
@@ -1625,7 +1625,7 @@ console.log('AZ. v1.3.76 : voies manuelles (swipe → / ➡ pour revenir, plus d
   const html = fsZ.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
   // voies manuelles
-  ok('game.js : plus de retour auto (bloc lastOvertaken supprimé) + swipeRight() présent', !gameSrc.includes('if (sy > this.wheelY + 180)') && gameSrc.includes('swipeRight()') && gameSrc.includes("this.laneTarget = CAR_LANE;\n    this.lastOvertaken = null;"));
+  ok('game.js : plus de retour auto (bloc lastOvertaken supprimé) + swipeRight() présent', !gameSrc.includes('if (sy > this.wheelY + 180)') && gameSrc.includes('swipeRight()') && /this\.laneTarget = CAR_LANE;\r?\n    this\.lastOvertaken = null;/.test(gameSrc));
   ok('game.js : collision frontale finish(\'oncoming\') si joueur à gauche + voiture de face au même niveau', gameSrc.includes("this.finish('oncoming')") && gameSrc.includes('Math.abs(this.distance - c.p) < 58'));
   ok('game.js : indicateur danger (0..1) + spawn sens inverse avec lead ≥1050 px si joueur à gauche (fenêtre d\'action)', gameSrc.includes('this.danger = 0;') && gameSrc.includes('const lead = playerLeft ? 1050 + this.rand() * 800') && gameSrc.includes('tOncoming, 1.4'));
   ok('game.js : alerte visuelle ⚠ dessinée + jamais 2 voitures d\'affilée < 520 px même file', gameSrc.includes('⚠ VOITURE DE FACE') && gameSrc.includes('c.p < this.distance + 520'));
@@ -1870,7 +1870,7 @@ console.log('BE. v1.3.81 : compétition visible + niveaux — #22 médailles, #2
   ok('main.js : WEEKLY_LEVEL affiché le week-end + carte avec bonus 1er clear / paliers Survie + 👹 boss', mainSrc.includes('[WEEKEND_LEVEL, WEEKLY_LEVEL]') && mainSrc.includes('firstClearBonus(l)') && mainSrc.includes('paliers 25/50/100') && mainSrc.includes("l.boss ? ' 👹'"));
 
   // #9 courbe lissée
-  ok('core.buildPattern : gapMin plancher 260 + pDouble plafonné 0,35 (boss 0,45 min)', coreSrc.includes('Math.max(260, Number.isFinite(level.gapMin)') && coreSrc.includes('Math.min(level.pDouble || 0, 0.35)') && coreSrc.includes('Math.max(level.pDouble || 0, 0.45)'));
+  ok('core.buildPattern : gapMin plancher 260 + pDouble plafonné 0,35 y compris les boss', coreSrc.includes('Math.max(260, Number.isFinite(level.gapMin)') && coreSrc.includes('Math.min(level.pDouble || 0, 0.35)') && !coreSrc.includes('0.45'));
 
   // #21 icône saisonnière
   ok('main.js : applySeasonIcon (mois -> svg) au boot + 3 fichiers icons/*.svg + manifest + sw ASSETS', mainSrc.includes('function applySeasonIcon()') && mainSrc.includes('applySeasonIcon();') && manifest.icons.some((i) => i.src === 'icons/icon-halloween.svg') && swSrc.includes("'./icons/icon-noel.svg'") && fsB5.existsSync(new URL('../icons/icon-ete.svg', import.meta.url)));
@@ -1953,7 +1953,7 @@ console.log('BI. v1.3.85 : jeu libre sans compte/pseudo — connexion+pseudo dem
   const helpBlock = (mainSrc.match(/on\('btn-help'[\s\S]*?\}\);/) || [''])[0];
   ok('btn-play joue SANS ensurePseudoThen (tutoriel une fois puis niveaux directement)', !playBlock.includes('ensurePseudoThen') && playBlock.includes('setTutorialDone()') && playBlock.includes("show('screen-levels')"));
   ok('btn-help (tutoriel) sans pseudo non plus', !helpBlock.includes('ensurePseudoThen') && helpBlock.includes('startTutorial();'));
-  ok("btn-leaderboard : ensurePseudoThen (connexion Google + pseudo) AVANT d'ouvrir le classement", lbBlock.includes('ensurePseudoThen(() => {') && lbBlock.includes('flushQueue'));
+  ok("btn-leaderboard : s'ouvre sans bloquer (retour possible sans compte) et flushQueue reste appelé", !lbBlock.includes('ensurePseudoThen') && lbBlock.includes("show('screen-leaderboard')") && lbBlock.includes('flushQueue'));
   ok('toast anonyme : le résultat local sera envoyé à la connexion et lié au compte', mainSrc.includes('ce résultat y sera envoyé et lié à ton compte'));
   ok('flushQueue(idToken, uid, pseudo) : rattache uid ET pseudo (y compris payload .entry) aux entrées anonymes', lbSrc.includes("export async function flushQueue(idToken, uid, pseudo = '')") && lbSrc.includes('if (pseudo && tgt && !tgt.pseudo) tgt.pseudo = pseudo;'));
   ok('main.js : les 4 appels flushQueue passent save.pseudo', (mainSrc.match(/flushQueue\(getAuthToken\(\), save\.uid, save\.pseudo\)/g) || []).length === 4);
@@ -2170,7 +2170,7 @@ console.log('BS. v1.3.94 : latence tactile compensée — event.timeStamp -> not
   const mainSrc = fsBS.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
   const gameSrc = fsBS.readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
   ok('main.js : noteInputLatency(e) (perf.now - e.timeStamp, moyenne glissante, clamp [0,120]) passée aux 3 game.tap (zones pointer, souris bindée, clavier)', mainSrc.includes('function noteInputLatency(e)') && (mainSrc.match(/game\.tap\([^;]*noteInputLatency\(e\)/g) || []).length === 3 && (mainSrc.match(/\{ x: e\.clientX \/ window\.innerWidth/g) || []).length === 2);
-  ok('game.js : tap(..., inputLatencyMs=0) + il clampé [0,120] + buffer au temps corrigé + dtMs = dy/speed - latencyOffset - il', gameSrc.includes('inputLatencyMs = 0, tapPos = null)') && gameSrc.includes('Math.min(120, Math.max(0, inputLatencyMs || 0))') && gameSrc.includes('this.inputBuffer.push(this.time * 1000 - il, axle)') && gameSrc.includes('- (this.access.latencyOffsetMs || 0) - il;'));
+  ok('game.js : tap(..., inputLatencyMs=0) mais le délai pipeline N’EST PLUS soustrait du dtMs (frame dessinée = ce que le doigt vise) ; buffer à l’instant du tap ; calibration manuelle conservée', gameSrc.includes('inputLatencyMs = 0, tapPos = null)') && gameSrc.includes('this.inputBuffer.push(this.time * 1000, axle)') && gameSrc.includes('- (this.access.latencyOffsetMs || 0);') && !gameSrc.includes('- (this.access.latencyOffsetMs || 0) - il;'));
   {
     const g = makeGame(LEVELS[0], 'auto');
     g.start();
@@ -2178,13 +2178,13 @@ console.log('BS. v1.3.94 : latence tactile compensée — event.timeStamp -> not
     const speed = g.effSpeed;
     const line = { type: 'dash', dist: g.distance + speed * 0.5, axle: 'rear', hits: { front: null, rear: null }, state: 'pending', result: null, flash: 0, glow: 0 };
     g.lines = [line];
-    g.distance = line.dist - g.axleDelta('rear') + (speed * 80) / 1000; // tap « vu » à +80 ms (latence tactile)
+    g.distance = line.dist - g.axleDelta('rear') + (speed * 80) / 1000; // ligne déjà passée de 80 ms
     g.tap('rear', false, false, 0);
-    ok('sans compensation : dt ≈ +80 ms -> good (le bug mobile : tap sur la ligne = « Très bien »)', line.hits.rear === 'good');
+    ok('ligne 80 ms après les roues -> good, avec ou sans délai pipeline (on ne recule plus le jugement)', line.hits.rear === 'good');
     line.hits.rear = null; line.state = 'pending'; line.result = null;
-    g.distance = line.dist - g.axleDelta('rear') + (speed * 80) / 1000;
-    g.tap('rear', false, false, 80);
-    ok('avec compensation 80 ms : dt ≈ 0 -> perfect (le PARFAIT retombe sur la ligne)', line.hits.rear === 'perfect');
+    g.distance = line.dist - g.axleDelta('rear');
+    g.tap('rear', false, false, 100);
+    ok('roues sur la ligne + 100 ms de délai pipeline -> perfect (le délai ne pousse plus le PARFAIT après la ligne)', line.hits.rear === 'perfect');
   }
 }
 console.log('BR. v1.3.93 : musique « forte dès le début » — intro dans musicKick (setMusicCombo(8) + downbeat à +50 ms + kick fort) ; startMusic ne reset plus le séquenceur');

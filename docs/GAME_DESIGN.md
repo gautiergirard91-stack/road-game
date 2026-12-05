@@ -28,11 +28,11 @@
 | ∞ | Survie | 300→720 (rampe) | génération procédurale infinie, écarts qui se resserrent |
 
 **Difficultés** (s'appliquent à tous les niveaux) :
-- **Auto école** : 3 vies, tap n'importe où.
-- **Permis A** : 5 vies, chaque ligne se joue 2× indépendamment (roues AV = tap haut, AR = tap bas) — les guides AV/AR sont suffisamment écartés pour que les deux taps soient bien séparés dans le temps (pas de validation simultanée).
-- **Pilote** : 5 vies, Permis A + voitures lentes devant : swipe ⬅ pour doubler (1 s de grâce, puis ralentissement, combos off, points ×0,2, arrêt = fin).
+- **Auto école** : niveaux 1 à 5, 3 vies, tap n'importe où.
+- **Permis A** : niveaux 6 à 10, 5 vies, chaque ligne se joue 2× (défaut : gauche = AV, droite = AR).
+- **Pilote** : 5 vies, Permis A + voies manuelles (◀ doubler, ▶ revenir, crash si on reste à gauche). Niveaux 11 à 15.
 
-**Règles communes** : jugement PARFAIT ±45 / BIEN ±100 / OK ±160 ms ; combo ×(1 + 0,05·combo, max ×3) **montant uniquement sur PARFAIT** ; raté (ligne manquée ou clic vide) = −1 ❤️, 3ᵉ/5ᵉ raté = overlay continuer (pièces ou pub) ; pièces gagnées = score/8 + 3×PARFAIT + bonus complétion + **bonus de premier clear** (250 + 50×n° niveau) la première fois qu'un niveau est terminé.
+**Règles communes** : jugement PARFAIT ±45 / BIEN ±100 / OK ±160 ms ; combo ×(1 + 0,05·combo, max ×3) **montant uniquement sur PARFAIT** ; raté (ligne manquée ou clic vide) = −1 ❤️, dernier raté = continuer **+2 s** au chrono (pas de pièces, pas de pub) ; pièces gagnées = score/8 + 3×PARFAIT + bonus complétion + **bonus de premier clear** (250 + 50×n° niveau) la première fois qu'un niveau est terminé.
 
 **Rétention** : 13 succès avec récompenses en pièces, records par niveau, classement filtré par difficulté, sauvegarde cloud (Firebase) si pseudo défini.
 

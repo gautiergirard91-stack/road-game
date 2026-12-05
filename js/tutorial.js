@@ -1,8 +1,70 @@
 import * as store from './store.js';
 import { sfx } from './audio.js';
 
+// v1.3.96 : premier lancement = 3 gestes. Le reste s'apprend au niveau qui l'introduit.
+export function stepsFor(kind, zonesTxt) {
+  if (kind === 'cross') {
+    return [
+      {
+        text: "🚶 En ville, le passage piéton (bandes blanches) est une ligne à taper. La voiture s'arrête seule pour laisser passer. Tape quand les bandes atteignent les roues.",
+        enter: (g) => g.spawnLine('crosswalk', 640),
+        minTime: 800,
+        respawn: true,
+        done: (t, e) => Boolean(e) && e.type === 'crosswalk',
+      },
+      { text: 'Passage piéton compris. Le niveau commence.', autoNext: true },
+    ];
+  }
+  if (kind === 'permis') {
+    return [
+      {
+        text: `🎚️ Permis A : chaque ligne se joue 2 fois (AV puis AR) — ${zonesTxt}. Réussis 3 lignes.`,
+        enter: (g) => {
+          g.mode = 'permisA';
+          g.axles = ['front', 'rear'];
+        },
+        done: (t) => t.okLines >= 3,
+      },
+      { text: 'Permis A compris. Le niveau 6 commence.', autoNext: true },
+    ];
+  }
+  if (kind === 'pilote') {
+    return [
+      {
+        text: '🚗 Pilote : boutons ◀ ▶ ou swipe. ◀ doubler, SWIPE → (ou ▶) pour revenir à droite — la voiture ne revient pas toute seule. Rester à gauche = voiture de face (alerte ⚠). Double, puis reviens.',
+        enter: (g) => {
+          g.mode = 'pilote';
+          g.axles = ['front', 'rear'];
+          g.forceBlocker();
+        },
+        poll: true,
+        done: (t) => t.overtakes >= 1 && t.game.laneTarget === 0.72 && t.game.carXFrac > 0.68,
+      },
+      { text: 'Voies comprises. Le niveau 11 commence.', autoNext: true },
+    ];
+  }
+  return [
+    {
+      text: "👆 Tape l'écran (ou Z = roues AV / S = roues AR — Espace aussi) quand la ligne blanche atteint les roues.",
+      done: (t, e) => Boolean(e),
+    },
+    {
+      text: '🎯 Vise le PARFAIT (±45 ms) : tape pile quand la ligne touche les roues.',
+      done: (t, e) => Boolean(e) && (e.result === 'perfect' || t.attempts >= 6),
+    },
+    {
+      text: '❌ Ligne manquée = −1 ❤️. Laisse passer une ligne exprès.',
+      missStep: true,
+    },
+    {
+      text: '🏁 Tutoriel terminé ! +200 🪙 — à toi de jouer.',
+      autoNext: true,
+    },
+  ];
+}
+
 export class Tutorial {
-  constructor(game, els, onDone, onQuit) {
+  constructor(game, els, onDone, onQuit, kind = 'intro') {
     this.game = game;
     this.textEl = els.text;
     this.dotsEl = els.dots;
@@ -20,60 +82,10 @@ export class Tutorial {
     this.okLines = 0; // v1.3.65 : lignes réussies (étape Permis A = 3)
     this.stepStart = performance.now();
     this.finished = false;
+    this.kind = kind;
     // v1.3.21 : le texte du tuto s'adapte aux zones (haut/bas ou gauche/droite)
-    // v1.3.65 : version courte
     const zonesTxt = store.get().verticalZones ? 'Haut = AV · Bas = AR' : 'Gauche = AV ⬅ · Droite = AR ➡'; // v1.3.76 : défaut = gauche/droite
-    this.steps = [
-      {
-        text: "👆 Bienvenue ! Tape l'écran (ou Z = roues AV / S = roues AR — Espace aussi) quand la ligne blanche atteint les roues de la voiture.",
-        done: (t, e) => Boolean(e),
-      },
-      {
-        text: '🎯 Vise le PARFAIT (±45 ms) : tape pile au moment où la ligne touche les roues !',
-        done: (t, e) => Boolean(e) && (e.result === 'perfect' || t.attempts >= 6),
-      },
-      {
-        text: "🔥 Enchaîne 3 lignes d'affilée : le COMBO ne monte que sur PARFAIT (x3 ici) !",
-        done: (t, e) => Boolean(e) && e.combo >= 3,
-      },
-      {
-        text: '❌ Ligne manquée = −1 ❤️. Laisse passer une ligne exprès pour voir !',
-        missStep: true,
-      },
-      {
-        text: `🎚️ Permis A : chaque ligne se joue 2 fois (AV + AR) — ${zonesTxt}. 3 lignes réussies = on passe.`,
-        enter: (g) => {
-          g.mode = 'permisA';
-          g.axles = ['front', 'rear'];
-        },
-        done: (t) => t.okLines >= 3, // v1.3.65 : 3 lignes réussies
-      },
-      {
-        text: '🚗 Pilote : voiture lente devant ! SWIPE ← (ou ⬅) pour doubler, puis SWIPE → (ou ➡) pour revenir à droite — ta voiture ne revient PLUS toute seule. ⚠ Reste à gauche = risque de voiture de face (alerte ⚠) : reviens vite !',
-        enter: (g) => {
-          g.mode = 'pilote';
-          g.axles = ['front', 'rear'];
-          g.forceBlocker();
-        },
-        poll: true, // on laisse le temps de doubler ET de revenir à droite MANUELLEMENT
-        done: (t) => t.overtakes >= 1 && t.game.laneTarget === 0.72 && t.game.carXFrac > 0.68, // v1.3.76 : vrai seulement si le joueur a swipe →
-      },
-      {
-        text: "🚶 En ville : le passage piéton (bandes blanches) est une ligne à cliquer comme les autres — et la voiture s'arrête seule pour laisser passer les piétons. Tape quand IL atteint les roues !",
-        enter: (g) => g.spawnLine('crosswalk', 640),
-        minTime: 2800,
-        respawn: true, // v1.3.26 : si le joueur rate ce passage piéton, on lui en remet un (anti-blocage)
-        done: (t, e) => Boolean(e) && e.type === 'crosswalk',
-      },
-      {
-        text: "🪙🎓🏁 Chaque difficulté rapporte SA monnaie (🪙 Auto école, 🎓 Permis A, 🏁 Pilote) : les niveaux se débloquent dans l'ordre, avec la monnaie de leur palier. 🥇 Niveau full PARFAIT = médaille + gros bonus !",
-        autoNext: true,
-      },
-      {
-        text: '🏁 Tutoriel terminé ! +200 🪙 — à toi de jouer maintenant !',
-        autoNext: true,
-      },
-    ];
+    this.steps = stepsFor(kind, zonesTxt);
     if (this.sliderEl) {
       this.sliderEl.addEventListener('input', () => {
         if (this.reading && Number(this.sliderEl.value) >= 100) this.endRead();
@@ -104,6 +116,8 @@ export class Tutorial {
     if (els.quit) {
       els.quit.addEventListener('click', () => this.abort());
     }
+    const first = this.steps[0];
+    if (first && first.enter) first.enter(this.game, this);
     this.show();
   }
 
@@ -220,8 +234,12 @@ export class Tutorial {
   finish() {
     if (this.finished) return;
     this.finished = true;
-    store.addCoins('auto', 200);
-    store.setTutorialDone();
+    if (this.kind === 'intro') {
+      store.addCoins('auto', 200);
+      store.setTutorialDone();
+    } else {
+      store.setLessonDone(this.kind);
+    }
     sfx.win();
     this.onDone();
   }

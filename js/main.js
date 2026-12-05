@@ -3,7 +3,6 @@ import { Game, CAR_STYLE_LABEL, renderCarPreview, renderEffectPreview, renderThe
 import * as store from './store.js';
 import { sfx, setEnabled, setMusicEnabled, unlockAudio, applySoundPack, setMusicCombo, musicSting, musicVictory, scheduleLineBeat, clearLineBeats, musicKick, musicLineAnchor } from './audio.js';
 import { coinsForResult, accuracy, avgReaction, biasReaction, levelSeed, weekKey, tierOf, maxMissesFor, firstClearBonus, isPerfectClear, perfectClearBonus, dailyChallenge, weeklyQuests, fmtTime, zoneFromPoint, keyToAction, isNewerVersion, starsFor, endlessMilestones, isWeekend, weekendCoinMultiplier, filterFriendsByPseudo, canSubmitToLeaderboard, keyLabel, reactionBonus } from './core.js';
-import { watchRewarded } from './ads.js';
 import { Tutorial } from './tutorial.js';
 import * as leaderboard from './leaderboard.js';
 import * as cloudsave from './cloudsave.js';
@@ -69,13 +68,14 @@ function renderDifficultyPicker() {
   el.innerHTML = '';
   for (const d of DIFFICULTIES) {
     const b = document.createElement('button');
-    b.className = 'btn small diff-btn' + (save.difficulty === d.id ? ' active' : '');
+    b.className = 'btn small diff-btn' + ((save.survivalMode || 'auto') === d.id ? ' active' : '');
     b.textContent = d.name;
     b.title = d.desc;
     b.addEventListener('click', () => {
-      store.setDifficulty(d.id); // v1.3.68 : en speedrun on garde la difficulté choisie (plus de verrou)
+      store.setSurvivalMode(d.id); // v1.3.96 : le sélecteur ne change que la Survie ∞
       sfx.click();
       renderDifficultyPicker();
+      renderLevels();
     });
     el.appendChild(b);
   }
@@ -482,7 +482,6 @@ function updateLives(m) {
 function showContinue() {
   const max = maxMissesFor(save.difficulty);
   $('#continue-title').textContent = `💥 ${game ? game.stats.misses : max}/${max} ratés !`;
-  $('#btn-continue-coins').textContent = 'Continuer — +2 s ⏱'; // v1.3.77 : pénalité de temps au lieu de pièces
   $('#continue-overlay').classList.add('active');
 }
 
@@ -526,13 +525,32 @@ const TUT_LEVEL = { ...ENDLESS_LEVEL, id: 0, name: 'Tutoriel', speed: 230, gapMi
 let tut = null;
 let tutActive = false;
 
-function startTutorial() {
+function lessonFor(level) {
+  if (!level || level.endless || level.weekend || level.weekly) return null;
+  if (level.id === 4 && !save.tutorialCross) return 'cross';
+  if (level.id === 6 && !save.tutorialPermis) return 'permis';
+  if (level.id === 11 && !save.tutorialPilote) return 'pilote';
+  return null;
+}
+
+function openLevel(level) {
+  const lesson = lessonFor(level);
+  if (lesson) startTutorial(lesson, () => startLevel(level));
+  else startLevel(level);
+}
+
+function startTutorial(kind = 'intro', thenLevel = null) {
   tutActive = true;
   show('screen-game');
   $('#pause-overlay').classList.remove('active');
   $('#tut-banner').classList.remove('hidden');
-  hudLevel.textContent = '👶 Tutoriel';
-  const lb0 = $('#lane-btns'); if (lb0) lb0.classList.add('hidden'); // v1.3.95 : pas de boutons de voie au tutoriel
+  const tutMode = kind === 'pilote' ? 'pilote' : kind === 'permis' ? 'permisA' : 'auto';
+  hudLevel.textContent = kind === 'intro' ? '👶 Tutoriel' : '📘 Leçon';
+  const lb0 = $('#lane-btns');
+  if (lb0) {
+    lb0.classList.add('hidden'); // cachés au tutoriel d'accueil
+    if (tutMode === 'pilote') lb0.classList.remove('hidden'); // leçon Pilote : les boutons font partie du geste
+  }
   hudScore.textContent = '0';
   hudCombo.textContent = '';
   continuesThisRun = 0;
@@ -544,7 +562,7 @@ function startTutorial() {
   game = new Game($('#game'), {
     level: TUT_LEVEL,
     skinId: save.skin,
-    mode: 'auto',
+    mode: tutMode,
     tutorial: true,
     windows: effWindows(),
     access: { colorblind: save.colorblind, horizontalZones: !save.verticalZones, hitMarker: !!save.hitMarker, lineBeat: true, reduceAnims: !!save.reduceAnims, vibrate: save.vibrate !== false, latencyOffsetMs: save.latencyOffsetMs || 0, ghost: (store.getReplay(save.difficulty, TUT_LEVEL.id) || {}).taps }, // v1.3.80 #27/#15 + v1.3.82 #3/#5/#7 + v1.3.86 fix + v1.3.91 lineBeat
@@ -553,7 +571,7 @@ function startTutorial() {
     onJudge: (e) => {
       hudScore.textContent = String(e.score);
       hudCombo.textContent = e.combo >= 2 ? `COMBO x${e.combo}` : '';
-      setMusicCombo(e.combo || 0); // v1.3.42 : la musique monte avec le combo
+      setMusicCombo(Math.max(e.combo || 0, 4)); // v1.3.97 : même plancher qu'en partie — un tap raté de peu ne coupe pas le groove
       tut?.onJudge(e);
     },
     onMiss: (m) => {
@@ -566,7 +584,7 @@ function startTutorial() {
     onEnd: () => {},
   });
   game.start();
-  $('#hud-coins').textContent = `${cur('auto').icon} ${store.getWallet('auto')}`;
+  $('#hud-coins').textContent = `${cur(tutMode).icon} ${store.getWallet(tutMode)}`;
   tut = new Tutorial(
     game,
     { text: $('#tut-text'), dots: $('#tut-dots'), read: $('#tut-read'), slider: $('#tut-slider'), quit: $('#tut-quit') },
@@ -574,24 +592,33 @@ function startTutorial() {
       tutActive = false;
       tut = null;
       $('#tut-banner').classList.add('hidden');
-      logEvent('tutorial_done', {});
-      toast('🏁 Tutoriel terminé ! +200 🪙');
-      refreshCoins();
+      logEvent('tutorial_done', { kind });
+      if (kind === 'intro') {
+        toast('🏁 Tutoriel terminé ! +200 🪙');
+        refreshCoins();
+        renderDifficultyPicker();
+        renderLevels();
+        show('screen-levels');
+      } else if (thenLevel) {
+        toast('Leçon terminée');
+        thenLevel();
+      } else {
+        show('screen-levels');
+      }
+    },
+    () => {
+      tutActive = false;
+      tut = null;
+      $('#tut-banner').classList.add('hidden');
+      logEvent('tutorial_aborted', { kind });
+      toast(kind === 'intro'
+        ? 'Tutoriel interrompu — relance-le depuis Plus.'
+        : 'Leçon interrompue — elle reviendra à la prochaine tentative de ce niveau.');
       renderDifficultyPicker();
       renderLevels();
       show('screen-levels');
     },
-    () => {
-      // v1.3.84 : tutorialDone est posé au LANCEMENT -> quitter en cours ne relance pas le tutoriel (rejouable via 👶)
-      tutActive = false;
-      tut = null;
-      $('#tut-banner').classList.add('hidden');
-      logEvent('tutorial_aborted', {});
-      toast('Tutoriel interrompu — il te sera proposé à ta prochaine partie 👶');
-      renderDifficultyPicker();
-      renderLevels();
-      show('screen-levels');
-    }
+    kind
   );
   lastT = performance.now();
   cancelAnimationFrame(rafId);
@@ -810,9 +837,10 @@ function renderLevels() {
     // v1.3.17 : achat du niveau N autorisé seulement si le niveau N-1 a été TERMINÉ EN ENTIER
     const canBuy = !locked || l.id === 1 || store.isCleared(l.id - 1);
     const c = cur(l.diff || 'auto');
-    const best = store.getBest(save.difficulty, l.id); // v1.3.44 : record isolé par difficulté (mode joué)
-    const bt = store.getBestTime(save.difficulty, l.id); // v1.3.19/v1.3.44 : record speedrun, par difficulté
-    const md = store.getMedal(save.difficulty, l.id); // v1.3.81 #22
+    const cardMode = l.endless ? (save.survivalMode || 'auto') : (l.diff || 'auto');
+    const best = store.getBest(cardMode, l.id);
+    const bt = store.getBestTime(cardMode, l.id);
+    const md = store.getMedal(cardMode, l.id); // v1.3.81 #22
     const medal = (md ? ' ' + ['🥇', '🥈', '🥉'][md - 1] : '') + (save.trophies[l.id] ? ' 🥇' : '') + (l.boss ? ' 👹' : ''); // #22 médailles + #12 boss
     const starsTxt = save.stars[l.id] ? ' ' + '⭐'.repeat(Math.min(3, save.stars[l.id])) : ''; // v1.3.35
     const card = document.createElement('div');
@@ -821,7 +849,7 @@ function renderLevels() {
       <canvas class="card-theme level-preview" aria-label="Aperçu ${l.name}"></canvas>
       <div class="card-body">
         <div class="card-title">${l.weekend ? '🎉 ' : l.weekly ? '🗓️ ' : ''}${l.endless ? '∞' : l.id}. ${l.name}${medal}${starsTxt}</div>
-        <div class="card-sub">${THEMES[l.theme].name} · ${l.weekend ? 'événement week-end : pièces ×2 !' : l.weekly ? 'niveau hebdo thématique 🗓️' : l.endless ? 'vitesse croissante · paliers 25/50/100 lignes 🏆' : `vitesse ${l.speed} · ${l.lines} lignes · +${firstClearBonus(l)} ${cur(l.diff || 'auto').icon} au 1er clear`}</div>
+        <div class="card-sub">${THEMES[l.theme].name} · ${DIFFICULTIES.find((d) => d.id === cardMode)?.name || cardMode} · ${l.weekend ? 'événement week-end : pièces ×2 !' : l.weekly ? 'niveau hebdo thématique 🗓️' : l.endless ? 'vitesse croissante · paliers 25/50/100 lignes 🏆' : `vitesse ${l.speed} · ${l.lines} lignes · +${firstClearBonus(l)} ${cur(l.diff || 'auto').icon} au 1er clear`}</div>
         <div class="card-best">${best ? `🏆 Record : ${best}` : ''}${bt ? `${best ? ' · ' : ''}⏱ ${fmtTime(bt / 1000)}` : ''}</div>
       </div>
       <button class="btn small">${locked ? (l.endless ? '🔒 15 niveaux à finir' : canBuy ? `🔒 ${l.cost} ${c.icon}` : `🔒 termine le niveau ${l.id - 1} en entier`) : '▶ Jouer'}</button>`;
@@ -849,7 +877,7 @@ function renderLevels() {
           toast(`Il te manque ${l.cost - store.getWallet(l.diff || 'auto')} ${c.icon} (${c.name})`);
         }
       } else {
-        ensurePseudoThen(() => startLevel(l)); // v1.3.29 : pseudo obligatoire avant de jouer
+        openLevel(l);
       }
     });
     // v1.3.18 : aperçu réel du thème du niveau (mini route canvas, comme en boutique)
@@ -1238,6 +1266,10 @@ on('btn-share', 'click', async () => { // v1.3.81 #18 : carte de score partageab
 
 function startLevel(level, replayRep = null) {
   currentLevel = level;
+  const lockedMode = replayRep && replayRep.mode
+    ? replayRep.mode
+    : (level.endless ? (save.survivalMode || 'auto') : (level.diff || 'auto'));
+  store.setDifficulty(lockedMode); // v1.3.96 : 1-5 auto, 6-10 permis A, 11-15 pilote ; Survie = sélecteur
   const lvl = (save.training && !replayRep) ? { ...level, speed: Math.max(60, Math.round(level.speed * (save.trainSpeed || 1))) } : level; // v1.3.82 #1 + v1.3.90 : pas de vitesse entraînement en replay
   setMusicCombo(0); // v1.3.42 : nouvelle partie -> intensité musicale à 0
   unlockAudio(); // v1.3.86 fix : l'appel était noyé dans le commentaire ci-dessus (jamais exécuté) — restauré sur sa propre ligne
@@ -1277,7 +1309,7 @@ function startLevel(level, replayRep = null) {
     onJudge: (e) => {
       hudScore.textContent = String(e.score); // v1.3.77 : le score reste l'affichage principal, le chrono est dans #hud-time
       hudCombo.textContent = e.combo >= 2 ? `COMBO x${e.combo}` : '';
-      setMusicCombo(e.combo || 0); // v1.3.42 : tempo/couches montent avec les PARFAIT
+      setMusicCombo(Math.max(e.combo || 0, 4)); // v1.3.97 : plancher — un BIEN/OK ne coupe plus le groove (le raté, lui, remet à 0)
     },
     onMiss: (m) => {
       updateLives(m);
@@ -1580,7 +1612,7 @@ on('btn-play', 'click', () => {
   sfx.click();
   // v1.3.85 : on joue SANS compte ni pseudo — la connexion n'est demandée que pour le classement (btn-leaderboard)
   if (!save.tutorialDone) {
-    store.setTutorialDone(); // v1.3.84 : le tutoriel ne se lance qu'UNE FOIS (rejouable via le bouton 👶 Tutoriel)
+    store.setTutorialDone(); // v1.3.84 : tutorialDone est posé au LANCEMENT — le tutoriel ne se lance qu'UNE FOIS (rejouable via Plus)
     startTutorial();
     return;
   }
@@ -1594,6 +1626,14 @@ on('btn-achievements', 'click', () => {
   show('screen-achievements');
 });
 on('btn-achievements-back', 'click', () => {
+  sfx.click();
+  show('screen-more');
+});
+on('btn-more', 'click', () => {
+  sfx.click();
+  show('screen-more');
+});
+on('btn-more-back', 'click', () => {
   sfx.click();
   show('screen-menu');
 });
@@ -1811,7 +1851,7 @@ async function updateServerStatus() {
 let settingsFrom = 'menu'; // 'menu' | 'pause' — d'où vient l'ouverture des Paramètres
 on('btn-settings', 'click', () => {
   sfx.click();
-  settingsFrom = 'menu';
+  settingsFrom = 'more';
   renderSettings();
   show('screen-settings');
 });
@@ -1823,7 +1863,7 @@ on('btn-settings-back', 'click', () => {
     show('screen-game');
     $('#pause-overlay').classList.add('active');
   } else {
-    show('screen-menu');
+    show('screen-more');
   }
 });
 // v1.3.52 : la pause embarque le menu Paramètres en entier
@@ -1860,26 +1900,23 @@ for (const [btnId, action] of [['btn-key-front', 'front'], ['btn-key-rear', 'rea
 
 on('btn-leaderboard', 'click', () => {
   sfx.click();
-  // v1.3.85 : apparaître dans le classement = connexion Google + pseudo — c'est à ce moment que les scores/temps
-  // faits en local (file hors-ligne) sont envoyés et rattachés au compte (flushQueue avec uid + pseudo)
-  ensurePseudoThen(() => {
-  // v1.3.65 : on RESTAURE les filtres mémorisés ; sinon (1re fois) défaut = difficulté courante
+  // Le classement s'ouvre sans compte : on peut le lire et revenir. Google + pseudo servent
+  // seulement à y apparaître (bouton « Mon pseudo ») et à envoyer la file locale.
   if (!lbFiltersLoaded) {
     lbFilter = save.difficulty;
     lbLevelFilter = 'all';
     saveLbFilters();
   }
-  if (lbFilter === 'speedrun') { lbFilter = save.difficulty; saveLbFilters(); } // v1.3.68 : onglet speedrun supprimé -> on retombe sur la difficulté courante
-  const sortBtn = $('#lb-sort'); // v1.3.70 : label du tri courant
-  if (sortBtn) sortBtn.textContent = lbSortLabel(); // v1.3.73
-  leaderboard.flushQueue(getAuthToken(), save.uid, save.pseudo); // v1.3.66 : file hors ligne vidée si possible
-  renderLbScope(); // v1.3.36 : onglets 🌍 Tous / 👥 Amis
+  if (lbFilter === 'speedrun') { lbFilter = save.difficulty; saveLbFilters(); }
+  const sortBtn = $('#lb-sort');
+  if (sortBtn) sortBtn.textContent = lbSortLabel();
+  if (save.uid && save.pseudo) leaderboard.flushQueue(getAuthToken(), save.uid, save.pseudo);
+  renderLbScope();
   renderFriends();
   renderLbFilter();
   renderLbLevelFilter();
   renderLeaderboard();
   show('screen-leaderboard');
-  });
 });
 // v1.3.36 : ajout d'un ami par pseudo (la liste est synchronisée avec le cloud)
 on('btn-friend-add', 'click', () => {
@@ -1899,7 +1936,7 @@ on('btn-garage', 'click', () => {
 });
 on('btn-garage-back', 'click', () => {
   sfx.click();
-  show('screen-menu');
+  show('screen-more');
 });
 on('btn-challenges', 'click', () => {
   sfx.click();
@@ -1908,7 +1945,7 @@ on('btn-challenges', 'click', () => {
 });
 on('btn-challenges-back', 'click', () => {
   sfx.click();
-  show('screen-menu');
+  show('screen-more');
 });
 on('btn-leaderboard-back', 'click', () => {
   sfx.click();
@@ -2089,8 +2126,9 @@ on('btn-google-out', 'click', () => {
   toast('🔓 Compte Google délié — progression locale remise à 0 (tes touches et réglages sont conservés). Reconnecte-toi pour retrouver ton cloud.');
 });
 on('btn-pseudo-cancel', 'click', () => {
-  if (pseudoForced) return; // v1.3.29 : pseudo obligatoire -> pas d'annulation
   sfx.click();
+  pendingAfterPseudo = null;
+  pseudoForced = false;
   $('#pseudo-modal').classList.add('hidden');
   $('#pseudo-modal').classList.remove('active');
 });
@@ -2183,7 +2221,7 @@ on('btn-over-menu', 'click', () => {
 on('btn-over-next', 'click', () => { // v1.3.90 : avance MANUELLE vers le niveau suivant (plus de délai auto)
   sfx.click();
   const next = currentLevel ? LEVELS.find((l) => l.id === currentLevel.id + 1) : null;
-  if (next) startLevel(next);
+  if (next) openLevel(next);
 });
 on('btn-continue-restart', 'click', () => {
   sfx.click();
@@ -2191,28 +2229,15 @@ on('btn-continue-restart', 'click', () => {
   if (game) game.running = false;
   if (currentLevel) startLevel(currentLevel);
 });
-on('btn-continue-coins', 'click', () => {
-  // v1.3.77 : mode unique — continuer = +2 s au chrono (plus de coût en pièces)
+on('btn-continue-time', 'click', () => {
   continuesThisRun++;
-  if (game) game.penaltyMs = (game.penaltyMs || 0) + 2000;
+  if (game) game.penaltyMs = (game.penaltyMs || 0) + 2000; // continuer = +2 s
   sfx.coin();
   logEvent('continue_time_penalty', { penaltyMs: 2000 });
   hideContinue();
   game?.resumeWithContinue();
   const t = $('#hud-time');
   if (t && game) t.textContent = fmtTime(game.elapsed + game.penaltyMs / 1000);
-});
-on('btn-continue-ad', 'click', () => {
-  hideContinue();
-  watchRewarded((ok) => {
-    if (ok && game && game.running) {
-      continuesThisRun++;
-      logEvent('ad_watched', { reward: 'continue' });
-      game.resumeWithContinue();
-    } else if (game) {
-      game.finish(false);
-    }
-  });
 });
 on('btn-continue-quit', 'click', () => {
   hideContinue();
@@ -2238,7 +2263,7 @@ on('btn-replay', 'click', () => { // v1.3.79 : rejoue le meilleur run enregistr�
 
 // v1.3.90 : menu 🎞 Replays — 10 dernières parties : ▶ voir, 💾 télécharger (.json), ✕ supprimer
 on('btn-replays', 'click', () => { sfx.click(); renderReplays(); show('screen-replays'); });
-on('btn-replays-back', 'click', () => { sfx.click(); show('screen-menu'); });
+on('btn-replays-back', 'click', () => { sfx.click(); show('screen-more'); });
 
 function levelById(id) {
   return LEVELS.find((l) => l.id === id)

@@ -291,6 +291,17 @@ Les deux modes ne différaient que par le chrono/bonus de vitesse : **un seul mo
 - Latence pipeline de chaque input mesurée via `event.timeStamp` (`performance.now() - e.timeStamp`), lissée, clampée [0,120] ms, puis déduite du `dtMs` jugé : taper visuellement sur la ligne = 0 ms = PARFAIT (avant : « Très bien » en retard). Tactile + souris + clavier ; buffer coyote et stats ⚡ corrigés aussi.
 
 
+## v1.3.96 — boucle de sortie
+
+- Menu à 4 portes. Difficulté du palier (sélecteur = Survie ∞ seulement).
+- Tutoriel : 3 gestes, puis leçons aux niveaux 4, 6 et 11.
+- Continuer = +2 s, un bouton. Pub factice retirée.
+- Vitesse strictement croissante, pDouble ≤ 0,35. Succès Champion aligné sur 15 niveaux.
+
+## v1.3.97 — PARFAIT sur les roues
+
+- Le délai pipeline n'est plus soustrait du `dtMs` (il poussait le PARFAIT après la ligne, pire aux niveaux rapides). Roues arrière alignées sur la ligne de jugement. Musique : plancher de groove, kick de ligne sans pas en double, bip plafonné à 60 ms.
+
 ## v1.3.95 — pilote + piétons + classement mobile + replays avec marqueurs de taps
 
 - Mode pilote : **boutons de voie ◀▶** (tap, multi-touch) + swipe à seuil adaptatif (réduit à haute vitesse). Passages piétons : rabattement auto à droite avant l'arrêt + file de voitures qui s'arrête avec le joueur (plus de traversée). Classement : noms visibles sur téléphone (min-width:0 + media 480px). Replays : les taps ont leur position (x/y) et des anneaux la montrent en lecture.

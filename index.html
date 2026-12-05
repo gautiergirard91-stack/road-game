@@ -58,17 +58,26 @@
     <div class="coins-display">🪙 0</div>
     <button class="btn big" id="btn-play">▶ Jouer</button>
     <button class="btn" id="btn-shop">🛒 Boutique</button>
-    <button class="btn" id="btn-garage">🚗 Garage</button>
     <button class="btn" id="btn-leaderboard">🏆 Classement</button>
-    <button class="btn" id="btn-challenges">🎯 Défis</button>
-    <button class="btn" id="btn-replays">🎞 Replays</button> <!-- v1.3.90 : 10 dernières parties, ▶ voir / 💾 télécharger -->
-    <button class="btn secondary" id="btn-help">👶 Tutoriel</button>
-    <button class="btn secondary" id="btn-achievements">🏅 Succès</button>
-    <button class="btn secondary" id="btn-settings">⚙️ Paramètres</button>
+    <button class="btn secondary" id="btn-more">Plus</button>
     <div class="menu-footer">
       <span id="version-label"></span>
       <span id="net-status" class="net-pill"></span>
     </div>
+  </section>
+
+  <section id="screen-more" class="screen">
+    <header class="topbar">
+      <button class="btn back" id="btn-more-back">←</button>
+      <h2>Plus</h2>
+      <div class="coins-display">🪙 0</div>
+    </header>
+    <button class="btn" id="btn-garage">🚗 Garage</button>
+    <button class="btn" id="btn-challenges">🎯 Défis</button>
+    <button class="btn" id="btn-replays">🎞 Replays</button>
+    <button class="btn secondary" id="btn-help">👶 Tutoriel</button>
+    <button class="btn secondary" id="btn-achievements">🏅 Succès</button>
+    <button class="btn secondary" id="btn-settings">⚙️ Paramètres</button>
   </section>
 
   <section id="screen-settings" class="screen">
@@ -132,9 +141,9 @@
       <button class="btn small" id="btn-help-timing-levels" aria-label="Aide : où viser (0 ms)">❓</button>
       <div class="coins-display">🪙 0</div>
     </header>
-    <div class="picker-label">Difficulté</div>
+    <div class="picker-label">Survie ∞ — difficulté (les niveaux 1-5, 6-10 et 11-15 ont la leur)</div>
     <div id="difficulty-picker"></div>
-        <div class="picker-label">Mode unique : score 🏁 + chrono ⏱ (raté = +0,5 s, continuer = +2 s)</div>
+    <div class="picker-label">Mode unique : score et chrono. Raté +0,5 s. Continuer +2 s.</div>
     <div id="levels-list" class="cards"></div>
   </section>
 
@@ -281,19 +290,10 @@
   <div id="continue-overlay" class="screen overlay">
     <div class="panel">
       <h2 id="continue-title">💥 Ratés !</h2>
-      <p class="overlay-sub">Tu as perdu ! Que veux-tu faire ?</p>
+      <p class="overlay-sub">Continuer ajoute 2 secondes au chrono.</p>
+      <button class="btn big" id="btn-continue-time">Continuer — +2 s</button>
       <button class="btn big" id="btn-continue-restart">↻ Recommencer le niveau</button>
-      <button class="btn big" id="btn-continue-coins">Continuer — 100 🪙</button>
-      <button class="btn" id="btn-continue-ad">🎬 Regarder une pub (gratuit)</button>
       <button class="btn secondary" id="btn-continue-quit">Abandonner</button>
-    </div>
-  </div>
-
-  <div id="ad-modal" class="screen overlay hidden">
-    <div class="panel">
-      <h2>🎬 Publicité</h2>
-      <div id="ad-countdown">5</div>
-      <p class="ad-note">Pub simulée — à remplacer par AdMob en production</p>
     </div>
   </div>
 
