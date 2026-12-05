@@ -5,7 +5,7 @@ Object.defineProperty(globalThis, 'window', {
   configurable: true,
 });
 
-const { Game, MODELS, CAR_STYLES, renderCarPreview, renderEffectPreview, renderThemePreview, renderPackPreview, renderSoundPreview } = await import('../js/game.js');
+const { Game, MODELS, CAR_STYLES, frontGuideY, renderCarPreview, renderEffectPreview, renderThemePreview, renderPackPreview, renderSoundPreview } = await import('../js/game.js');
 const { LEVELS, ENDLESS_LEVEL, SKINS, EFFECTS, THEME_SHOP, PACKS, SOUND_PACKS } = await import('../js/data.js');
 
 function makeCtx() {
@@ -133,6 +133,7 @@ function step(game, seconds, tapper) {
   for (let t = 0; t < 10 && game.running; t += dt) game.update(dt);
   assert.equal(game.laneTarget, 0.28, 'v1.3.76 : PLUS de retour auto — la voiture RESTE à gauche après le dépassement');
   game.paused = false; game.pendingContinue = false; // pas de bouton Continuer dans le test
+  game.maxMisses = Infinity; // un essieu avant non tapé ne doit pas figer le retour de voie
   game.swipeRight(); // v1.3.76 : retour manuel (swipe → / flèche droite)
   for (let t = 0; t < 2 && game.running; t += dt) game.update(dt);
   assert.ok(game.laneTarget === 0.72 && game.carXFrac > 0.68, 'retour manuel à droite via swipeRight');
@@ -146,6 +147,7 @@ function step(game, seconds, tapper) {
   game.resize();
   assert.notEqual(game.frontAxleY, before, 'frontAxleY recalculé après resize');
   assert.ok(game.frontAxleY < game.wheelY, 'guide AV au-dessus du guide AR');
+  assert.equal(game.frontAxleY, frontGuideY(game.wheelY, MODELS.berline.bodyH), 'guide AV sur les roues avant peintes');
   globalThis.window.innerHeight = 844;
   game.resize();
 }

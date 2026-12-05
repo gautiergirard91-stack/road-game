@@ -361,8 +361,10 @@ export function dailyChallenge(d = new Date()) {
   const key = dayKey(d);
   const rand = mulberry32(hashString('dc:' + key));
   const kind = CHALLENGE_KINDS[Math.floor(rand() * CHALLENGE_KINDS.length)];
-  const mode = kind.id === 'overtakes' ? 'pilote' : ['auto', 'permisA', 'pilote'][Math.floor(rand() * 3)];
-  const level = LEVELS[Math.floor(rand() * LEVELS.length)];
+  if (kind.id !== 'overtakes') rand(); // v1.3.98 : l'ancien tirage de mode est ignoré, le palier du niveau décide
+  const pool = kind.id === 'overtakes' ? LEVELS.filter((l) => l.diff === 'pilote') : LEVELS;
+  const level = pool[Math.floor(rand() * pool.length)];
+  const mode = level.diff || 'auto';
   const target = kind.min + Math.floor(rand() * 3) * kind.step;
   const reward = 100 + level.id * 10 + target * (kind.id === 'score' ? 1 : 5);
   return { id: key, mode, levelId: level.id, kind: kind.id, target, label: kind.label(target), reward };

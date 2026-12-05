@@ -189,7 +189,7 @@ export class Tutorial {
     if (e.axle === 'front') this.saw.front = true;
     if (e.axle === 'rear') this.saw.rear = true;
     if (e.overtake) this.overtakes++;
-    if (e.result) this.okLines++; // v1.3.65 : toute ligne réussie compte
+    if (e.lineDone) this.okLines++; // v1.3.98 : une ligne Permis A = les deux essieux, pas un tap
     const s = this.steps[this.i];
     if (s.done && performance.now() - this.stepStart >= (s.minTime || 0) && s.done(this, e)) this.next();
   }

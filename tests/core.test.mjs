@@ -160,7 +160,15 @@ for (const l of LEVELS) {
   assert.ok(['auto', 'permisA', 'pilote'].includes(c1.mode), 'mode valide');
   assert.ok(LEVELS.some((l) => l.id === c1.levelId), 'niveau valide');
   assert.ok(c1.target > 0 && c1.reward > 0 && c1.label.length > 3, 'cible/récompense/label OK');
-  if (c1.kind === 'overtakes') assert.equal(c1.mode, 'pilote', 'dépassements = mode Pilote forcé');
+  const c1Level = LEVELS.find((l) => l.id === c1.levelId);
+  assert.equal(c1.mode, c1Level.diff, 'le défi se joue dans le palier du niveau');
+  if (c1.kind === 'overtakes') assert.equal(c1Level.diff, 'pilote', 'dépassements = un niveau Pilote');
+  for (let i = 0; i < 60; i++) {
+    const c = dailyChallenge(new Date(2026, 0, 1 + i));
+    const lvl = LEVELS.find((l) => l.id === c.levelId);
+    assert.equal(c.mode, lvl.diff, 'mode = palier sur 60 jours');
+    if (c.kind === 'overtakes') assert.equal(lvl.diff, 'pilote', 'dépassements toujours en Pilote');
+  }
   const q = weeklyQuests(d1);
   assert.equal(q.length, 3, '3 quêtes hebdo');
   assert.equal(new Set(q.map((x) => x.kind)).size, 3, '3 quêtes de types distincts');
