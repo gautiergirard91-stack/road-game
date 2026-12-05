@@ -28,6 +28,21 @@ export function pointsFor(result, combo) {
   return Math.round(base * (1 + Math.min(c, 40) * 0.05));
 }
 
+// Plafond théorique d'un score honnête : chaque ligne PARFAIT au combo max, plus les doubles.
+// Un score au-dessus n'est pas envoyé au classement (la sauvegarde locale, elle, reste sur l'appareil).
+export function maxPlausibleScore(level, stats) {
+  const authored = Math.max(1, Math.floor(Number(level && level.lines)) || 1);
+  const seen = Math.max(0, Math.floor(Number(stats && stats.lines)) || 0);
+  const endless = !!(level && level.endless);
+  const hits = endless ? Math.max(seen, 1) * 2 + 4 : Math.ceil(authored * 1.6) + 8;
+  return hits * pointsFor('perfect', 40);
+}
+export function scoreIsPlausible(level, stats) {
+  const score = Number(stats && stats.score);
+  if (!Number.isFinite(score) || score < 0) return false;
+  return score <= maxPlausibleScore(level, stats);
+}
+
 export function buildPattern(level, seed, mode = 'auto') {
   const rand = mulberry32(seed);
   let types = Object.keys(level.w || {}).filter((k) => level.w[k] > 0);
@@ -318,7 +333,7 @@ export function weekendCoinMultiplier(d = new Date()) {
 export function canSubmitToLeaderboard(s) {
   // v1.3.80 : #27 marqueur 0 ms = aide -> hors classement en ligne (comme wideWindows)
   // v1.3.82 : #1 entraînement, #11 fenêtres adaptatives, #5 calibration latence -> idem (aides = hors LB)
-  return Boolean(s && s.pseudo && s.uid && !s.wideWindows && !s.hitMarker && !s.training && (!s.windowLevel || s.windowLevel === 'standard') && !(s.latencyOffsetMs)); // v1.3.92 : le bip à l'oreille (−45 ms) est une feature intégrante -> jamais exclu du classement
+  return Boolean(s && s.pseudo && s.uid && !s.wideWindows && !s.hitMarker && !s.training && (!s.windowLevel || s.windowLevel === 'standard') && !(s.latencyOffsetMs)); // le bip (−45 ms) est optionnel et ne sort jamais du classement
 }
 
 // v1.3.82 : #2 buffer d'input (coyote time) — garde les derniers taps (ms) pour pardonner la latence, sans widen les fenêtres

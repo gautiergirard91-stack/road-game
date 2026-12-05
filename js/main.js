@@ -1,8 +1,8 @@
 import { LEVELS, THEMES, SKINS, EFFECTS, DIFFICULTIES, CURRENCIES, WINDOWS, ACHIEVEMENTS, THEME_SHOP, ENDLESS_LEVEL, WEEKEND_LEVEL, WEEKLY_LEVEL, PACKS, SOUND_PACKS } from './data.js';
 import { Game, CAR_STYLE_LABEL, renderCarPreview, renderEffectPreview, renderThemePreview, renderPackPreview, renderSoundPreview } from './game.js';
 import * as store from './store.js';
-import { sfx, setEnabled, setMusicEnabled, unlockAudio, applySoundPack, setMusicCombo, musicSting, musicVictory, scheduleLineBeat, clearLineBeats, musicKick, musicLineAnchor } from './audio.js';
-import { coinsForResult, accuracy, avgReaction, biasReaction, levelSeed, weekKey, tierOf, maxMissesFor, firstClearBonus, isPerfectClear, perfectClearBonus, dailyChallenge, weeklyQuests, fmtTime, zoneFromPoint, keyToAction, isNewerVersion, starsFor, endlessMilestones, isWeekend, weekendCoinMultiplier, filterFriendsByPseudo, canSubmitToLeaderboard, keyLabel, reactionBonus } from './core.js';
+import { sfx, setEnabled, setMusicEnabled, unlockAudio, applySoundPack, setMusicCombo, musicComboForJudge, musicSting, musicVictory, scheduleLineBeat, clearLineBeats, musicKick, musicLineAnchor } from './audio.js';
+import { coinsForResult, accuracy, avgReaction, biasReaction, levelSeed, weekKey, tierOf, maxMissesFor, firstClearBonus, isPerfectClear, perfectClearBonus, dailyChallenge, weeklyQuests, fmtTime, zoneFromPoint, keyToAction, isNewerVersion, starsFor, endlessMilestones, isWeekend, weekendCoinMultiplier, filterFriendsByPseudo, canSubmitToLeaderboard, keyLabel, reactionBonus, scoreIsPlausible } from './core.js';
 import { Tutorial } from './tutorial.js';
 import * as leaderboard from './leaderboard.js';
 import * as cloudsave from './cloudsave.js';
@@ -482,6 +482,16 @@ function updateLives(m) {
 function showContinue() {
   const max = maxMissesFor(save.difficulty);
   $('#continue-title').textContent = `💥 ${game ? game.stats.misses : max}/${max} ratés !`;
+  const offer = !save.trainingOfferSeen && !save.training;
+  const trainBtn = $('#btn-continue-train');
+  if (trainBtn) trainBtn.classList.toggle('hidden', !offer);
+  const sub = $('#continue-sub');
+  if (sub) {
+    sub.textContent = offer
+      ? 'Le PARFAIT est à ±45 ms. L’entraînement donne des vies infinies et ralentit la route (hors classement). Continuer ajoute 2 s : le score de cette partie ne va pas au classement.'
+      : 'Continuer ajoute 2 secondes au chrono. Le score de cette partie ne va pas au classement.';
+  }
+  if (offer) store.setTrainingOfferSeen();
   $('#continue-overlay').classList.add('active');
 }
 
@@ -565,13 +575,13 @@ function startTutorial(kind = 'intro', thenLevel = null) {
     mode: tutMode,
     tutorial: true,
     windows: effWindows(),
-    access: { colorblind: save.colorblind, horizontalZones: !save.verticalZones, hitMarker: !!save.hitMarker, lineBeat: true, reduceAnims: !!save.reduceAnims, vibrate: save.vibrate !== false, latencyOffsetMs: save.latencyOffsetMs || 0, ghost: (store.getReplay(save.difficulty, TUT_LEVEL.id) || {}).taps }, // v1.3.80 #27/#15 + v1.3.82 #3/#5/#7 + v1.3.86 fix + v1.3.91 lineBeat
+    access: { colorblind: save.colorblind, horizontalZones: !save.verticalZones, hitMarker: !!save.hitMarker, lineBeat: save.lineBeat !== false, reduceAnims: !!save.reduceAnims, vibrate: save.vibrate !== false, latencyOffsetMs: save.latencyOffsetMs || 0, ghost: (store.getReplay(save.difficulty, TUT_LEVEL.id) || {}).taps }, // v1.3.80 #27/#15 + v1.3.82 #3/#5/#7 + v1.3.86 fix + v1.3.91 lineBeat
     effects: save.selectedEffects,
     audio: { tap: sfx.tap, perfect: sfx.perfect, good: sfx.good, passable: sfx.passable, fail: sfx.fail, win: sfx.win, miss: sfx.miss, lineBeat: scheduleLineBeat, musicAnchor: musicLineAnchor }, // v1.3.46 : beat GD calé sur chaque ligne
     onJudge: (e) => {
       hudScore.textContent = String(e.score);
       hudCombo.textContent = e.combo >= 2 ? `COMBO x${e.combo}` : '';
-      setMusicCombo(Math.max(e.combo || 0, 4)); // v1.3.97 : même plancher qu'en partie — un tap raté de peu ne coupe pas le groove
+      setMusicCombo(musicComboForJudge(e.combo, e.result));
       tut?.onJudge(e);
     },
     onMiss: (m) => {
@@ -589,12 +599,13 @@ function startTutorial(kind = 'intro', thenLevel = null) {
     game,
     { text: $('#tut-text'), dots: $('#tut-dots'), read: $('#tut-read'), slider: $('#tut-slider'), quit: $('#tut-quit') },
     () => {
+      const rewarded = !!(tut && tut.rewarded);
       tutActive = false;
       tut = null;
       $('#tut-banner').classList.add('hidden');
       logEvent('tutorial_done', { kind });
       if (kind === 'intro') {
-        toast('🏁 Tutoriel terminé ! +200 🪙');
+        toast(rewarded ? '🏁 Tutoriel terminé ! +200 🪙' : '🏁 Tutoriel terminé');
         refreshCoins();
         renderDifficultyPicker();
         renderLevels();
@@ -719,6 +730,17 @@ function updateWeekendBanner() {
   if (txt && we) txt.textContent = '🎉 Week-end : pièces ×2 + niveau spécial « Week-end doré » dans ▶ Jouer !';
 }
 
+function updateDailyCard() {
+  const b = $('#btn-daily');
+  if (!b) return;
+  const dc = dailyChallenge();
+  const lvl = LEVELS.find((l) => l.id === dc.levelId);
+  const done = store.isChallengeDone(dc.id);
+  b.textContent = done
+    ? 'Défi du jour réussi'
+    : `Défi du jour : ${lvl ? lvl.name : 'niveau ' + dc.levelId} — ${dc.label}`;
+}
+
 function show(id) {
   currentScreen = id;
   $$('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
@@ -730,6 +752,7 @@ function show(id) {
   if (id === 'screen-menu') {
     refreshStatus();
     updateWeekendBanner();
+    updateDailyCard();
   }
 }
 
@@ -1312,13 +1335,13 @@ function startLevel(level, replayRep = null) {
     replay: replayRep || undefined, // v1.3.79 : mode lecture d'un replay enregistré (hors classement)
     themeOverride: save.highContrast ? 'highcontrast' : (save.themeOverride || undefined), // v1.3.80 #16 : contraste élevé prioritaire
     windows: effWindows(),
-    access: { colorblind: save.colorblind, horizontalZones: !save.verticalZones, hitMarker: !!save.hitMarker, lineBeat: true, reduceAnims: !!save.reduceAnims, vibrate: save.vibrate !== false, latencyOffsetMs: save.latencyOffsetMs || 0, ghost: (store.getReplay(save.difficulty, level.id) || {}).taps }, // v1.3.80 #27/#15 + v1.3.82 #3/#5/#7 + v1.3.91 lineBeat
+    access: { colorblind: save.colorblind, horizontalZones: !save.verticalZones, hitMarker: !!save.hitMarker, lineBeat: save.lineBeat !== false, reduceAnims: !!save.reduceAnims, vibrate: save.vibrate !== false, latencyOffsetMs: save.latencyOffsetMs || 0, ghost: (store.getReplay(save.difficulty, level.id) || {}).taps }, // v1.3.80 #27/#15 + v1.3.82 #3/#5/#7 + v1.3.91 lineBeat
     effects: save.selectedEffects,
     audio: { tap: sfx.tap, perfect: sfx.perfect, good: sfx.good, passable: sfx.passable, fail: sfx.fail, win: sfx.win, miss: sfx.miss, lineBeat: scheduleLineBeat, musicAnchor: musicLineAnchor }, // v1.3.46 : beat GD calé sur chaque ligne
     onJudge: (e) => {
       hudScore.textContent = String(e.score); // v1.3.77 : le score reste l'affichage principal, le chrono est dans #hud-time
       hudCombo.textContent = e.combo >= 2 ? `COMBO x${e.combo}` : '';
-      setMusicCombo(Math.max(e.combo || 0, 4)); // v1.3.97 : plancher — un BIEN/OK ne coupe plus le groove (le raté, lui, remet à 0)
+      setMusicCombo(musicComboForJudge(e.combo, e.result));
     },
     onMiss: (m) => {
       updateLives(m);
@@ -1360,8 +1383,10 @@ async function onGameEnd(stats, level) {
   if (!isReplay && game && game.replay) { // v1.3.90 : historique des 10 dernières parties (menu 🎞 Replays)
     store.pushReplay({ seed: levelSeed(level.id, runMode), mode: runMode, levelId: level.id, levelName: level.name, score: stats.score, timeMs: stats.timeMs || 0, completed: !!stats.completed, reason: stats.reason || '', lines: linesCount, taps: (game.replay.taps || []).slice(0, 10000) });
   }
-  const firstClear = !!stats.completed && !store.getBest(runMode, level.id);
-  const isRecord = !isReplay ? store.setBest(runMode, level.id, stats.score) : false; // v1.3.90 : un replay ne modifie aucun record
+  const usedContinue = continuesThisRun > 0;
+  const plausible = scoreIsPlausible(level, stats);
+  const firstClear = !!stats.completed && !store.getBest(runMode, level.id) && !store.isCleared(level.id);
+  const isRecord = !isReplay && !usedContinue && plausible ? store.setBest(runMode, level.id, stats.score) : false; // un replay, un continuer ou un score impossible ne deviennent pas le record
   const isTimeRecord = stats.completed && !isReplay ? store.setBestTime(runMode, level.id, stats.timeMs || 0) : false; // v1.3.77 + v1.3.90 : pas en replay
   if (!isReplay) store.addTotals({ runs: 1, perfects: stats.perfects, overtakes: stats.overtakes || 0 }); // v1.3.90
   // v1.3.17 : niveau "terminé" = partie complétée en entier (débloque l'achat du suivant)
@@ -1393,7 +1418,8 @@ async function onGameEnd(stats, level) {
   // (règles RTDB v1.3.37 : auth != null requis ; leaderboard.submitScore refuse sinon et garde en local)
   // v1.3.71 : promesse d'envoi conservée pour ATTENDRE la fin de l'écriture avant de lire le rang
   let submitP = null;
-  if (!isReplay && canSubmitToLeaderboard(save)) { // v1.3.77 : mode unique — le score est TOUJOURS envoyé (v1.3.45 : wideWindows exclus) ; v1.3.79 : pas en replay
+  const scoreBoard = !isReplay && !usedContinue && plausible && canSubmitToLeaderboard(save);
+  if (scoreBoard) { // score en ligne : pas de continuer, pas de score impossible, aides déjà filtrées par canSubmitToLeaderboard
     // v1.3.19 : en speedrun le score est un temps -> pas de classement global (record local bestTime)
     submitP = leaderboard
       // v1.3.32 : uid + jeton -> règles RTDB vérifient uid == auth.uid (anti-usurpation)
@@ -1404,11 +1430,13 @@ async function onGameEnd(stats, level) {
         if (st2 && st2.writeError) toast(`⚠️ Envoi refusé : ${st2.writeError}`);
       })
       .catch(() => {});
-  }
     // v1.3.81 #25 : le score est aussi envoyé à la saison hebdomadaire (reset lundi, weekKey)
     leaderboard.submitSeason(weekKey(), { pseudo: save.pseudo, uid: save.uid || '', score: stats.score, level: level.name, levelId: level.id, mode: save.difficulty, date: Date.now(), lines: linesCount }, getAuthToken()).catch(() => {});
+  }
   // v1.3.68 : si le résultat n'est PAS envoyé au classement en ligne, on dit POURQUOI (sinon « mon score n'apparaît pas »)
-  if (!canSubmitToLeaderboard(save)) {
+  if (!isReplay && usedContinue) toast('Continuer utilisé : score hors classement, défi du jour non validé. Le chrono compte les +2 s.');
+  else if (!isReplay && !plausible) toast('Score hors limites : pas envoyé au classement.');
+  else if (!canSubmitToLeaderboard(save)) {
     if (save.training) toast('🎓 Mode entraînement : résultat gardé en local, hors classement en ligne');
     else if (save.windowLevel && save.windowLevel !== 'standard') toast('♿ Fenêtres ' + save.windowLevel + ' actives : hors classement en ligne');
     else if (save.latencyOffsetMs) toast('🎚️ Calibration latence active : hors classement en ligne');
@@ -1416,7 +1444,7 @@ async function onGameEnd(stats, level) {
     else if (!save.uid) toast('🏆 Pour apparaître dans le classement, connecte Google depuis le bouton Classement — ce résultat y sera envoyé et lié à ton compte');
   }
   let submitSrP = null;
-  if (stats.completed && !isReplay && canSubmitToLeaderboard(save)) { // v1.3.77 : le temps aussi, dès que le niveau est terminé ; v1.3.79 : pas en replay
+  if (stats.completed && !isReplay && plausible && canSubmitToLeaderboard(save)) { // le chrono part même après un continuer : les +2 s sont dans le temps
     // v1.3.31 : classement speedrun dédié (nœud /speedrun/<levelId>, temps en ms, tri croissant)
     submitSrP = leaderboard
       .submitSpeedrun(level.id, { pseudo: save.pseudo, uid: save.uid || '', timeMs: stats.timeMs || 0, level: level.name, levelId: level.id, mode: runMode, date: Date.now(), lines: linesCount, avgMs: avgReaction(stats) ?? undefined, misses: stats.misses || 0, score: stats.score, biasMs: biasReaction(stats) ?? undefined, hash: replayHashHex ?? undefined }, getAuthToken()) // v1.3.54 : mode réel ; v1.3.78 : champs de départage ; v1.3.79 : hash replay
@@ -1427,7 +1455,7 @@ async function onGameEnd(stats, level) {
     const el = $('#over-rank');
     if (!el) return;
     el.textContent = '';
-    if (!canSubmitToLeaderboard(save)) return; // le toast d'éligibilité (v1.3.68) explique déjà pourquoi
+    if (!canSubmitToLeaderboard(save) || !plausible) return; // le toast d'éligibilité explique déjà pourquoi
     try {
       const key = leaderboard.playerKey({ uid: save.uid, pseudo: save.pseudo });
       const modeName = (DIFFICULTIES.find((d) => d.id === runMode) || {}).name || runMode;
@@ -1445,8 +1473,8 @@ async function onGameEnd(stats, level) {
         return sarr.findIndex((e) => leaderboard.playerKey(e) === key);
       };
       let i = -1;
-      try { i = await readRank(); } catch { i = -1; }
-      if (i < 0) { // v1.3.71 : 2e lecture après 1,2 s (propagation) avant le repli
+      if (!usedContinue) { try { i = await readRank(); } catch { i = -1; } }
+      if (!usedContinue && i < 0) { // v1.3.71 : 2e lecture après 1,2 s (propagation) avant le repli
         await new Promise((r) => setTimeout(r, 1200));
         try { i = await readRank(); } catch { i = -1; }
       }
@@ -1454,7 +1482,8 @@ async function onGameEnd(stats, level) {
       if (stats.completed) { try { j = await readTimeRank(); } catch { j = -1; } }
       const st2 = leaderboard.getLbStatus();
       const parts = [];
-      if (i >= 0) parts.push(`🏁 ${stats.score} pts → #${i + 1} au classement — ${level.name} (${modeName})`);
+      if (usedContinue) parts.push('🏁 score hors classement (Continuer utilisé)');
+      else if (i >= 0) parts.push(`🏁 ${stats.score} pts → #${i + 1} au classement — ${level.name} (${modeName})`);
       else if (st2 && st2.writeError) parts.push(`⚠️ envoi refusé par le serveur — hors classement en ligne (${st2.writeError})`);
       else parts.push('🏁 score pas encore visible en ligne (local ?) — ouvre le classement');
       if (stats.completed) parts.push(j >= 0 ? `⏱ ${fmtTime((stats.timeMs || 0) / 1000)} → #${j + 1} au classement speedrun — ${level.name} (${modeName})` : '⏱ temps pas encore visible en ligne…');
@@ -1498,7 +1527,7 @@ async function onGameEnd(stats, level) {
   $('#hud-coins').textContent = `${cur(save.difficulty).icon} ${store.getWallet(save.difficulty)}`;
   // défi du jour (même défi pour tous, dérivé de la date)
   const dc = dailyChallenge();
-  if (!isReplay && !store.isChallengeDone(dc.id) && save.difficulty === dc.mode && level.id === dc.levelId) { // v1.3.90
+  if (!isReplay && !usedContinue && plausible && !store.isChallengeDone(dc.id) && save.difficulty === dc.mode && level.id === dc.levelId) { // un continuer ne valide pas le défi
     let ok = false;
     if (dc.kind === 'score') ok = stats.score >= dc.target;
     else if (dc.kind === 'perfects') ok = stats.perfects >= dc.target;
@@ -1628,6 +1657,25 @@ on('btn-play', 'click', () => {
   renderDifficultyPicker();
   renderLevels();
   show('screen-levels');
+});
+on('btn-daily', 'click', () => {
+  sfx.click();
+  const dc = dailyChallenge();
+  if (store.isChallengeDone(dc.id)) {
+    toast('Défi du jour déjà réussi.');
+    return;
+  }
+  const lvl = LEVELS.find((l) => l.id === dc.levelId);
+  if (!lvl) return;
+  const prevOk = lvl.id === 1 || store.isCleared(lvl.id - 1);
+  const paid = lvl.cost === 0 || save.unlockedLevels.includes(lvl.id);
+  if (!(prevOk && paid)) {
+    toast(`Défi du jour : niveau ${lvl.id} ${lvl.name}. Débloque-le dans Jouer.`);
+    renderLevels();
+    show('screen-levels');
+    return;
+  }
+  openLevel(lvl);
 });
 on('btn-achievements', 'click', () => {
   sfx.click();
@@ -1779,6 +1827,8 @@ let keyCapture = null; // action en cours de capture de touche, ou null
 
 function renderSettings() {
   syncAccessCheckboxes('s-');
+  const lb = $('#s-opt-linebeat');
+  if (lb) lb.checked = save.lineBeat !== false;
   updateSoundBtn();
   updateMusicBtn();
   const kf = $('#btn-key-front');
@@ -2236,6 +2286,20 @@ on('btn-continue-restart', 'click', () => {
   sfx.click();
   hideContinue();
   if (game) game.running = false;
+  if (currentLevel) startLevel(currentLevel);
+});
+on('s-opt-linebeat', 'change', (e) => {
+  store.setLineBeat(e.target.checked);
+  toast(e.target.checked ? 'Tic des lignes activé (−45 ms, au classement)' : 'Tic des lignes coupé — le classement ne change pas');
+});
+on('btn-continue-train', 'click', () => {
+  sfx.click();
+  store.setTraining(true);
+  store.setTrainingOfferSeen();
+  hideContinue();
+  if (game) game.running = false;
+  syncAccessCheckboxes('s-');
+  toast('Mode entraînement : vies infinies, hors classement');
   if (currentLevel) startLevel(currentLevel);
 });
 on('btn-continue-time', 'click', () => {

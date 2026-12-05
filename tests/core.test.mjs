@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { judge, pointsFor, buildPattern, coinsForResult, accuracy, avgReaction, biasReaction, continueCost, maxMissesFor, firstClearBonus, isPerfectClear, perfectClearBonus, axleDelta, mulberry32, dayKey, weekKey, dailyChallenge, weeklyQuests, fmtTime } from '../js/core.js';
+import { judge, pointsFor, buildPattern, coinsForResult, accuracy, avgReaction, biasReaction, continueCost, maxMissesFor, firstClearBonus, isPerfectClear, perfectClearBonus, axleDelta, mulberry32, dayKey, weekKey, dailyChallenge, weeklyQuests, fmtTime, scoreIsPlausible, maxPlausibleScore } from '../js/core.js';
 import { LEVELS, WINDOWS, MAX_MISSES, CONTINUE_BASE_COST, SKINS, EFFECTS, ACHIEVEMENTS, CURRENCIES, DIFFICULTIES, THEME_SHOP, PACKS, SOUND_PACKS } from '../js/data.js';
 
 assert.equal(judge(0), 'perfect');
@@ -180,6 +180,14 @@ for (const l of LEVELS) {
   assert.equal(new Set(q.map((x) => x.kind)).size, 3, '3 quêtes de types distincts');
   assert.ok(q.every((x) => x.target > 0 && x.reward > 0), 'cibles/récompenses > 0');
   assert.deepEqual(weeklyQuests(d1), q, 'quêtes déterministes pour une même semaine');
+}
+
+{
+  const lvl = LEVELS[0];
+  assert.equal(scoreIsPlausible(lvl, { score: 0, lines: 10 }), true);
+  assert.equal(scoreIsPlausible(lvl, { score: maxPlausibleScore(lvl, { lines: 10 }), lines: 10 }), true);
+  assert.equal(scoreIsPlausible(lvl, { score: maxPlausibleScore(lvl, { lines: 10 }) + 1, lines: 10 }), false);
+  assert.equal(scoreIsPlausible(lvl, { score: -1, lines: 10 }), false);
 }
 
 console.log('OK - tous les tests passent (' + LEVELS.length + ' niveaux vérifiés)');

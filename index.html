@@ -57,6 +57,7 @@
     <div id="menu-tier" class="card-sub"></div> <!-- v1.3.81 #23 : tier actuel (médailles) -->
     <div class="coins-display">🪙 0</div>
     <button class="btn big" id="btn-play">▶ Jouer</button>
+    <button class="btn secondary" id="btn-daily">Défi du jour</button>
     <button class="btn" id="btn-shop">🛒 Boutique</button>
     <button class="btn" id="btn-leaderboard">🏆 Classement</button>
     <button class="btn secondary" id="btn-more">Plus</button>
@@ -107,6 +108,7 @@
       <div class="card-sub" id="calib-hint"></div>
 
       <div class="picker-label">🔊 Audio</div>
+      <label class="lb-optin"><input type="checkbox" id="s-opt-linebeat" checked> Tic des lignes (−45 ms, un peu avant la roue — reste au classement)</label>
       <button class="btn secondary" id="btn-set-sound">🔊 Son : ON</button>
       <button class="btn secondary" id="btn-set-music">🎵 Musique : ON</button>
 
@@ -290,8 +292,9 @@
   <div id="continue-overlay" class="screen overlay">
     <div class="panel">
       <h2 id="continue-title">💥 Ratés !</h2>
-      <p class="overlay-sub">Continuer ajoute 2 secondes au chrono.</p>
+      <p class="overlay-sub" id="continue-sub">Continuer ajoute 2 secondes au chrono. Le score de cette partie ne va pas au classement.</p>
       <button class="btn big" id="btn-continue-time">Continuer — +2 s</button>
+      <button class="btn secondary hidden" id="btn-continue-train">S’entraîner (vies infinies, hors classement)</button>
       <button class="btn big" id="btn-continue-restart">↻ Recommencer le niveau</button>
       <button class="btn secondary" id="btn-continue-quit">Abandonner</button>
     </div>
@@ -342,7 +345,7 @@
         <text x="6" y="176" fill="#9f9" font-size="11">0 ms = ligne pile sous la roue tapée</text>
         <text x="6" y="192" fill="#9f9" font-size="11">PARFAIT ±45 ms · BIEN ±100 · OK ±160 (symétrique)</text>
       </svg>
-      <p>Le <b>0 ms</b> = la ligne blanche <b>exactement sous la roue</b> que tu tapes (essieu AV = <b>Z</b> / zone <b>gauche</b>, roues AR = <b>S</b> / zone <b>droite</b>). La fenêtre est <b>symétrique</b> : un tap jusqu'à <b>45 ms avant</b> la ligne est aussi <b>PARFAIT</b>. Le « tic » audio joue à −45 ms (un peu avant la ligne) : tape dessus ! Ta stat ⚡ = l'écart moyen en ms à ce moment : plus elle est proche de 0, mieux tu classes.</p>
+      <p>Le <b>0 ms</b> = la ligne blanche <b>exactement sous la roue</b> que tu tapes (essieu AV = <b>Z</b> / zone <b>gauche</b>, roues AR = <b>S</b> / zone <b>droite</b>). La fenêtre est <b>symétrique</b> : un tap jusqu'à <b>45 ms avant</b> la ligne est aussi <b>PARFAIT</b>. Le « tic » audio joue à −45 ms (un peu avant la ligne) : tape dessus, ou coupe-le dans Paramètres. Ça reste au classement. Ta stat ⚡ = l'écart moyen en ms à ce moment : plus elle est proche de 0, mieux tu classes.</p>
       <button class="btn" id="btn-timing-close">Compris !</button>
     </div>
   </div>
