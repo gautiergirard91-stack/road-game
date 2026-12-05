@@ -632,7 +632,7 @@ function renderAchievements() {
     const unlocked = save.achievements.includes(a.id);
     const row = document.createElement('div');
     row.className = 'card lb-row' + (unlocked ? ' ach-done' : '');
-    row.innerHTML = `<span class="lb-rank">${unlocked ? '🏅' : '🔒'}</span><div class="card-body"><div class="card-title">${a.name}</div><div class="card-sub">${a.desc} — +${a.reward} 🪙</div></div>`;
+    row.innerHTML = `<span class="lb-rank">${unlocked ? '🏅' : '🔒'}</span><div class="card-body"><div class="card-title">${a.name}</div><div class="card-sub">${a.desc} — +${a.reward} ${cur(a.currency || 'auto').icon}</div></div>`;
     list.appendChild(row);
   }
 }
@@ -655,9 +655,15 @@ function checkAchievements(stats, level) {
     }
   }
   if (newly.length) {
-    const reward = newly.reduce((s, a) => s + a.reward, 0);
-    store.addCoins('auto', reward);
-    toast(`🏅 Succès débloqué${newly.length > 1 ? 's' : ''} : ${newly.map((a) => a.name).join(', ')} (+${reward} 🪙)`);
+    const parts = [];
+    const byCur = {};
+    for (const a of newly) {
+      const key = a.currency || 'auto';
+      byCur[key] = (byCur[key] || 0) + a.reward;
+      store.addCoins(key, a.reward);
+    }
+    for (const [key, n] of Object.entries(byCur)) parts.push(`+${n} ${cur(key).icon}`);
+    toast(`🏅 Succès débloqué${newly.length > 1 ? 's' : ''} : ${newly.map((a) => a.name).join(', ')} (${parts.join(', ')})`);
   }
 }
 
@@ -833,7 +839,10 @@ function renderLevels() {
   const levelsShown = [ENDLESS_LEVEL, ...(isWeekend() ? [WEEKEND_LEVEL, WEEKLY_LEVEL] : []), ...LEVELS]; // v1.3.81 #13 : niveau hebdo en plus le week-end
   for (const l of levelsShown) {
     // Survie ∞ : débloquée seulement quand les 15 niveaux sont terminés au moins une fois
-    const locked = l.endless ? !allDone : l.cost > 0 && !save.unlockedLevels.includes(l.id);
+    const sequential = !l.weekend && !l.weekly && !l.endless && l.id !== 1;
+    const prevOk = !sequential || store.isCleared(l.id - 1);
+    const paid = l.cost === 0 || save.unlockedLevels.includes(l.id);
+    const locked = l.endless ? !allDone : !(prevOk && paid);
     // v1.3.17 : achat du niveau N autorisé seulement si le niveau N-1 a été TERMINÉ EN ENTIER
     const canBuy = !locked || l.id === 1 || store.isCleared(l.id - 1);
     const c = cur(l.diff || 'auto');

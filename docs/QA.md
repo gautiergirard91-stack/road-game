@@ -846,3 +846,12 @@ Ouvrir une issue GitHub avec : comportement attendu / observé, appareil + navig
 - [ ] Défi du jour : le mode affiché est celui du niveau. Le terminer coche la récompense.
 - [ ] Niveau 6 : le centre de la ligne sur les roues avant = PARFAIT.
 - [ ] Leçon du niveau 6 : elle attend 3 lignes complètes (AV puis AR), pas 3 taps.
+
+## v1.3.99 — économie
+
+- Niveaux 6 et 11 gratuits, toujours après le niveau précédent.
+- Niveaux 7 à 10 : 800, 900, 1 000, 1 100 badges. Niveaux 12 à 15 : 1 100, 1 200, 1 300, 1 400 trophées. Un clear correct paie le suivant.
+- Cosmétiques du haut de palier baissés. Succès Permis A, Pilote et dépassements payés dans leur monnaie.
+- [ ] Finir le niveau 5 ouvre le 6 sans achat. Finir le 6 une fois permet d’acheter le 7.
+- [ ] Finir le niveau 10 ouvre le 11 sans achat. Finir le 11 une fois permet d’acheter le 12.
+- [ ] Week-end doré et Orage hebdo paient comme un niveau 15, pas des dizaines de milliers de pièces.

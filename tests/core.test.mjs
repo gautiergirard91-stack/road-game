@@ -93,7 +93,13 @@ assert.equal(judge(60), 'good', 'fenêtres standard : 60 ms = BIEN');
 assert.equal(judge(200, wide), 'passable');
 assert.equal(judge(200), null);
 
+assert.equal(LEVELS.find((l) => l.id === 6).cost, 0, 'le premier niveau Permis A est gratuit');
+assert.equal(LEVELS.find((l) => l.id === 11).cost, 0, 'le premier niveau Pilote est gratuit');
+assert.ok(LEVELS.filter((l) => l.id > 6 && l.id <= 10).every((l) => l.cost > 0 && l.cost <= 1100), 'Permis A : un clear paie le suivant');
+assert.ok(LEVELS.filter((l) => l.id > 11).every((l) => l.cost > 0 && l.cost <= 1400), 'Pilote : un clear paie le suivant');
 assert.equal(firstClearBonus(LEVELS[0]), 180, 'bonus premier clear niveau 1');
+assert.equal(firstClearBonus({ id: 900, weekly: true }), firstClearBonus(LEVELS[14]), 'orage hebdo payé comme le niveau 15, pas comme le niveau 900');
+assert.equal(perfectClearBonus({ id: 100, weekend: true }), perfectClearBonus(LEVELS[14]), 'week-end doré payé comme le niveau 15');
 assert.ok(firstClearBonus(LEVELS[11]) > firstClearBonus(LEVELS[0]), 'bonus croissant avec le niveau');
 assert.ok(LEVELS.slice(0, 3).every((l) => l.theme === 'autoroute' && l.lines <= 20), 'niveaux autoroute raccourcis (parties rapides)');
 assert.ok(LEVELS[0].lines <= 10 && LEVELS[0].speed >= 260, 'niveau 1 très court et un peu plus rapide');
