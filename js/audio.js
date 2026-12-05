@@ -218,12 +218,12 @@ export function musicLineAnchor() {
   if (!musicOn || !enabled) return;
   const c = ac();
   if (!c) return;
-  const t0 = c.currentTime + 0.005;
-  scheduleStep(musicStep, t0);
+  const t0 = c.currentTime + 0.02;
+  // v1.3.97 : kick d'accent sur la ligne seulement. Un scheduleStep + musicStep++ en plus
+  // doublait la note et faisait avancer le tempo à chaque ligne (le groove « sautait »).
   try {
-    oscNote(c, getBus(c).g, t0, 150, 0.12, 'sine', 0.35, 45); // kick accent pile sur la ligne
+    oscNote(c, getBus(c).g, t0, 150, 0.12, 'sine', 0.35, 45);
   } catch { /* ignore */ }
-  musicStep++;
   if (musicNext < t0) musicNext = t0 + 60 / musicTempo(musicCombo) / 4; // re-ancrage sans écraser le scheduling déjà devant
 }
 
@@ -304,7 +304,8 @@ export function scheduleLineBeat(tSec, key) {
   if (!c) return;
   // v1.3.91 : compense la latence de SORTIE audio (outputLatency, souvent 20-150 ms sur mobile) :
   // sans ça, le bip sonne en RETARD par rapport au moment visuel où la ligne passe sous la roue
-  const lat = (typeof c.outputLatency === 'number' && isFinite(c.outputLatency) && c.outputLatency > 0) ? c.outputLatency : 0;
+  const rawLat = (typeof c.outputLatency === 'number' && isFinite(c.outputLatency) && c.outputLatency > 0) ? c.outputLatency : 0;
+  const lat = Math.min(0.06, rawLat); // v1.3.97 : plafond 60 ms — un outputLatency gonflé jouait le bip bien avant la ligne
   const prev = beatSched.get(key);
   if (prev) {
     if (prev.at <= 0.02) return; // v1.3.91 : bip déjà tiré (0 ms atteint ou passé) — on ne reprogramme pas (anti double-bip)

@@ -1381,9 +1381,8 @@ export class Game {
     if (this.replayPlay && !auto) return; // v1.3.79 : en mode replay, les entrées joueur sont ignorées
     if (!this.running || this.paused || this.tutHold) return;
     const axle = this.mode === 'auto' ? 'rear' : zone;
-    const il = auto ? 0 : Math.min(120, Math.max(0, inputLatencyMs || 0)); // v1.3.94 : clamp [0,120] ms
     const pos = (!auto && tapPos && isFinite(tapPos.x) && isFinite(tapPos.y)) ? { x: Math.min(1, Math.max(0, tapPos.x)), y: Math.min(1, Math.max(0, tapPos.y)) } : null; // v1.3.95 : clamp [0,1]
-    if (!auto && !fromBuffer && this.inputBuffer) this.inputBuffer.push(this.time * 1000 - il, axle); // v1.3.82 #2 + v1.3.94 : temps corrigé de la latence d'entrée
+    if (!auto && !fromBuffer && this.inputBuffer) this.inputBuffer.push(this.time * 1000, axle); // v1.3.82 #2 : coyote à l'instant du tap, pas reculé du délai pipeline
     const speed = this.effSpeed;
     // v1.3.27 : voiture à l'arrêt (piéton) -> effSpeed = 0 -> tout tap est un "clic dans le vide"
     // (sinon dtMs = 0/0 = NaN et le jugement crashait)
@@ -1443,7 +1442,11 @@ export class Game {
     }
     const ay = this.lineAxleY(axle);
     const dy = this.distance - best.dist + this.axleDelta(axle);
-    const dtMs = (dy / speed) * 1000 - (this.access.latencyOffsetMs || 0) - il; // v1.3.82 #5 + v1.3.94 : - latence d'entrée mesurée -> sur mobile, taper SUR la ligne = 0 ms (PARFAIT), plus « Très bien » en retard
+    // v1.3.97 : this.distance est la frame dessinée, celle que le doigt vise. Le délai
+    // event.timeStamp → handler (il) ne l'a pas fait avancer : le soustraire poussait le
+    // PARFAIT APRÈS la ligne, et l'écart en pixels grandit avec la vitesse (niv. 3 pire que le 1).
+    // La calibration manuelle (latencyOffsetMs) reste, elle.
+    const dtMs = (dy / speed) * 1000 - (this.access.latencyOffsetMs || 0);
     const result = judge(dtMs, this.windows);
     if (!result) {
       // garde-fou : aucun jugement valide -> clic dans le vide
@@ -1925,7 +1928,9 @@ export class Game {
     const bw = m.w;
     const tier = skin.cost >= 1200 ? 3 : skin.cost >= 600 ? 2 : 1;
     const bob = Math.sin(this.time * 9) * 1.5;
-    const baseY = wheelY + bob;
+    // v1.3.97 : l'essieu AR peint est à 13 % de la longueur au-dessus du pare-chocs.
+    // On descend la caisse pour que les roues AR soient SUR la ligne de jugement (wheelY).
+    const baseY = wheelY + m.bodyH * 0.13 + bob;
     // effet fantôme : silhouette de la position précédente pendant un changement de voie
     if (this.hasEffect('ghost') && Math.abs((this.prevCarX ?? this.carXFrac) - this.carXFrac) > 0.01) {
       ctx.fillStyle = 'rgba(180,220,255,0.12)';

@@ -12,11 +12,11 @@
 - **Description longue** :
   > FR : « 🚗 Road Tap Racer — le jeu de réflexes façon Piano Tiles, mais au volant !
   > 👆 Tape l'écran au moment exact où les roues de ta voiture atteignent la ligne blanche : PARFAIT ±45 ms, BIEN ±100 ms, OK ±160 ms. Enchaîne les combos pour multiplier tes points.
-  > 🎚️ 3 difficultés : Auto école (tap partout), Permis A (haut de l'écran = roues avant, bas = roues arrière, chaque ligne se joue 2 fois !), Pilote (swipe ⬅ pour doubler les voitures lentes, sinon bouchon !).
+  > 🎚️ 3 difficultés selon le niveau : Auto école (1 à 5, tap partout), Permis A (6 à 10, chaque ligne se joue 2 fois), Pilote (11 à 15, voies manuelles : double à gauche, reviens à droite, sinon voiture de face).
   > 🗺️ 15 niveaux sur 7 thèmes (autoroute, ville avec passages piétons 🚶, désert, neige, nuit, néon, coucher de soleil) + mode Survie ∞ à vitesse croissante.
   > 🪙 Gagne des pièces, débloque de nouveaux niveaux et personnalise ta voiture (10 modèles de plus en plus détaillés) et des effets (traînée de feu 🔥, pluie, neige, confettis…).
-  > 🏆 Choisis un pseudo et grimpe au classement (filtré par difficulté). 🏅 13 succès à débloquer.
-  > 📴 100 % jouable hors ligne. Aucune donnée personnelle collectée.
+  > 🏆 Pseudo et compte Google optionnels pour le classement. 🏅 27 succès.
+  > 📴 Jouable hors ligne. Aucune publicité.
   >
   > EN short: "Tap when the wheels hit the line! 15 levels, 3 difficulties, leaderboard, offline play."
 - **Mots-clés ASO** : jeu de rythme, réflexes, arcade, score, voiture, conduite, classement, hors ligne / rhythm game, reflexes, arcade, driving, leaderboard, offline.

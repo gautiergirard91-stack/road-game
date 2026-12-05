@@ -56,7 +56,7 @@ export function buildPattern(level, seed, mode = 'auto') {
     const gap = gapMin + rand() * (gapMax - gapMin);
     dist += gap;
     lines.push({ type, dist, axle: axle() });
-    if (rand() < (level.boss ? Math.max(level.pDouble || 0, 0.45) : Math.min(level.pDouble || 0, 0.35))) { // v1.3.81 : #9 pDouble plafonné à 0,35 ; #12 boss = 0,45 min
+    if (rand() < Math.min(level.pDouble || 0, 0.35)) { // v1.3.96 : pDouble plafonné à 0,35, boss compris
       dist += 130;
       lines.push({ type: 'dash', dist, axle: axle() });
     }

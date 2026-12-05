@@ -1,6 +1,6 @@
 # Politique de confidentialité — Road Tap Racer
 
-**Dernière mise à jour : v1.3.29**
+**Dernière mise à jour : v1.3.96**
 
 ## Données de jeu (restent sur l'appareil)
 
@@ -8,7 +8,7 @@ Les données de jeu (pièces, niveaux débloqués, voitures, effets, records, su
 
 ## Classement mondial (Firebase Realtime Database, europe-west1 Belgique)
 
-Depuis la v1.3.29, un **pseudo est obligatoire** avant la première partie (modale forcée) et **tout score terminé est envoyé automatiquement** au classement public :
+On joue **sans compte et sans pseudo**. Le classement en ligne et la sauvegarde cloud demandent une connexion Google et un pseudo. Un score n'est envoyé que dans ce cas :
 
 - Depuis la **v1.3.37, seuls les comptes Google connectés peuvent soumettre** un score (règles `auth != null && uid == auth.uid`) : l'accès anonyme au classement est retiré. L'entrée contient aussi l'`uid` Firebase (pseudonyme, lisible publiquement comme le pseudo — jamais l'e-mail).
 - `/scores/<mode>` : `{ pseudo, score, level, levelId, mode, date }` — **public en lecture**, écriture validée par les règles (pseudo ≤ 16 caractères, score borné). Le pseudo choisi est donc **visible publiquement** dans le classement. Aucun e-mail ni identifiant Google n'y est publié (sauf si le joueur les met dans son pseudo).
@@ -30,6 +30,7 @@ L'onglet **👥 Amis** du classement repose sur une **liste de pseudos que tu sa
 
 - **Accès / rectification** : change ton pseudo dans le jeu ; tes scores sont visibles publiquement dans le classement.
 - **Suppression** : vide les données du navigateur/appareil pour supprimer la sauvegarde locale ; pour supprimer `players/<uid>` et tes entrées de classement, ouvre une issue sur le dépôt GitHub (nous supprimons sous 30 jours). La suppression de l'app seule ne supprime pas les données serveur.
-- **Aucune publicité comportementale, aucun traceur tiers, aucune vente de données.** Monétisation 100 % cosmétique, jamais pay-to-win.
+- **Aucune publicité** (pas de bannière, pas de rewarded). Aucun traceur publicitaire, aucune vente de données. Monétisation 100 % cosmétique, jamais pay-to-win.
+- **Replays** : les 10 dernières parties restent sur l'appareil (`localStorage`), sauf si le joueur télécharge le fichier lui-même.
 
 Pour toute question : ouvrir une issue sur le dépôt GitHub du projet.

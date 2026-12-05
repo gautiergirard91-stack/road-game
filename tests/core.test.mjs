@@ -31,6 +31,12 @@ for (const level of LEVELS) {
   const again = buildPattern(level, 12345);
   assert.deepEqual(pattern, again, 'pattern déterministe pour une seed donnée');
 }
+for (let i = 1; i < LEVELS.length; i++) {
+  assert.ok(LEVELS[i].speed > LEVELS[i - 1].speed, `vitesse strictement croissante ${LEVELS[i - 1].id} -> ${LEVELS[i].id}`);
+}
+for (const level of LEVELS) {
+  assert.ok((level.pDouble || 0) <= 0.35, `pDouble <= 0.35 niveau ${level.id}`);
+}
 
 const a = buildPattern(LEVELS[0], 1);
 const b = buildPattern(LEVELS[0], 2);

@@ -6,12 +6,12 @@ Le jeu est une **PWA (Progressive Web App)** : jouable dans n'importe quel navig
 
 ## 🎮 Fonctionnalités
 
-- **Gameplay timing** : jugement en millisecondes (PARFAIT ±45 ms, BIEN ±100 ms, OK ±160 ms), combo multiplicateur (**le combo ne monte que sur PARFAIT**), vies dans le HUD (❤️) : une ligne manquée **ou un clic dans le vide** = −1 ❤️ — **3 vies en Auto école, 5 en Permis A / Pilote** ; au dernier raté, possibilité de **continuer contre des pièces** (100 🪙, doublé à chaque fois) **ou en regardant une pub** (simulée dans `js/ads.js`, à remplacer par AdMob en production). Écran de fin avec statistiques (précision %, réaction moyenne, meilleur combo, ratés, dépassements).
+- **Gameplay timing** : jugement en millisecondes (PARFAIT ±45 ms, BIEN ±100 ms, OK ±160 ms), combo multiplicateur (**le combo ne monte que sur PARFAIT**), vies dans le HUD (❤️) : une ligne manquée **ou un clic dans le vide** = −1 ❤️ — **3 vies en Auto école, 5 en Permis A / Pilote** ; au dernier raté, **continuer = +2 s** au chrono (un seul bouton : pas de pièces, pas de publicité). Écran de fin avec statistiques (précision %, réaction moyenne, meilleur combo, ratés, dépassements).
 - **Voiture sur la voie de droite**, avec **circulation en sens inverse** (voie de gauche, purement visuelle) et, en mode Pilote, des voitures dans le même sens.
-- **3 niveaux de difficulté** (sélecteur en haut de l'écran des niveaux) :
+- **3 difficultés collées au palier** (1–5 Auto école, 6–10 Permis A, 11–15 Pilote ; le sélecteur ne change que la Survie ∞) :
   - **Auto école** : tap n'importe où quand les roues touchent la ligne.
   - **Permis A** : deux essieux (AV = roues avant, AR = roues arrière). **Chaque ligne doit être touchée deux fois, indépendamment** : d'abord par l'essieu avant (tap **moitié haute** de l'écran quand la ligne atteint la ligne AV cyan), puis par l'essieu arrière (tap **moitié basse**, ligne AR). Chaque essieu est jugé séparément (son propre PARFAIT/BIEN/OK, prefixé AV/AR), et chaque essieu manqué coûte un ❤️.
-  - **Pilote** : comme Permis A, plus des voitures devant : **swipe vers la gauche** (ou ⬅) pour doubler — c'est **ta voiture** qui se déplace sur la voie de gauche pendant le dépassement, la voiture doublée reste à droite. Sans dépassement, ta voiture ralentit (1 s de grâce, puis ralentissement progressif) jusqu'à l'arrêt complet = fin de partie « 🚦 bouchon ». Pendant le ralentissement : combos coupés et points ×0,2.
+  - **Pilote** : comme Permis A, plus des voies manuelles. Boutons ◀ ▶ ou swipe : ◀ double (tu restes à gauche), ▶ revient à droite. La voiture ne revient pas toute seule. Rester à gauche face à une voiture en sens inverse = fin « voiture de face ».
 - **🚶 Passages piétons en ville** (niveaux 4–5) : une bande zébrée compte comme **une ligne à cliquer** ; quand un piéton traverse, la voiture **s'arrête seule** pour le laisser passer (pause sans pénalité de combo/points), puis repart.
 - **Décor de bord de route selon le thème** : arbres, immeubles, cactus, sapins enneigés, skyline nocturne + **lampadaires** (éclairés la nuit).
 - **🏆 Classement** : le joueur choisit un pseudo et peut apparaître dans le classement (opt-in). **Filtre par difficulté** (Tous / Auto école / Permis A / Pilote). Classement **local** par défaut, **en ligne via Firebase Realtime Database** si configuré (`docs/FIREBASE.md`), un nœud par difficulté. **Sauvegarde cloud** du profil et **analytics** via le même projet Firebase.
@@ -40,7 +40,7 @@ js/leaderboard.js        Classement local / Firebase (filtré par difficulté)
 js/cloudsave.js          Sauvegarde cloud du profil (Firebase)
 js/analytics.js          Événements analytics (Firebase, best-effort)
 js/config.js             Config Firebase (vide = 100 % hors ligne) — voir docs/FIREBASE.md
-js/ads.js                Pub rewarded simulée (remplacer par AdMob en prod)
+js/ads.js                Réserve AdMob (aucune pub dans le jeu pour l'instant)
 manifest.webmanifest     Manifeste PWA
 sw.js                    Service worker (cache, hors ligne) — bumper CACHE à chaque mise à jour
 icons/                   Icônes (tools/make_icons.py, Python stdlib uniquement)
@@ -123,13 +123,13 @@ Pour tester avant publication : `bubblewrap install` installe l'APK sur un tél�
 - Uploader `app-release.aab` dans **Production → Versions** (ou commencer par une **version de test interne/fermée**).
 - Remplir la **fiche du Play Store** : titre, descriptions courte/longue, icône 512 px (`icons/icon-512.png`), captures d'écran (5,7" et 10"), éventuellement une vidéo YouTube.
 - **Classification du contenu** : questionnaire (violence, etc. → tout public, jeu de réflexes sans contenu sensible).
-- **Confidentialité** : déclarer « aucune donnée collectée » et fournir l'URL de la politique de confidentialité (héberger `PRIVACY.md`, ex. via GitHub Pages : `https://<user>.github.io/road-game/PRIVACY.md`).
-- **Publicité / achats in-app** : le jeu n'en contient pas → déclarer « Non ».
+- **Confidentialité** : héberger `PRIVACY.md` (`https://roadtap.uk/PRIVACY.md`). Déclarer le compte Google optionnel, le pseudo public et les scores. Le jeu se joue sans compte.
+- **Publicité / achats in-app** : aucune pub, aucun achat → déclarer « Non ».
 - Soumettre pour validation (quelques heures à quelques jours), puis publier.
 
-### 6. Monétisation (pubs récompensées)
+### 6. Monétisation
 
-La pub « continuer la partie » est actuellement **simulée** (compte à rebours de 5 s dans `js/ads.js`). Pour la production Play Store : créer une app sur [AdMob](https://admob.google.com), activer une unité **Rewarded**, et la brancher dans la TWA (les rewarded ads web fonctionnent dans une TWA via le SDK AdMob web + médiation). Remplacer alors l'appel à `watchRewarded()` dans `js/main.js` par le vrai chargement de la pub.
+Pas de publicité dans la v1.3.96. Continuer une partie ajoute 2 secondes au chrono. `js/ads.js` est une réserve pour un vrai rewarded AdMob plus tard, pas un compte à rebours déguisé.
 
 ### 7. Mises à jour
 
