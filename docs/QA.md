@@ -837,3 +837,12 @@ Ouvrir une issue GitHub avec : comportement attendu / observé, appareil + navig
 - Musique : un BIEN/OK ne coupe plus le groove (plancher). Le kick de ligne ne double plus une note du séquenceur. Le bip est plafonné à 60 ms de compensation de sortie.
 - [ ] Niveau 1, téléphone : le centre de la ligne sur les roues arrière = PARFAIT. Le niveau 3 aussi.
 - [ ] La musique tient un rythme stable. Un raté la calme. Elle ne « saute » pas à chaque ligne.
+
+## v1.3.98 — défi, roues avant, leçon Permis A
+
+- Le défi du jour se joue dans le palier du niveau. Un défi « dépassements » ne tombe que sur un niveau Pilote (11 à 15).
+- Le guide cyan AV est sur les roues avant peintes.
+- La leçon Permis A compte une ligne quand les deux essieux sont réussis.
+- [ ] Défi du jour : le mode affiché est celui du niveau. Le terminer coche la récompense.
+- [ ] Niveau 6 : le centre de la ligne sur les roues avant = PARFAIT.
+- [ ] Leçon du niveau 6 : elle attend 3 lignes complètes (AV puis AR), pas 3 taps.

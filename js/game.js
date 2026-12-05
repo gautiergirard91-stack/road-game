@@ -28,6 +28,12 @@ export const MODELS = {
 const TRAFFIC_COLORS = ['#c94f4f', '#4f7ec9', '#c9b84f', '#7a4fc9', '#4fc9a8', '#b8b8b8', '#e07b39'];
 
 const CAR_LANE = 0.72;
+
+// Essieu AV peint : 17 % depuis le nez. La caisse est descendue de 13 % pour poser l'essieu AR sur wheelY,
+// donc le guide AV est à 70 % de la longueur au-dessus des roues arrière.
+export function frontGuideY(wheelY, bodyH) {
+  return Math.round(wheelY - bodyH * 0.70);
+}
 const ONCOMING_LANE = 0.28;
 const BLOCK_RANGE = 240;
 const GRACE_SECONDS = 1.0;
@@ -775,7 +781,7 @@ export class Game {
     this.roadX = (w - this.roadW) / 2;
     this.wheelY = Math.round(h * 0.78);
     const m = MODELS[this.skin ? this.skin.model : 'berline'] || MODELS.berline;
-    this.frontAxleY = this.wheelY - m.bodyH - 16;
+    this.frontAxleY = frontGuideY(this.wheelY, m.bodyH);
   }
 
   start() {
@@ -837,7 +843,7 @@ export class Game {
     this.drops = [];
     this.maxMisses = this.training ? Infinity : maxMissesFor(this.mode); // v1.3.82 #1 : entraînement = vies infinies
     const mm = MODELS[this.skin.model] || MODELS.berline;
-    this.frontAxleY = this.wheelY - mm.bodyH - 16;
+    this.frontAxleY = frontGuideY(this.wheelY, mm.bodyH);
     this.scenery = [];
     for (let i = 0; i < 22; i++) this.scenery.push(this.makeScenery(true));
   }
@@ -1406,7 +1412,7 @@ export class Game {
             cw.flash = this.access.reduceAnims ? 0 : 0.3; // v1.3.80 #15
             this.audio.good?.();
             this.popups.push({ text: `${axle === 'front' ? 'AV ' : 'AR '}PASSAGE CÉDÉ`, y: this.lineAxleY(axle) - 70, life: 0.8, color: RESULT_STYLE.good.color });
-            this.onJudge({ result: 'good', pts: 0, combo: this.combo, score: this.score, axle, type: 'crosswalk' });
+            this.onJudge({ result: 'good', pts: 0, combo: this.combo, score: this.score, axle, type: 'crosswalk', lineDone: cw.state === 'resolved' });
             return;
           }
         }
@@ -1495,7 +1501,7 @@ export class Game {
     if (this.hasEffect('confetti') && result === 'perfect') this.spawnConfetti();
     this.audio[result]?.();
     if (result === 'perfect' && typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(15);
-    this.onJudge({ result, pts, combo: this.combo, score: this.score, axle, type: best.type });
+    this.onJudge({ result, pts, combo: this.combo, score: this.score, axle, type: best.type, lineDone: best.state === 'resolved' });
     return true; // v1.3.82 #2 : un jugement a eu lieu (buffer)
   }
 
