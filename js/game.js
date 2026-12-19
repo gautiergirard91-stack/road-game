@@ -1160,6 +1160,29 @@ export class Game {
     }
   }
 
+  // v1.3.102 : tant que le piéton est sur la chaussée, le trafic s'arrête avant lui
+  // (sinon la voiture d'en face le traverse). oncoming = true -> la voiture arrive
+  // par l'avant (p décroît) ; sinon elle arrive par l'arrière (p croît).
+  yieldForPedestrian(car, nextP, oncoming) {
+    const ped = this.ped;
+    if (!ped) return nextP;
+    const onRoad = ped.x > this.roadX - 12 && ped.x < this.roadX + this.roadW + 12;
+    if (!onRoad) return nextP;
+    const half = (car.w || 60) * 0.95;
+    const gap = half + 18;
+    const cwP = ped.line.dist;
+    if (oncoming) {
+      const hold = cwP + gap;
+      if (car.p >= hold && nextP < hold) return hold;
+      if (car.p < hold && car.p > cwP - gap) return car.p; // déjà dans la zone : on fige
+      return nextP;
+    }
+    const hold = cwP - gap;
+    if (car.p <= hold && nextP > hold) return hold;
+    if (car.p > hold && car.p < cwP + gap) return car.p;
+    return nextP;
+  }
+
   updateTraffic(dt) {
     this.tOncoming -= dt;
     const playerLeft = this.carXFrac < 0.6;
@@ -1177,7 +1200,7 @@ export class Game {
         });
       }
     }
-    for (const c of this.oncoming) c.p += c.v * dt;
+    for (const c of this.oncoming) c.p = this.yieldForPedestrian(c, c.p + c.v * dt, true);
     this.oncoming = this.oncoming.filter((c) => this.wheelY + this.distance - c.p < this.h + 260);
     // v1.3.76 : collision frontale — joueur à gauche + voiture de face au même niveau = crash
     if (this.carXFrac < 0.5) {
@@ -1226,6 +1249,7 @@ export class Game {
         } else {
           c.p += c.v * dt;
         }
+        c.p = this.yieldForPedestrian(c, c.p, false);
       }
       for (const c of this.sameDir) {
         if (c.overtaken) continue;
@@ -1388,14 +1412,20 @@ export class Game {
     if (!this.running || this.paused || this.tutHold) return;
     const axle = this.mode === 'auto' ? 'rear' : zone;
     const pos = (!auto && tapPos && isFinite(tapPos.x) && isFinite(tapPos.y)) ? { x: Math.min(1, Math.max(0, tapPos.x)), y: Math.min(1, Math.max(0, tapPos.y)) } : null; // v1.3.95 : clamp [0,1]
+    // v1.3.102 : tant que le piéton n'a pas fini de traverser, un tap joueur est ignoré
+    // (pas de « PASSAGE CÉDÉ », pas de clic dans le vide, pas de buffer coyote).
+    // La ligne se joue ensuite, quand les bandes atteignent les roues.
+    if (!auto && this.autoStop && this.ped) {
+      this.audio.tap?.();
+      return;
+    }
     if (!auto && !fromBuffer && this.inputBuffer) this.inputBuffer.push(this.time * 1000, axle); // v1.3.82 #2 : coyote à l'instant du tap, pas reculé du délai pipeline
     const speed = this.effSpeed;
     // v1.3.27 : voiture à l'arrêt (piéton) -> effSpeed = 0 -> tout tap est un "clic dans le vide"
     // (sinon dtMs = 0/0 = NaN et le jugement crashait)
     if (!(speed > 0)) {
-      // v1.3.43 : voiture arrêtée POUR UN PIÉTON (autoStop) -> on peut encore valider la ligne du
-      // passage piéton (fenêtre large 320 px), au lieu d'un « clic dans le vide » qui fait perdre un cœur
-      if (this.autoStop) {
+      // Replay d'anciens runs : un tap auto à l'arrêt peut encore solder le passage.
+      if (auto && this.autoStop) {
         const cw = this.lines.find((l) => l.type === 'crosswalk' && l.state === 'pending' && !l.hits[axle]);
         if (cw) {
           const dy = this.distance - cw.dist + this.axleDelta(axle);
@@ -1405,13 +1435,12 @@ export class Game {
             if (cw.state === 'resolved') {
               this.remaining--;
               this.stats.lines++;
-              if (this.remaining === 0) this.lastResolveMs = (this.elapsed + this.penaltyMs / 1000) * 1000; // v1.3.78 : dernier tap
+              if (this.remaining === 0) this.lastResolveMs = (this.elapsed + this.penaltyMs / 1000) * 1000;
             }
             cw.result = 'good';
-            this.replay.taps.push({ a: axle, cw: 1, t: Math.round(this.time * 1000), ...(pos ? { x: pos.x, y: pos.y } : {}) }); // v1.3.79 + v1.3.95 : x/y du tap
-            cw.flash = this.access.reduceAnims ? 0 : 0.3; // v1.3.80 #15
+            this.replay.taps.push({ a: axle, cw: 1, t: Math.round(this.time * 1000), ...(pos ? { x: pos.x, y: pos.y } : {}) });
+            cw.flash = this.access.reduceAnims ? 0 : 0.3;
             this.audio.good?.();
-            this.popups.push({ text: `${axle === 'front' ? 'AV ' : 'AR '}PASSAGE CÉDÉ`, y: this.lineAxleY(axle) - 70, life: 0.8, color: RESULT_STYLE.good.color });
             this.onJudge({ result: 'good', pts: 0, combo: this.combo, score: this.score, axle, type: 'crosswalk', lineDone: cw.state === 'resolved' });
             return;
           }
@@ -1933,7 +1962,7 @@ export class Game {
     const cx = roadX + roadW * this.carXFrac;
     const bw = m.w;
     const tier = skin.cost >= 1200 ? 3 : skin.cost >= 600 ? 2 : 1;
-    const bob = Math.sin(this.time * 9) * 1.5;
+    const bob = 0; // v1.3.102 : plus de flottement en partie — la caisse reste collée à la route
     // v1.3.97 : l'essieu AR peint est à 13 % de la longueur au-dessus du pare-chocs.
     // On descend la caisse pour que les roues AR soient SUR la ligne de jugement (wheelY).
     const baseY = wheelY + m.bodyH * 0.13 + bob;

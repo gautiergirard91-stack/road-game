@@ -58,6 +58,8 @@ let musicStep = 0;
 let musicNext = 0;
 let musicOn = false;
 let musicCombo = 0;
+let musicFloor = 0; // v1.3.102 : plancher d'intro — les 1ers jugements ne font plus chuter le groove
+let schedCombo = 0; // combo réellement joué par le séquenceur (changé en début de mesure)
 let musicBus = null; // gain + lowpass dont la fréquence de coupure suit l'intensité
 let noiseBuf = null;
 
@@ -78,7 +80,9 @@ export function musicLayers(combo) {
   return { kick: i > 0.05, hat8: i > 0.25, snare: i > 0.45, bass: i > 0.2, pad: i > 0.4, arp: i > 0.6, hat16: i > 0.8 };
 }
 export function setMusicCombo(n) {
-  musicCombo = Number.isFinite(n) ? Math.max(0, Math.min(99, n)) : 0;
+  const v = Number.isFinite(n) ? Math.max(0, Math.min(99, n)) : 0;
+  if (v === 0) musicFloor = 0;
+  musicCombo = Math.max(v, musicFloor);
 }
 // PARFAIT ouvre le groove, BIEN le garde, OK le calme sans le couper. Le raté passe par musicSting (0).
 export function musicComboForJudge(combo, result) {
@@ -177,10 +181,10 @@ function scheduleStep(step, t0) {
   const c = ac();
   if (!c) return;
   const bus = getBus(c);
-  const inten = comboIntensity(musicCombo);
+  const inten = comboIntensity(schedCombo);
   // le filtre du bus s'ouvre avec l'intensité : plus intense = plus brillant
   bus.f.frequency.setTargetAtTime(500 + inten * 4200, t0, 0.05);
-  const layers = musicLayers(musicCombo);
+  const layers = musicLayers(schedCombo);
   const bar = Math.floor(step / 16) % 4;
   const chord = themeChords()[bar]; // v1.3.92 : accords du thème du niveau
   const s = step % 16;
@@ -210,11 +214,21 @@ function schedule() {
   if (typeof document !== 'undefined' && document.hidden) return;
   const c = ac();
   if (!c) return;
-  const ahead = c.currentTime + 0.15;
-  if (!musicNext || musicNext < c.currentTime) musicNext = c.currentTime + 0.06;
+  const ahead = c.currentTime + 0.28; // v1.3.102 : lookahead plus large — le démarrage de niveau ne fait plus de trou
+  const stepDur = () => 60 / musicTempo(schedCombo) / 4;
+  if (!musicNext) musicNext = c.currentTime + 0.06;
+  else if (musicNext < c.currentTime && musicNext >= c.currentTime - 0.03) musicNext = c.currentTime;
+  else if (musicNext < c.currentTime - 0.03) {
+    // en retard : on saute les pas manqués au lieu de tout rejouer d'un coup (saccade)
+    while (musicNext < c.currentTime) {
+      musicNext += stepDur();
+      musicStep++;
+    }
+  }
   while (musicNext < ahead) {
+    if (musicStep % 16 === 0) schedCombo = musicCombo; // tempo/couches calés sur la mesure
     scheduleStep(musicStep, musicNext);
-    musicNext += 60 / musicTempo(musicCombo) / 4; // doubles croches, tempo selon combo
+    musicNext += stepDur(); // doubles croches, tempo selon combo de la mesure
     musicStep++;
   }
 }
@@ -229,14 +243,14 @@ export function musicLineAnchor() {
   const t0 = c.currentTime + 0.02;
   // v1.3.97 : kick d'accent sur la ligne seulement. Un scheduleStep + musicStep++ en plus
   // doublait la note et faisait avancer le tempo à chaque ligne (le groove « sautait »).
-  const step = 60 / musicTempo(musicCombo) / 4;
+  const step = 60 / musicTempo(schedCombo || musicCombo) / 4;
   try {
     oscNote(c, getBus(c).g, t0, 150, 0.12, 'sine', 0.35, 45);
   } catch { /* ignore */ }
-  // Recale la grille sur la ligne. Le lookahead (150 ms) déjà programmé n'est pas rejoué.
+  // v1.3.102 : on ne saute plus de pas à chaque ligne (ça saccadait dès les 1ers combos).
+  // Recalage seulement si la grille a vraiment dérivé. Le lookahead déjà programmé n'est pas rejoué.
   if (musicNext < t0) musicNext = t0 + 60 / musicTempo(musicCombo) / 4;
-  else if (musicNext > t0 + 0.15) musicNext = t0 + step;
-  if (musicStep % 4 !== 0) musicStep += 4 - (musicStep % 4);
+  else if (Math.abs(musicNext - t0) > 0.22) musicNext = t0 + step;
 }
 
 export function setMusicEnabled(on) {
@@ -255,7 +269,9 @@ function startMusic() {
 // contexte audio (autoplay) et resynchronise le séquenceur pour que la musique démarre tout de suite.
 export function musicKick(levelId) {
   if (levelId != null) setMusicLevel(levelId); // v1.3.92 : thème musical DU niveau (state pure, même headless)
+  musicFloor = 8; // v1.3.102 : le 1er PARFAIT/BIEN ne redescend plus l'intro (8 -> 5/3), source de saccade
   setMusicCombo(8); // v1.3.93 : INTRO — groove complet dès le 1er pas (combo 0 = silence sinon), le 1er juge remettra le vrai combo
+  schedCombo = 8;
   const c = ac(); // crée/reprend le contexte (autorisé car appelé depuis un geste)
   if (!c) return;
   if (c.state === 'suspended') c.resume(); // v1.3.91 : reprise explicite — sinon le 1er niveau démarre muet/en retard
@@ -285,7 +301,9 @@ function tapBeat() {
 // mini-thème d'échec : 3 notes descendantes dissonantes (2 osc detunés par note) + boom,
 // et le combo retombe à 0 -> la musique se calme derrière
 export function musicSting() {
+  musicFloor = 0;
   musicCombo = 0;
+  schedCombo = 0;
   if (!enabled) return;
   const c = ac();
   if (!c) return;

@@ -719,7 +719,7 @@ console.log('T. v1.3.42 : musique adaptative — tempo/intensité/couches selon 
   ok('getMusicState expose on=false après arrêt', audio.getMusicState().on === false);
 }
 
-console.log('U. v1.3.43 : passage piéton à haute vitesse — arrêt AVANT le passage (pas roues dessus), tap à l\'arrêt pour piéton = validé, pas de cœur perdu');
+console.log('U. v1.3.43/102 : passage piéton à haute vitesse — arrêt AVANT le passage (pas roues dessus), tap à l\'arrêt pendant la traversée = ignoré, pas de cœur perdu');
 {
   const mkCwGame = () => {
     const events = { judge: [] };
@@ -743,14 +743,15 @@ console.log('U. v1.3.43 : passage piéton à haute vitesse — arrêt AVANT le p
     ok('clamp : aucun cœur perdu sur la ligne piéton à l\'arrêt', g.stats.misses === 0 && cw.state === 'pending');
   }
 
-  // 2) tap à l'arrêt POUR un piéton -> la ligne du passage est validée (good), pas de miss
+  // 2) tap à l'arrêt PENDANT la traversée -> ignoré, ligne encore pending, pas de miss
   {
     const { g, cw, events } = mkCwGame();
     g.distance = cw.dist + (g.frontAxleY - 6) - g.wheelY; // ligne juste avant les roues AV
     g.update(1 / 60);
     g.tap('front');
-    ok('tap AV à l\'arrêt (autoStop) -> ligne piéton validée « good », 0 miss', cw.hits.front === 'good' && g.stats.misses === 0);
-    ok('onJudge émis avec type=crosswalk (étape tuto compatible)', events.judge.some((e) => e.type === 'crosswalk' && e.result === 'good'));
+    ok('tap AV à l\'arrêt pendant le piéton -> ligne NON validée, 0 miss', cw.hits.front == null && cw.state === 'pending' && g.stats.misses === 0);
+    ok('aucun onJudge crosswalk tant que le piéton n\'a pas fini', !events.judge.some((e) => e.type === 'crosswalk'));
+    ok('le piéton est toujours là après le tap', !!g.ped);
   }
 
   // 3) régression : tap à l'arrêt SANS piéton = toujours un clic dans le vide (puis -1 cœur)
@@ -2196,6 +2197,10 @@ console.log('BR. v1.3.93 : musique « forte dès le début » — intro dans mus
   ok('musicKick : downbeat à currentTime + 0.05 + scheduleStep immédiat + kick d’intro fort (0.55)', audioSrc.includes('const t0 = c.currentTime + 0.05;') && audioSrc.includes('scheduleStep(musicStep, t0);') && audioSrc.includes("oscNote(c, getBus(c).g, t0, 150, 0.16, 'sine', 0.55, 45);"));
   ok('musicKick : musicNext = t0 + pas du tempo ; startMusic ne remet plus musicStep/musicNext à 0 (plus de double downbeat)', audioSrc.includes('musicNext = t0 + 60 / musicTempo(musicCombo) / 4;') && !/function startMusic\(\) \{[\s\S]*?musicNext = 0;/.test(audioSrc)); // v1.3.93 : startMusic ne reset plus (let musicNext = 0; = déclaration initiale, OK)
   ok('headless : musicKick(2) applique le thème (Si b mineur, root 246.94) + combo intro 8, sans crash', (audio.musicKick(2), audio.getMusicLevel().root === 246.94 && audio.getMusicState().combo === 8));
+  audio.setMusicCombo(audio.musicComboForJudge(1, 'perfect'));
+  ok('v1.3.102 : 1er PARFAIT ne redescend pas l’intro (combo reste ≥ 8, tempo stable)', audio.getMusicState().combo >= 8 && audio.getMusicState().tempo === audio.musicTempo(8));
+  audio.musicSting();
+  ok('après sting, le plancher d’intro est levé (combo 0)', audio.getMusicState().combo === 0);
 }
 console.log('BT. v1.3.95 : (1) boutons de voie ◀▶ en mode pilote + seuil de swipe adaptatif ; (2) passage piéton : rabattement à droite + file de voitures à l’arrêt ; (3) classement lisible sur mobile (noms) ; (4) replay : marqueurs des taps (x/y)');
 {

@@ -1,6 +1,6 @@
 # 🎨 Direction artistique & Level design
 
-État décrit : **v1.3.101**.
+État décrit : **v1.3.102**.
 
 ## Direction artistique
 
