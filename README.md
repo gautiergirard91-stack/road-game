@@ -2,7 +2,7 @@
 
 Jeu d'arcade de rythme **façon Piano Tiles** : une voiture roule sur une route et le joueur tape au moment où les **roues atteignent une ligne blanche**. Jugement PARFAIT / BIEN / OK, combo sur PARFAIT, score et chrono.
 
-Version courante : **v1.3.101** (`js/config.js`), cache service worker **`roadtap-v107`**, sonde `version.json` = `1.3.101`.
+Version courante : **v1.3.102** (`js/config.js`), cache service worker **`roadtap-v108`**, sonde `version.json` = `1.3.102`.
 
 Le jeu est une **PWA** vanilla (HTML5 Canvas 2D + modules ES, zéro dépendance, zéro build) : jouable dans un navigateur moderne, installable, hors ligne après le premier chargement. Hébergé sur [https://roadtap.uk](https://roadtap.uk). Publiable sur Google Play via TWA une fois les Digital Asset Links finalisés.
 

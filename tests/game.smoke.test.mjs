@@ -7,6 +7,8 @@ Object.defineProperty(globalThis, 'window', {
 
 const { Game, MODELS, CAR_STYLES, frontGuideY, renderCarPreview, renderEffectPreview, renderThemePreview, renderPackPreview, renderSoundPreview } = await import('../js/game.js');
 const { LEVELS, ENDLESS_LEVEL, SKINS, EFFECTS, THEME_SHOP, PACKS, SOUND_PACKS } = await import('../js/data.js');
+const { canSubmitToLeaderboard } = await import('../js/core.js');
+const { readFileSync } = await import('node:fs');
 
 function makeCtx() {
   return new Proxy(
@@ -235,6 +237,62 @@ function step(game, seconds, tapper) {
   assert.ok(stoppedBefore, "à l'arrêt pour le piéton, la voiture est AVANT le passage piéton");
 }
 
+{
+  // v1.3.102 : tap à l'arrêt tant que le piéton n'a pas fini -> ligne NON validée, 0 miss
+  const { game, events } = makeGame(LEVELS[3], 'auto');
+  game.start();
+  game.lines = game.lines.filter((l) => l.type !== 'crosswalk');
+  game.spawnLine('crosswalk', 500);
+  const dt = 1 / 60;
+  let tapped = false;
+  for (let t = 0; t < 20 && game.running; t += dt) {
+    game.update(dt);
+    if (!tapped && game.autoStop && game.ped && game.effSpeed === 0) {
+      const cw = game.ped.line;
+      const pedX = game.ped.x;
+      game.tap('rear');
+      assert.equal(cw.state, 'pending', 'tap pendant la traversée : passage encore pending');
+      assert.equal(cw.hits.rear, null, 'tap pendant la traversée : essieu AR non validé');
+      assert.equal(game.stats.misses, 0, 'tap pendant la traversée : pas de cœur perdu');
+      assert.ok(game.ped && game.ped.x === pedX, 'le piéton continue de traverser');
+      assert.equal(events.judge.length, 0, 'aucun jugement « PASSAGE CÉDÉ »');
+      tapped = true;
+      break;
+    }
+  }
+  assert.ok(tapped, 'la voiture s’est bien arrêtée pour le piéton');
+}
+
+{
+  // v1.3.102 : une voiture d'en face ne traverse plus le piéton
+  const { game } = makeGame(LEVELS[3], 'auto');
+  game.start();
+  game.tOncoming = 9999;
+  game.oncoming = [];
+  game.lines = game.lines.filter((l) => l.type !== 'crosswalk');
+  game.spawnLine('crosswalk', 500);
+  const dt = 1 / 60;
+  let placed = false;
+  let overlap = false;
+  for (let t = 0; t < 25 && game.running; t += dt) {
+    game.update(dt);
+    if (!placed && game.ped && game.autoStop && game.slow <= 0.05) {
+      game.oncoming.push({ p: game.ped.line.dist + 180, v: -280, color: '#f00', w: 60 });
+      placed = true;
+    }
+    if (placed && game.ped) {
+      const c = game.oncoming[0];
+      if (!c) break;
+      const sy = game.wheelY + game.distance - c.p;
+      const pedOnRoad = game.ped.x > game.roadX && game.ped.x < game.roadX + game.roadW;
+      const half = c.w * 0.95;
+      if (pedOnRoad && Math.abs(sy - game.ped.y) < half + 12) overlap = true;
+    }
+  }
+  assert.ok(placed, 'voiture de face placée pendant la traversée');
+  assert.equal(overlap, false, 'la voiture d’en face ne percute plus le piéton');
+}
+
 // v1.3.4 : chaque skin a un modèle de voiture existant ; v1.3.12 : chaque style de rendu est connu
 for (const s of SKINS) {
   assert.ok(MODELS[s.model], `modèle ${s.model} existe pour le skin ${s.id}`);
@@ -405,4 +463,81 @@ for (const l of [...LEVELS, ENDLESS_LEVEL]) renderThemePreview(fakeCanvas(), l.t
   assert.ok(Array.isArray(game.replay.taps), 'replay.taps existe');
 }
 
-console.log('OK - smoke test moteur : 11 scénarios sans crash, mécaniques vérifiées');
+{
+  // Chantier 1 : le centre de ligne sur les roues peintes = PARFAIT (niveaux 1, 3, 6)
+  const gameSrc = readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
+  assert.ok(gameSrc.includes('const axleF = top + len * 0.17'), 'essieu AV peint à 17 % depuis le nez');
+  assert.ok(gameSrc.includes('const axleR = baseY - len * 0.13'), 'essieu AR peint à 13 % au-dessus du pare-chocs');
+  assert.ok(gameSrc.includes('const bob = 0;'), 'v1.3.102 : plus de flottement de caisse en partie');
+  assert.ok(gameSrc.includes('const baseY = wheelY + m.bodyH * 0.13 + bob'), 'caisse descendue pour poser l’essieu AR sur wheelY');
+
+  function paintedAxles(wheelY, bodyH, bob = 0) {
+    const baseY = wheelY + bodyH * 0.13 + bob;
+    const top = baseY - bodyH;
+    return { rear: baseY - bodyH * 0.13, front: top + bodyH * 0.17 };
+  }
+
+  for (const [name, m] of Object.entries(MODELS)) {
+    const wheelY = Math.round(844 * 0.78);
+    const painted = paintedAxles(wheelY, m.bodyH, 0);
+    assert.ok(Math.abs(painted.rear - wheelY) < 1e-9, `${name}: roues AR peintes sur wheelY`);
+    assert.ok(Math.abs(painted.front - (wheelY - m.bodyH * 0.70)) < 1e-9, `${name}: roues AV peintes à 70 % au-dessus`);
+    assert.ok(Math.abs(frontGuideY(wheelY, m.bodyH) - painted.front) <= 0.5, `${name}: guide AV sur les roues avant (±0,5 px d’arrondi)`);
+  }
+
+  function tapWhenLineCenterOnWheels(level, mode, axle) {
+    const { game, events } = makeGame(level, mode);
+    game.start();
+    game.distance = 0;
+    const line = {
+      type: 'dash',
+      dist: 800,
+      axle,
+      hits: { front: null, rear: null },
+      state: 'pending',
+      result: null,
+      flash: 0,
+      glow: 0,
+    };
+    game.lines = [line];
+    game.remaining = 1;
+    const targetY = axle === 'front' ? game.frontAxleY : game.wheelY;
+    game.distance = line.dist - game.wheelY + targetY; // lineY == essieu visé
+    assert.equal(game.lineY(line), targetY, `niveau ${level.id}: centre de ligne sur l’essieu ${axle}`);
+    game.tap(axle);
+    return { game, events, line };
+  }
+
+  for (const level of [LEVELS[0], LEVELS[2]]) {
+    const { events, line } = tapWhenLineCenterOnWheels(level, 'auto', 'rear');
+    assert.equal(line.hits.rear, 'perfect', `niveau ${level.id}: centre sur roues AR = PARFAIT`);
+    assert.equal(events.judge[0] && events.judge[0].result, 'perfect', `niveau ${level.id}: popup PARFAIT`);
+  }
+
+  {
+    const front = tapWhenLineCenterOnWheels(LEVELS[5], 'permisA', 'front');
+    assert.equal(front.line.hits.front, 'perfect', 'niveau 6: centre sur roues AV = PARFAIT');
+    const rear = tapWhenLineCenterOnWheels(LEVELS[5], 'permisA', 'rear');
+    assert.equal(rear.line.hits.rear, 'perfect', 'niveau 6: centre sur roues AR = PARFAIT');
+  }
+
+  // v1.3.102 : bob = 0, les roues restent sur la ligne de jugement
+  {
+    const { game } = makeGame(LEVELS[0], 'auto');
+    game.start();
+    const painted = paintedAxles(game.wheelY, MODELS.berline.bodyH, 0);
+    const line = { type: 'dash', dist: 800, axle: 'rear', hits: { front: null, rear: null }, state: 'pending', result: null, flash: 0, glow: 0 };
+    game.lines = [line];
+    game.distance = line.dist - game.wheelY + painted.rear;
+    game.tap('rear');
+    assert.equal(line.hits.rear, 'perfect', 'bob 0: centre de ligne sur roues AR = PARFAIT');
+  }
+
+  assert.equal(canSubmitToLeaderboard({ pseudo: 'A', uid: 'u1', lineBeat: false }), true, 'tic décoché : partie propre encore éligible si compte lié');
+  assert.equal(canSubmitToLeaderboard({ pseudo: 'A', uid: 'u1' }), true, 'tic allumé : éligible si compte lié');
+  const mainSrc = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  assert.ok(!/canSubmitToLeaderboard\([^)]*lineBeat/.test(mainSrc), 'l’envoi classement ne lit pas lineBeat');
+  assert.ok(mainSrc.includes('const scoreBoard = !isReplay && !usedContinue && plausible && canSubmitToLeaderboard(save);'), 'envoi score = compte lié + partie propre');
+}
+
+console.log('OK - smoke test moteur : 12 scénarios sans crash, mécaniques vérifiées');

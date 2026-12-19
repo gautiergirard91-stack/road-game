@@ -1,6 +1,6 @@
 # 🔔 BLOC DE RAPPEL — checklist de test après CHAQUE mise à jour
 
-> Version de référence : **v1.3.101**, cache **`roadtap-v107`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
+> Version de référence : **v1.3.102**, cache **`roadtap-v108`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
 
 ## 1. Arrêter l'ancien serveur
 
@@ -19,10 +19,10 @@ python3 -m http.server 8080
 
 `http://localhost:8080` puis **Ctrl+Shift+R** (obligatoire après un bump de `CACHE`). Téléphone (même Wi-Fi) : `http://<IP-du-PC>:8080`.
 
-## 4. Checklist v1.3.101 (~10 min)
+## 4. Checklist v1.3.102 (~10 min)
 
 ### Menu et compte
-- [ ] Menu : ▶ Jouer, Défi du jour, Boutique, Classement, Plus. Pied : `v1.3.101` + pastille serveur
+- [ ] Menu : ▶ Jouer, Défi du jour, Boutique, Classement, Plus. Pied : `v1.3.102` + pastille serveur
 - [ ] Paramètres → Infos : liens Confidentialité (`privacy.html`) et Conditions d’utilisation (`cgu.html`), lisibles, avec retour au jeu
 - [ ] ▶ Jouer et le tutoriel marchent **sans compte ni pseudo**
 - [ ] Plus : Garage, Défis, Replays, Tutoriel, Succès, Paramètres. Retour → Plus
@@ -40,6 +40,8 @@ python3 -m http.server 8080
 - [ ] Permis A : zones par défaut gauche = AV, droite = AR ; chaque ligne deux fois
 - [ ] Pilote : ◀ ▶ ou swipe ; rester à gauche face au trafic = fin « voiture de face »
 - [ ] Ville 4–5 : passage piéton = ligne à taper ; la voiture s’arrête pour le piéton
+- [ ] Niveau 4 : à l’arrêt, un tap avant la fin de traversée ne valide pas la ligne ; la voiture d’en face ne percute pas le piéton
+- [ ] En partie, la voiture ne flotte plus. Musique stable dès le départ et aux premiers combos ; le tic optionnel marche encore
 - [ ] Dernier raté : « Continuer — +2 s » (pas de pièces, pas de pub). ❤️ remis, chrono +2 s
 - [ ] Après Continuer : score hors classement, défi du jour non validé
 - [ ] Premier game over : « S’entraîner » (vies infinies, hors classement). Le second ne le repropose pas

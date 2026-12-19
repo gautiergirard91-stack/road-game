@@ -32,9 +32,9 @@ Ce fichier est lu automatiquement par les outils d'IA (Claude Code, etc.). Le su
 Agents configurés au niveau projet dans `.vibe/agents/` :
 
 **Sous-agents (délégation automatique par l'agent principal selon la description)** :
-- **gameplay** (`.vibe/agents/gameplay.toml`) : mécaniques, physique, boucle de jeu — outils : read_file, search_replace, write_file, bash.
-- **équilibrage** (`.vibe/agents/equilibrage.toml`) : valeurs numériques uniquement (js/data.js, bonus) — outils : read_file, search_replace, write_file.
-- **contrôles** (`.vibe/agents/controles.toml`) : inputs, réactivité, feel, timing — outils : read_file, search_replace, write_file, bash.
+- **gameplay** (`.vibe/agents/gameplay.toml`) : mécaniques, physique, collisions, boucle de jeu (vies, continue +2 s, score) — outils : read_file, search_replace, write_file, bash. Pas les inputs, pas les chiffres.
+- **équilibrage** (`.vibe/agents/equilibrage.toml`) : valeurs numériques uniquement (js/data.js, bonus, fenêtres ms) — outils : read_file, search_replace, write_file.
+- **contrôles** (`.vibe/agents/controles.toml`) : inputs, zones AV/AR, swipe, PARFAIT visuel sur les roues, latence — outils : read_file, search_replace, write_file, bash.
 
 **Agents sélectionnables (`vibe --agent <nom>` ou Shift+Tab)** :
 - **polish** (`.vibe/agents/polish.toml`) : juice, feedback, UI/UX, perfs — en dernier, sur une version déjà jouable.

@@ -1,6 +1,6 @@
 # ✅ Assurance qualité
 
-> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.101** (`CACHE` `roadtap-v107`, `version.json` `1.3.101`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.101 restent décochées tant que la QA appareil n’a pas été faite.
+> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.102** (`CACHE` `roadtap-v108`, `version.json` `1.3.102`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.102 restent décochées tant que la QA appareil n’a pas été faite.
 
 ## Processus de test
 
@@ -886,3 +886,14 @@ Ouvrir une issue GitHub avec : comportement attendu / observé, appareil + navig
 - [ ] Paramètres → Infos : les deux liens s’ouvrent (`privacy.html`, `cgu.html`), accents lisibles, bouton retour au jeu.
 - [ ] `cgu.html` affiche encore `[À COMPLÉTER PAR L’ÉDITEUR]` tant que Gautier n’a pas fourni son identité.
 - [ ] `https://roadtap.uk/.well-known/assetlinks.json` : package `uk.roadtap.game` (empreinte réelle seulement après clé Play).
+
+## v1.3.102 — partie plus stable
+
+- Voiture en partie : plus de flottement vertical (`bob`). Les roues restent sur la ligne de jugement.
+- Musique : l’intro (combo 8) ne retombe plus au 1er PARFAIT/BIEN ; tempo et couches changent en début de mesure ; lookahead 280 ms ; plus de saut de pas à chaque ligne. Le tic optionnel est inchangé.
+- Passage piéton : le trafic (surtout la voiture d’en face) s’arrête avant le piéton.
+- Niveau 4 : un tap pendant que le piéton traverse est ignoré. La ligne se joue ensuite, bandes sur les roues.
+- [ ] En partie, la voiture ne flotte plus ; les roues restent alignées sur la ligne.
+- [ ] Au lancement d’un niveau, la musique démarre sans saccade ; les premiers combos ne cassent plus le groove. Tic coché / décoché : le bip suit toujours l’option.
+- [ ] Niveau 4 : la voiture d’en face s’arrête et ne percute plus le piéton.
+- [ ] Niveau 4 : à l’arrêt, taper avant que le piéton ait fini ne valide pas la ligne et ne fait pas perdre de cœur. Après le passage, taper quand les bandes sont sur les roues.

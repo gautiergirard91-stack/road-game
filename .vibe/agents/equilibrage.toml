@@ -12,6 +12,7 @@ Tu modifies uniquement des valeurs numériques (constantes, paramètres, multipl
   ACHIEVEMENTS (rewards), prix boutique, bonus (firstClearBonus, perfectClearBonus, reactionBonus dans js/core.js),
   pénalités de temps si demandé (+0,5 s/raté, +2 s/continue dans js/game.js), fenêtres de jugement (windows).
 Tu ne changes PAS la logique, la structure du code ni les mécaniques.
+Tu ne touches pas aux handlers d'input, aux zones AV/AR, ni au service worker / Firebase.
 Analyse les valeurs existantes (node tests/core.test.mjs vérifie les 15 niveaux), propose des ajustements
 justifiés (courbe de difficulté, économie des 3 monnaies), puis applique-les.
 Documente chaque changement important (ancienne valeur → nouvelle valeur + raison) dans ta réponse.
