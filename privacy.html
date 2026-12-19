@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Confidentialité — Road Tap Racer</title>
+  <link rel="stylesheet" href="css/legal.css">
+</head>
+<body>
+  <main>
+    <a class="back" href="./index.html">← Retour au jeu</a>
+    <h1>Politique de confidentialité — Road Tap Racer</h1>
+    <p class="meta">Dernière mise à jour : v1.3.101</p>
+
+    <h2>Données de jeu (restent sur l’appareil)</h2>
+    <p>Les données de jeu (pièces, niveaux débloqués, voitures, effets, records, succès, paramètres) sont stockées <strong>sur l’appareil</strong>, dans le stockage local du navigateur (<code>localStorage</code>, clé <code>roadtap_save_v1</code>). Elles ne quittent l’appareil que si le joueur se connecte à Google (sauvegarde cloud). Le jeu fonctionne hors ligne après son premier chargement. On <strong>joue sans compte et sans pseudo</strong>.</p>
+
+    <h2>Classement mondial (Firebase Realtime Database, europe-west1 Belgique)</h2>
+    <p>Le classement en ligne et la sauvegarde cloud demandent une connexion Google et un pseudo. Un score n’est envoyé que dans ce cas, et seulement si la partie n’a pas utilisé Continuer, si le score est plausible, et si aucune aide excluante n’est active (fenêtres élargies, marqueur 0 ms, entraînement, calibration de latence, etc.).</p>
+    <ul>
+      <li>Depuis la <strong>v1.3.37</strong>, seuls les comptes Google connectés peuvent soumettre un score (règles <code>auth != null &amp;&amp; uid == auth.uid</code>). L’entrée contient l’<code>uid</code> Firebase (pseudonyme, lisible publiquement comme le pseudo — jamais l’e-mail).</li>
+      <li><code>/scores/&lt;mode&gt;</code> : pseudo, uid, score, niveau, mode, date, lignes — <strong>public en lecture</strong>. Le pseudo choisi est <strong>visible publiquement</strong>. Aucun e-mail n’y est publié (sauf si le joueur le met dans son pseudo).</li>
+      <li><code>/speedrun/&lt;niveau&gt;</code> : temps en ms, lecture publique, écriture validée.</li>
+      <li><code>/seasons/&lt;semaine&gt;/&lt;mode&gt;</code> : saison hebdomadaire, lecture publique.</li>
+      <li><code>/challenges/&lt;jour&gt;</code> : classement du défi du jour, lecture publique.</li>
+      <li><code>/analytics/&lt;event&gt;</code> : événements agrégés (démarrage de partie, fin de partie, achat cosmétique, tutoriel, erreur JS, Continuer…) — écriture seule, lecture fermée. Pas d’authentification exigée par les règles ; un jeton App Check peut être requis si Enforce est actif.</li>
+    </ul>
+    <p>Les appels à la base envoient un jeton <strong>App Check</strong> (<code>X-Firebase-AppCheck</code>, reCAPTCHA Enterprise) lorsque le navigateur peut l’obtenir.</p>
+    <p>Règles : <code>database.rules.json</code> et <code>docs/FIREBASE.md</code>. La racine n’est pas lisible. Aucun secret n’est embarqué côté client (la clé API web Firebase est publique by design — voir <code>docs/SECURITY.md</code>).</p>
+
+    <h2>Sauvegarde cloud (optionnelle, via Google)</h2>
+    <p>Tu peux <strong>jouer sans compte</strong> (progression 100 % locale). Si tu te connectes avec Google (bouton « Connexion Google » dans « Mon pseudo »), nous recevons de Google ton <strong>uid, e-mail et nom d’affichage</strong>, utilisés pour keyer ta sauvegarde cloud (<code>players/&lt;uid&gt;</code>). Ce nœud n’est lisible/modifiable <strong>que par toi</strong> (<code>auth.uid == $id</code>). Le jeton de rafraîchissement reste <strong>uniquement sur l’appareil</strong> et n’est jamais transmis à la base. « Se délier du compte Google » : la progression <strong>locale repart de 0</strong> (préférences d’appareil conservées) ; <code>players/&lt;uid&gt;</code> est conservé et fusionné à la reconnexion (max par champ).</p>
+
+    <h2>Classement « amis »</h2>
+    <p>L’onglet <strong>Amis</strong> envoie des <strong>demandes</strong> (<code>/friendRequests/&lt;uidDestinataire&gt;/&lt;uidExpéditeur&gt;</code> : pseudo expéditeur, uid, statut, date). Lecture réservée aux deux comptes concernés. Le jeu <strong>ne lit jamais tes contacts Google</strong>.</p>
+
+    <h2>Tes droits (RGPD)</h2>
+    <ul>
+      <li><strong>Accès / rectification</strong> : change ton pseudo dans le jeu ; tes scores sont visibles publiquement dans le classement.</li>
+      <li><strong>Suppression</strong> : vide les données du navigateur pour la sauvegarde locale ; pour <code>players/&lt;uid&gt;</code> et les entrées de classement, ouvre une issue sur le dépôt GitHub (suppression sous 30 jours). Désinstaller l’app ne supprime pas les données serveur.</li>
+      <li><strong>Aucune publicité</strong> (pas de bannière, pas de rewarded). Aucun traceur publicitaire, aucune vente de données. Monétisation 100 % cosmétique, jamais pay-to-win.</li>
+      <li><strong>Replays</strong> : les 10 dernières parties restent sur l’appareil (<code>roadtap_replays_v1</code>), sauf téléchargement volontaire du <code>.json</code>.</li>
+    </ul>
+
+    <p>Les conditions d’utilisation sont ici : <a href="cgu.html">CGU</a>.</p>
+    <p>Pour toute question : ouvrir une issue sur le dépôt GitHub du projet.</p>
+    <p class="note">Version texte source : <a href="PRIVACY.md">PRIVACY.md</a>.</p>
+  </main>
+</body>
+</html>

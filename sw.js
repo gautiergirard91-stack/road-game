@@ -1,9 +1,12 @@
-const CACHE = 'roadtap-v106';
+const CACHE = 'roadtap-v107';
 
 const ASSETS = [
   './',
   './index.html',
   './css/style.css',
+  './css/legal.css',
+  './privacy.html',
+  './cgu.html',
   './js/main.js',
   './js/game.js',
   './js/data.js',

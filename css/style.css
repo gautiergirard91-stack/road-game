@@ -592,6 +592,7 @@ canvas.swatch.snd-preview {
   font-size: 15px;
   letter-spacing: 2px;
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  white-space: nowrap;
 }
 
 .overlay-sub {
@@ -889,8 +890,15 @@ canvas.swatch.snd-preview {
 }
 
 @media (max-width: 760px) {
+  #hud-right {
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 62vw;
+  }
+  #hud-level { max-width: 72px; }
   #tut-banner {
-    top: calc(56px + env(safe-area-inset-top));
+    top: calc(92px + env(safe-area-inset-top));
     padding: 8px 12px;
     width: min(96vw, 560px);
   }
@@ -1103,6 +1111,19 @@ canvas.swatch.garage-preview {
   font-size: 13px;
   color: #b8c4e8;
   padding: 2px 0;
+}
+
+.settings-legal {
+  font-size: 13px;
+  color: #b8c4e8;
+  margin: 10px 0 0;
+}
+
+.settings-legal a {
+  color: #54f0ff;
+  display: inline-block;
+  padding: 10px 4px;
+  min-height: 44px;
 }
 
 /* v1.3.50 : options d'accessibilité plus lisibles dans le menu Paramètres */

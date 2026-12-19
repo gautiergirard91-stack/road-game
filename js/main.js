@@ -1843,7 +1843,7 @@ function renderSettings() {
   if (hint) {
     hint.textContent = keyCapture
       ? `⌨️ Appuie sur une touche pour « ${ACTION_NAMES[keyCapture]} »… (Échap = annuler)`
-      : 'Clique sur une touche puis appuie sur la touche de ton choix. Échap = annuler.';
+      : 'Touche ou clique une action, puis appuie sur la touche ou le bouton voulu. Échap = annuler.';
   }
   const v = $('#set-version');
   if (v) v.textContent = `Version v${VERSION}`;
