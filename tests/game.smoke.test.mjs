@@ -7,6 +7,8 @@ Object.defineProperty(globalThis, 'window', {
 
 const { Game, MODELS, CAR_STYLES, frontGuideY, renderCarPreview, renderEffectPreview, renderThemePreview, renderPackPreview, renderSoundPreview } = await import('../js/game.js');
 const { LEVELS, ENDLESS_LEVEL, SKINS, EFFECTS, THEME_SHOP, PACKS, SOUND_PACKS } = await import('../js/data.js');
+const { canSubmitToLeaderboard } = await import('../js/core.js');
+const { readFileSync } = await import('node:fs');
 
 function makeCtx() {
   return new Proxy(
@@ -405,4 +407,80 @@ for (const l of [...LEVELS, ENDLESS_LEVEL]) renderThemePreview(fakeCanvas(), l.t
   assert.ok(Array.isArray(game.replay.taps), 'replay.taps existe');
 }
 
-console.log('OK - smoke test moteur : 11 scénarios sans crash, mécaniques vérifiées');
+{
+  // Chantier 1 : le centre de ligne sur les roues peintes = PARFAIT (niveaux 1, 3, 6)
+  const gameSrc = readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
+  assert.ok(gameSrc.includes('const axleF = top + len * 0.17'), 'essieu AV peint à 17 % depuis le nez');
+  assert.ok(gameSrc.includes('const axleR = baseY - len * 0.13'), 'essieu AR peint à 13 % au-dessus du pare-chocs');
+  assert.ok(gameSrc.includes('const baseY = wheelY + m.bodyH * 0.13 + bob'), 'caisse descendue pour poser l’essieu AR sur wheelY');
+
+  function paintedAxles(wheelY, bodyH, bob = 0) {
+    const baseY = wheelY + bodyH * 0.13 + bob;
+    const top = baseY - bodyH;
+    return { rear: baseY - bodyH * 0.13, front: top + bodyH * 0.17 };
+  }
+
+  for (const [name, m] of Object.entries(MODELS)) {
+    const wheelY = Math.round(844 * 0.78);
+    const painted = paintedAxles(wheelY, m.bodyH, 0);
+    assert.ok(Math.abs(painted.rear - wheelY) < 1e-9, `${name}: roues AR peintes sur wheelY`);
+    assert.ok(Math.abs(painted.front - (wheelY - m.bodyH * 0.70)) < 1e-9, `${name}: roues AV peintes à 70 % au-dessus`);
+    assert.ok(Math.abs(frontGuideY(wheelY, m.bodyH) - painted.front) <= 0.5, `${name}: guide AV sur les roues avant (±0,5 px d’arrondi)`);
+  }
+
+  function tapWhenLineCenterOnWheels(level, mode, axle) {
+    const { game, events } = makeGame(level, mode);
+    game.start();
+    game.distance = 0;
+    const line = {
+      type: 'dash',
+      dist: 800,
+      axle,
+      hits: { front: null, rear: null },
+      state: 'pending',
+      result: null,
+      flash: 0,
+      glow: 0,
+    };
+    game.lines = [line];
+    game.remaining = 1;
+    const targetY = axle === 'front' ? game.frontAxleY : game.wheelY;
+    game.distance = line.dist - game.wheelY + targetY; // lineY == essieu visé
+    assert.equal(game.lineY(line), targetY, `niveau ${level.id}: centre de ligne sur l’essieu ${axle}`);
+    game.tap(axle);
+    return { game, events, line };
+  }
+
+  for (const level of [LEVELS[0], LEVELS[2]]) {
+    const { events, line } = tapWhenLineCenterOnWheels(level, 'auto', 'rear');
+    assert.equal(line.hits.rear, 'perfect', `niveau ${level.id}: centre sur roues AR = PARFAIT`);
+    assert.equal(events.judge[0] && events.judge[0].result, 'perfect', `niveau ${level.id}: popup PARFAIT`);
+  }
+
+  {
+    const front = tapWhenLineCenterOnWheels(LEVELS[5], 'permisA', 'front');
+    assert.equal(front.line.hits.front, 'perfect', 'niveau 6: centre sur roues AV = PARFAIT');
+    const rear = tapWhenLineCenterOnWheels(LEVELS[5], 'permisA', 'rear');
+    assert.equal(rear.line.hits.rear, 'perfect', 'niveau 6: centre sur roues AR = PARFAIT');
+  }
+
+  // Bob ±1,5 px : même en voyant les roues osciller, le PARFAIT tient (fenêtre 45 ms)
+  for (const bob of [-1.5, 1.5]) {
+    const { game } = makeGame(LEVELS[0], 'auto');
+    game.start();
+    const painted = paintedAxles(game.wheelY, MODELS.berline.bodyH, bob);
+    const line = { type: 'dash', dist: 800, axle: 'rear', hits: { front: null, rear: null }, state: 'pending', result: null, flash: 0, glow: 0 };
+    game.lines = [line];
+    game.distance = line.dist - game.wheelY + painted.rear; // centre de ligne sur les roues bobbées
+    game.tap('rear');
+    assert.equal(line.hits.rear, 'perfect', `bob ${bob}: centre de ligne sur roues AR encore PARFAIT`);
+  }
+
+  assert.equal(canSubmitToLeaderboard({ pseudo: 'A', uid: 'u1', lineBeat: false }), true, 'tic décoché : partie propre encore éligible si compte lié');
+  assert.equal(canSubmitToLeaderboard({ pseudo: 'A', uid: 'u1' }), true, 'tic allumé : éligible si compte lié');
+  const mainSrc = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  assert.ok(!/canSubmitToLeaderboard\([^)]*lineBeat/.test(mainSrc), 'l’envoi classement ne lit pas lineBeat');
+  assert.ok(mainSrc.includes('const scoreBoard = !isReplay && !usedContinue && plausible && canSubmitToLeaderboard(save);'), 'envoi score = compte lié + partie propre');
+}
+
+console.log('OK - smoke test moteur : 12 scénarios sans crash, mécaniques vérifiées');
