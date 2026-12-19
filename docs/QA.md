@@ -1,6 +1,6 @@
 # ✅ Assurance qualité
 
-> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.100** (`CACHE` `roadtap-v106`, `version.json` `1.3.100`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.100 restent décochées tant que la QA appareil n’a pas été faite.
+> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.101** (`CACHE` `roadtap-v107`, `version.json` `1.3.101`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.101 restent décochées tant que la QA appareil n’a pas été faite.
 
 ## Processus de test
 
@@ -877,3 +877,12 @@ Ouvrir une issue GitHub avec : comportement attendu / observé, appareil + navig
 - [ ] Plus → Tutoriel une deuxième fois : pas de +200 pièces.
 - [ ] Le menu montre le défi du jour. S’il est sur un niveau encore verrouillé, le jeu l’explique.
 - [ ] Premier game over : « S’entraîner » relance le niveau en vies infinies. Le second game over ne repropose pas le bouton.
+
+## v1.3.101 — studio, légal, TWA
+
+- Agents Vibe : producteur, QA, technique, listing, légal.
+- `CGU.md` (brouillon) + liens Confidentialité / CGU dans Paramètres.
+- `assetlinks.json` racine aligné sur `uk.roadtap.game` (l’URL TWA reste `.well-known/`). SHA-256 toujours placeholder.
+- [ ] Paramètres → Infos : les deux liens s’ouvrent (`privacy.html`, `cgu.html`), accents lisibles, bouton retour au jeu.
+- [ ] `cgu.html` affiche encore `[À COMPLÉTER PAR L’ÉDITEUR]` tant que Gautier n’a pas fourni son identité.
+- [ ] `https://roadtap.uk/.well-known/assetlinks.json` : package `uk.roadtap.game` (empreinte réelle seulement après clé Play).

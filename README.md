@@ -2,7 +2,7 @@
 
 Jeu d'arcade de rythme **façon Piano Tiles** : une voiture roule sur une route et le joueur tape au moment où les **roues atteignent une ligne blanche**. Jugement PARFAIT / BIEN / OK, combo sur PARFAIT, score et chrono.
 
-Version courante : **v1.3.100** (`js/config.js`), cache service worker **`roadtap-v106`**, sonde `version.json` = `1.3.100`.
+Version courante : **v1.3.101** (`js/config.js`), cache service worker **`roadtap-v107`**, sonde `version.json` = `1.3.101`.
 
 Le jeu est une **PWA** vanilla (HTML5 Canvas 2D + modules ES, zéro dépendance, zéro build) : jouable dans un navigateur moderne, installable, hors ligne après le premier chargement. Hébergé sur [https://roadtap.uk](https://roadtap.uk). Publiable sur Google Play via TWA une fois les Digital Asset Links finalisés.
 
@@ -60,7 +60,8 @@ database.rules.json      Règles RTDB à publier dans la console
 icons/                   Icônes PWA
 .well-known/assetlinks.json  Digital Asset Links TWA (empreinte SHA-256 encore placeholder)
 docs/                    GAME_DESIGN, QA, MARKETING, LEGAL, MONETIZATION, FIREBASE, SECURITY
-PRIVACY.md               Politique de confidentialité (https://roadtap.uk/PRIVACY.md)
+PRIVACY.md / privacy.html  Politique de confidentialité (https://roadtap.uk/privacy.html)
+CGU.md / cgu.html          Conditions d’utilisation (https://roadtap.uk/cgu.html)
 tests/                   core, smoke, tutorial, break, auth, appcheck
 tools/                   audit.mjs, make_icons.py, make_store_assets.py, balance_sim.mjs
 store/                   Bannière + captures placeholder
@@ -87,9 +88,9 @@ python3 -m http.server 8080
 
 Le jeu reste un site ; un AAB TWA l’ouvre en plein écran. Compte Play Console (25 $). HTTPS + `https://<domaine>/.well-known/assetlinks.json`.
 
-Dépôt déjà en place : `CNAME` = `roadtap.uk`, `.nojekyll`, Pages sur `main` / racine, DNS Cloudflare CNAME `@` → `gautiergirard91-stack.github.io` en **DNS only**. `.well-known/assetlinks.json` utilise `uk.roadtap.game` ; l’empreinte SHA-256 est encore `REMPLACER_PAR_L_EMPREINTE_SHA256_DE_LA_CLE_DE_SIGNATURE`. La copie racine `assetlinks.json` (`com.example.roadtap`) n’est pas l’URL Digital Asset Links utile.
+Dépôt déjà en place : `CNAME` = `roadtap.uk`, `.nojekyll`, Pages sur `main` / racine, DNS Cloudflare CNAME `@` → `gautiergirard91-stack.github.io` en **DNS only**. `.well-known/assetlinks.json` et la copie racine `assetlinks.json` utilisent `uk.roadtap.game`. Seule l’URL `https://roadtap.uk/.well-known/assetlinks.json` sert à la TWA. L’empreinte SHA-256 est encore `REMPLACER_PAR_L_EMPREINTE_SHA256_DE_LA_CLE_DE_SIGNATURE` — à remplacer avec la clé Play, jamais une valeur inventée.
 
-Bubblewrap : `bubblewrap init --manifest https://roadtap.uk/manifest.webmanifest` puis `bubblewrap build`. Fiche store : `PRIVACY.md`, pas de pub, pas d’achat in-app aujourd’hui. CGU et mentions éditeur : voir `docs/LEGAL.md` (non rédigées).
+Bubblewrap : `bubblewrap init --manifest https://roadtap.uk/manifest.webmanifest` (application ID `uk.roadtap.game`) puis `bubblewrap build`. Fiche store : `https://roadtap.uk/privacy.html` + `cgu.html`, pas de pub, pas d’achat in-app. Mentions éditeur encore à compléter (`docs/LEGAL.md`).
 
 Mises à jour web : bumper `VERSION` (`js/config.js`), `CACHE` (`sw.js`, `roadtap-vN` +1) et `version.json`, puis pousser. Rebuild TWA seulement si manifest/domaine change.
 

@@ -45,7 +45,9 @@ export function stepsFor(kind, zonesTxt) {
   }
   return [
     {
-      text: "👆 Tape l'écran (ou Z = roues AV / S = roues AR — Espace aussi) quand la ligne blanche atteint les roues.",
+      text: (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches)
+        ? "👆 Tape l'écran quand la ligne blanche atteint les roues."
+        : "👆 Tape l'écran (ou Z = roues AV / S = roues AR — Espace aussi) quand la ligne blanche atteint les roues.",
       done: (t, e) => Boolean(e),
     },
     {

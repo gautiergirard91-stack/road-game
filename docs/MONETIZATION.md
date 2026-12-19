@@ -2,7 +2,7 @@
 
 **Règle d'or** : aucun achat ne donne d'avantage en jeu (pas de niveaux, vies, points, power-ups achetables). Le gameplay reste identique pour tous.
 
-État du code **v1.3.100** : aucune pub, aucun achat in-app.
+État du code **v1.3.101** : aucune pub, aucun achat in-app.
 
 ## Revenus actuels (gratuits, en jeu)
 
@@ -35,4 +35,4 @@ Aucune mesure d’audience n’est dans le dépôt. Pas de chiffre de revenu à 
 
 - Play Billing pour tout achat numérique Android, le jour où un IAP existe.
 - « Designed for Families » si ciblage < 13 ans : pas de collecte publicitaire (il n’y a pas de pub aujourd’hui).
-- CGU : non rédigées (`docs/LEGAL.md`).
+- CGU : brouillon dans `CGU.md` ; identité éditeur encore à compléter (`docs/LEGAL.md`).

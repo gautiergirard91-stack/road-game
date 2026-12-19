@@ -1,6 +1,6 @@
 # 🔥 Configuration Firebase (classement mondial + sauvegarde cloud + analytics)
 
-Le code est déjà prêt : `js/leaderboard.js` (classement par difficulté), `js/cloudsave.js` (sauvegarde du profil), `js/analytics.js` (événements), `js/auth.js`, `js/appcheck.js`. En production, `js/config.js` est renseigné (clés **publiques**). Si `FIREBASE_DB_URL` était vide, le jeu resterait 100 % local. Version décrite : **v1.3.100**.
+Le code est déjà prêt : `js/leaderboard.js` (classement par difficulté), `js/cloudsave.js` (sauvegarde du profil), `js/analytics.js` (événements), `js/auth.js`, `js/appcheck.js`. En production, `js/config.js` est renseigné (clés **publiques**). Si `FIREBASE_DB_URL` était vide, le jeu resterait 100 % local. Version décrite : **v1.3.101**.
 
 > Je ne peux pas créer le projet Firebase à ta place (il faut ton compte Google) : voici la procédure exacte, puis il suffit de remplir `js/config.js`.
 
@@ -12,7 +12,7 @@ Le code est déjà prêt : `js/leaderboard.js` (classement par difficulté), `js
 
 ## 2. Règles de sécurité (important)
 
-En production, les règles du dépôt (`database.rules.json`) sont la source à publier. Extrait aligné sur ce fichier (v1.3.100) — le JSON ci-dessous reprend les nœuds et les bornes ; en cas d’écart, **copier `database.rules.json` tel quel** :
+En production, les règles du dépôt (`database.rules.json`) sont la source à publier. Extrait aligné sur ce fichier (v1.3.101) — le JSON ci-dessous reprend les nœuds et les bornes ; en cas d’écart, **copier `database.rules.json` tel quel** :
 
 ```json
 {

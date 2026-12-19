@@ -210,5 +210,22 @@ try {
   problems++;
 }
 
+// 13) Digital Asset Links : les deux copies doivent cibler uk.roadtap.game (la racine n'est pas l'URL TWA,
+//     mais un package com.example.* en live induit en erreur). L'empreinte SHA-256 peut rester placeholder
+//     tant que Gautier n'a pas fourni la clé de signature Play.
+try {
+  for (const rel of ['.well-known/assetlinks.json', 'assetlinks.json']) {
+    const links = JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8'));
+    const pkg = links[0] && links[0].target && links[0].target.package_name;
+    if (pkg !== 'uk.roadtap.game') {
+      console.log(`❌ ${rel}: package_name doit être uk.roadtap.game (actuel: ${pkg || 'absent'})`);
+      problems++;
+    }
+  }
+} catch (e) {
+  console.log(`❌ assetlinks.json illisible: ${e.message}`);
+  problems++;
+}
+
 console.log(problems === 0 ? '✅ AUDIT STATIQUE: aucun problème trouvé' : `❌ ${problems} problème(s) trouvé(s)`);
 process.exit(problems === 0 ? 0 : 1);

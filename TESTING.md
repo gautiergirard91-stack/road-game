@@ -1,6 +1,6 @@
 # 🔔 BLOC DE RAPPEL — checklist de test après CHAQUE mise à jour
 
-> Version de référence : **v1.3.100**, cache **`roadtap-v106`**. Après un push sur `vibe/road-tap-pwa-264a24`, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
+> Version de référence : **v1.3.101**, cache **`roadtap-v107`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
 
 ## 1. Arrêter l'ancien serveur
 
@@ -19,10 +19,11 @@ python3 -m http.server 8080
 
 `http://localhost:8080` puis **Ctrl+Shift+R** (obligatoire après un bump de `CACHE`). Téléphone (même Wi-Fi) : `http://<IP-du-PC>:8080`.
 
-## 4. Checklist v1.3.100 (~10 min)
+## 4. Checklist v1.3.101 (~10 min)
 
 ### Menu et compte
-- [ ] Menu : ▶ Jouer, Défi du jour, Boutique, Classement, Plus. Pied : `v1.3.100` + pastille serveur
+- [ ] Menu : ▶ Jouer, Défi du jour, Boutique, Classement, Plus. Pied : `v1.3.101` + pastille serveur
+- [ ] Paramètres → Infos : liens Confidentialité (`privacy.html`) et Conditions d’utilisation (`cgu.html`), lisibles, avec retour au jeu
 - [ ] ▶ Jouer et le tutoriel marchent **sans compte ni pseudo**
 - [ ] Plus : Garage, Défis, Replays, Tutoriel, Succès, Paramètres. Retour → Plus
 - [ ] Classement s’ouvre sans compte (lecture). « Mon pseudo » : Google + pseudo pour y apparaître. Pas de case opt-in
