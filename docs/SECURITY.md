@@ -33,13 +33,14 @@ GitHub Secret Scanning la signale quand même (pattern `AIzaSy…`) — c'est un
    (la sécurité vient des règles, pas du secret de la clé). On peut créer une clé neuve plus tard
    si tu veux repartir de zéro — mais la restriction ci-dessus est ce qui compte.
 3. **Budget Cloud à 1 €** (déjà noté dans FIREBASE.md §6) pour détecter toute conso anormale.
-4. **App Check** (optionnel, recommandé avant le Play Store) : Firebase → App Check → enregistrer
-   l'app web (reCAPTCHA v3) → passer RTDB en mode « enforce » après test. Ça bloque les scripts
-   automatisés même avec la clé publique.
+4. **App Check** : Firebase → App Check → enregistrer l'app web avec **reCAPTCHA Enterprise**
+   (Fraud Defense ; les nouvelles clés v3 sont refusées) → Enforce sur RTDB après trafic « verified ».
+   Le code pose `X-Firebase-AppCheck` (`js/appcheck.js`). Un GET sans jeton peut renvoyer 401 sous Enforce.
 
 ## Ce qui est public by design (commitable)
 - `FIREBASE_WEB_API_KEY`, `FIREBASE_OAUTH_CLIENT_ID`, `FIREBASE_DB_URL` (identifiants projet/app).
-- Le contenu de `scores`/`players`/`challenges` (lecture publique voulue, écriture validée par les règles).
+- Le contenu de `scores` / `speedrun` / `seasons` / `challenges` (lecture publique voulue, écriture validée).
+- `players/<uid>` n’est **pas** public : lecture/écriture `auth.uid == $id` uniquement.
 
 ## Ce qui ne doit JAMAIS être commité (vrai secret)
 - `FIREBASE_DB_SECRET` (database secret admin) → **vide** dans `js/config.js`, reste vide en ligne.
@@ -62,12 +63,12 @@ L'audit CI (section 10) refait ce scan à chaque push et bloque la PR si un vrai
 
 **Depuis v1.3.32** (`database.rules.json`, à publier) :
 - `.write` en **création seule** (`!data.exists()`) sur `scores`/`speedrun`/`challenges`/`analytics` : plus d'écrasement ni de suppression d'entrées existantes.
-- Si le joueur est connecté Google, le client envoie `uid` + `?auth=<idToken>` et la règle exige `uid == auth.uid` : **usurpation impossible** pour les comptes liés.
+- **Depuis v1.3.37**, `auth != null` et `uid == auth.uid` : plus d’écriture anonyme de score/temps/défi. Un joueur non connecté ne peut pas ajouter de ligne au classement en ligne.
 - `players/<uid>` : lecture/écriture **uniquement** `auth.uid == $id` (plus de cloud keyed par pseudo).
 - `.indexOn` posé pour de futurs tris serveur.
-- App Check (reCAPTCHA v3) en mode **enforce** recommandé avant le Play Store pour bloquer les scripts même avec la clé publique.
+- App Check **reCAPTCHA Enterprise** : le code envoie le jeton ; Enforce se règle dans la console.
 
-**Risque résiduel** : un joueur anonyme peut encore ajouter une *nouvelle* ligne sous un pseudo existant (visible en doublon dans le classement). Parade si ça arrive : rendre l'auth Google obligatoire pour écrire (nœuds keyed par uid uniquement).
+**Risque résiduel** : un compte Google peut encore poster un score sous **son** uid avec un pseudo libre (usurpation de pseudo d’affichage, pas d’uid). Les règles bornent score, `lines`, pseudo ≤ 16. `analytics` reste écrivable sans `auth` (création seule).
 
 ## Quand un joueur perd-il sa progression ?
 
@@ -76,7 +77,7 @@ L'audit CI (section 10) refait ce scan à chaque push et bloque la PR si un vrai
 - Sans Google : aucun backup cloud (volontaire, v1.3.32) — l'UI invite à lier Google pour la synchro.
 - Changer de pseudo ne perd rien en local ; côté cloud, la sauvegarde est keyed par **uid** (stable même si le pseudo change).
 
-## App Check (reCAPTCHA v3) sur RTDB — procédure (v1.3.34)
+## App Check (reCAPTCHA Enterprise) sur RTDB — procédure (v1.3.34+)
 
 **Côté code (déjà en place)** : `js/appcheck.js` charge `firebase-app` + `firebase-app-check` depuis gstatic (import dynamique, zéro build), initialise App Check avec la **site key Enterprise** (`FIREBASE_APP_CHECK_SITE_KEY` dans `js/config.js`, publique) via `ReCaptchaEnterpriseProvider`, et `installAppCheckFetch()` pose le header **`X-Firebase-AppCheck`** sur **chaque appel REST vers `*.firebasedatabase.app`** (scores/speedrun/challenges/players/analytics/ping). Dégradé gracieux : hors ligne ou gstatic bloqué → aucun header, aucun crash (tant que l'enforce n'est pas actif).
 

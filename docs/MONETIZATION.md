@@ -1,26 +1,38 @@
 # 💰 Modèle de revenus — 100 % cosmétique, conforme Google Play
 
-**Règle d'or** : aucun achat ne donne d'avantage en jeu (pas de niveaux, vies, points, power-ups acheatables). Le gameplay reste identique pour tous.
+**Règle d'or** : aucun achat ne donne d'avantage en jeu (pas de niveaux, vies, points, power-ups achetables). Le gameplay reste identique pour tous.
 
-## Revenus actuels (gratuits)
+État du code **v1.3.100** : aucune pub, aucun achat in-app.
 
-- **Pièces gagnées en jouant** → boutique cosmétique (voitures détaillées par paliers, effets visuels, météo, thèmes de route).
-- **Succès** avec récompenses en pièces (rétention gratuite). **3 monnaies** (🪙 Auto école / 🎓 Permis A / 🏁 Pilote), toutes **100 % gagnables en jouant** selon le mode joué — aucune monnaie n'est vendable ; les niveaux se débloquent dans l'ordre avec la monnaie de leur palier.
-- **Classement** (local ou Firebase) : rétention compétitive gratuite.
+## Revenus actuels (gratuits, en jeu)
 
-## Revenus payants / pubs (à activer avant ou après le lancement)
+- **3 monnaies** gagnées en jouant : 🪙 Auto école, 🎓 Permis A, 🏁 Pilote. Aucune n’est vendue.
+- Niveaux débloqués dans l’ordre avec la monnaie du palier (1, 6 et 11 gratuits).
+- **Boutique cosmétique** : 29 skins, 10 effets, 5 thèmes, 2 packs, 3 packs de sons — payés en monnaies de jeu.
+- **27 succès** avec récompenses. Défi du jour, quêtes, streak, week-end ×2.
+- **Classement** local ou Firebase : rétention compétitive gratuite.
+- **Continuer** une partie : bouton « +2 s » au chrono. Pas de pièces, pas de pub. Le score de cette partie ne va pas au classement.
 
-1. **Pub rewarded facultative** (déjà câblée) : proposée uniquement au dernier raté pour continuer la partie. En production : unité AdMob « Rewarded » branchée dans `js/ads.js` (voir §Firebase ci-dessous pour la config). Jamais forcée, jamais de power-up — seulement la survie.
-2. **Achats in-app cosmétiques (Play Billing)** : packs premium — ex. « Pack Sport » (2 voitures détaillées + effet confettis), « Pack Météo » (pluie + neige), « Thème Néon/Coucher de soleil » (déjà en boutique à pièces ; version IAP directe pour les joueurs qui ne grind pas). Prix indicatifs : 0,99 € – 4,99 €.
-3. **« Sans publicité » (IAP ~2,99 €)** : supprime uniquement la proposition de pub rewarded (le continue devient payant en pièces uniquement). Autorisé par Google car la pub reste facultative.
-4. **Bannière** (optionnel, à éviter au lancement) : uniquement dans les menus, jamais pendant une partie.
+## Pub
 
-## Projection très simple
+`js/ads.js` : la pub rewarded a été **retirée en v1.3.96**. `watchRewarded` appelle `onDone(false)`. Un branchement AdMob plus tard n’aurait de sens qu’avec une vraie unité rewarded, jamais un compte à rebours déguisé.
 
-Hypothèses prudentes : 10 000 téléchargements, 25 % de joueurs actifs jour 30, ARPPU 0,30 € (mix IAP + pubs) → ~750 €/mois à maturité. Le levier principal = rétention (succès, classement, Survie ∞) plutôt que monétisation agressive.
+Il n’y a donc pas de proposition de pub au dernier raté.
+
+## Idées non implémentées (pas dans le code)
+
+1. **Achats in-app cosmétiques (Play Billing)** : packs premium. Aujourd’hui les packs existent seulement contre les monnaies de jeu.
+2. **« Sans publicité »** : sans objet tant qu’il n’y a pas de pub.
+3. **Bannière** dans les menus uniquement, jamais en partie — non présente.
+
+Si un IAP est ajouté : Play Billing obligatoire sur Android, toujours 100 % cosmétique.
+
+## Projection
+
+Aucune mesure d’audience n’est dans le dépôt. Pas de chiffre de revenu à publier.
 
 ## Conformité
 
-- Play Billing obligatoire pour tout achat numérique dans l'app Android.
-- Politique « Designed for Families » si ciblage < 13 ans : pubs non ciblées, pas de collecte de données d'enfants.
-- Remboursements gérés par Google ; CGU à jour (voir `docs/LEGAL.md`).
+- Play Billing pour tout achat numérique Android, le jour où un IAP existe.
+- « Designed for Families » si ciblage < 13 ans : pas de collecte publicitaire (il n’y a pas de pub aujourd’hui).
+- CGU : non rédigées (`docs/LEGAL.md`).

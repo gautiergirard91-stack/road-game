@@ -1,6 +1,6 @@
 # 🔥 Configuration Firebase (classement mondial + sauvegarde cloud + analytics)
 
-Le code est déjà prêt : `js/leaderboard.js` (classement par difficulté), `js/cloudsave.js` (sauvegarde du profil), `js/analytics.js` (événements). Tout est **inactif tant que `js/config.js` est vide** — le jeu fonctionne 100 % hors ligne sinon.
+Le code est déjà prêt : `js/leaderboard.js` (classement par difficulté), `js/cloudsave.js` (sauvegarde du profil), `js/analytics.js` (événements), `js/auth.js`, `js/appcheck.js`. En production, `js/config.js` est renseigné (clés **publiques**). Si `FIREBASE_DB_URL` était vide, le jeu resterait 100 % local. Version décrite : **v1.3.100**.
 
 > Je ne peux pas créer le projet Firebase à ta place (il faut ton compte Google) : voici la procédure exacte, puis il suffit de remplir `js/config.js`.
 
@@ -12,7 +12,7 @@ Le code est déjà prêt : `js/leaderboard.js` (classement par difficulté), `js
 
 ## 2. Règles de sécurité (important)
 
-En production, remplacer les règles de test par :
+En production, les règles du dépôt (`database.rules.json`) sont la source à publier. Extrait aligné sur ce fichier (v1.3.100) — le JSON ci-dessous reprend les nœuds et les bornes ; en cas d’écart, **copier `database.rules.json` tel quel** :
 
 ```json
 {
@@ -21,33 +21,47 @@ En production, remplacer les règles de test par :
       ".read": true,
       "$mode": {
         "$id": {
-          ".write": "!data.exists() && newData.exists() && newData.hasChildren(['pseudo','score','level','mode','date']) && auth != null && newData.child('uid').val() == auth.uid && newData.child('score').val() <= 1000000 && newData.child('pseudo').val().length <= 16 && newData.child('wideWindows').val() != true"
+          ".write": "!data.exists() && newData.exists() && newData.hasChildren(['pseudo','score','level','mode','date','lines']) && auth != null && newData.child('uid').val() == auth.uid && newData.child('score').val() <= 1000000 && newData.child('lines').val() >= 1 && newData.child('lines').val() <= 10000 && newData.child('score').val() <= newData.child('lines').val() * 250 && newData.child('pseudo').val().length <= 16 && newData.child('aids').val() != true && newData.child('wideWindows').val() != true"
         },
-        ".indexOn": [
-          "score"
-        ]
+        ".indexOn": ["score"]
       }
     },
     "speedrun": {
       ".read": true,
       "$level": {
         "$id": {
-          ".write": "!data.exists() && newData.exists() && newData.hasChildren(['pseudo','timeMs','level','date']) && auth != null && newData.child('uid').val() == auth.uid && newData.child('timeMs').val() >= 1000 && newData.child('timeMs').val() <= 3600000 && newData.child('pseudo').val().length <= 16 && newData.child('wideWindows').val() != true"
+          ".write": "!data.exists() && newData.exists() && newData.hasChildren(['pseudo','timeMs','level','date','lines']) && auth != null && newData.child('uid').val() == auth.uid && newData.child('timeMs').val() >= 1000 && newData.child('timeMs').val() <= 3600000 && newData.child('lines').val() >= 1 && newData.child('lines').val() <= 10000 && newData.child('timeMs').val() >= newData.child('lines').val() * 400 && newData.child('pseudo').val().length <= 16 && newData.child('aids').val() != true && newData.child('wideWindows').val() != true"
         },
-        ".indexOn": [
-          "timeMs"
-        ]
+        ".indexOn": ["timeMs"]
+      }
+    },
+    "seasons": {
+      ".read": true,
+      "$week": {
+        "$mode": {
+          "$id": {
+            ".write": "!data.exists() && newData.exists() && newData.hasChildren(['pseudo','score','level','mode','date','lines']) && auth != null && newData.child('uid').val() == auth.uid && newData.child('score').val() <= 1000000 && newData.child('lines').val() >= 1 && newData.child('lines').val() <= 10000 && newData.child('score').val() <= newData.child('lines').val() * 250 && newData.child('pseudo').val().length <= 16 && newData.child('aids').val() != true && newData.child('wideWindows').val() != true"
+          },
+          ".indexOn": ["score"]
+        }
       }
     },
     "challenges": {
       ".read": true,
       "$day": {
         "$id": {
-          ".write": "!data.exists() && newData.exists() && newData.hasChildren(['pseudo','score','mode','date']) && auth != null && newData.child('uid').val() == auth.uid && newData.child('score').val() <= 1000000 && newData.child('pseudo').val().length <= 16 && newData.child('wideWindows').val() != true"
+          ".write": "!data.exists() && newData.exists() && newData.hasChildren(['pseudo','score','mode','date']) && auth != null && newData.child('uid').val() == auth.uid && newData.child('score').val() <= 1000000 && newData.child('pseudo').val().length <= 16 && newData.child('aids').val() != true && newData.child('wideWindows').val() != true"
         },
-        ".indexOn": [
-          "score"
-        ]
+        ".indexOn": ["score"]
+      }
+    },
+    "friendRequests": {
+      "$toUid": {
+        ".read": "auth != null && auth.uid == $toUid",
+        "$fromUid": {
+          ".read": "auth != null && (auth.uid == $toUid || auth.uid == $fromUid)",
+          ".write": "auth != null && ((!data.exists() && newData.exists() && newData.hasChildren(['fromPseudo','fromUid','status','date']) && newData.child('fromUid').val() == auth.uid && newData.child('status').val() == 'pending' && newData.child('fromPseudo').val().length <= 16) || (data.exists() && auth.uid == $toUid && (newData.child('status').val() == 'accepted' || newData.child('status').val() == 'refused') && (!newData.child('fromUid').exists() || newData.child('fromUid').val() == data.child('fromUid').val()) && (!newData.child('fromPseudo').exists() || newData.child('fromPseudo').val() == data.child('fromPseudo').val())) || (data.exists() && auth.uid == $toUid && !newData.exists()))"
+        }
       }
     },
     "players": {
@@ -68,7 +82,9 @@ En production, remplacer les règles de test par :
 }
 ```
 
-> Fichier prêt à copier : **`database.rules.json`** à la racine du dépôt (copier-coller tel quel dans l’éditeur de règles RTDB, puis **Publier**).
+`database.rules.json` ajoute aussi, sur `scores` / `speedrun`, des bornes optionnelles `avgMs`, `biasMs`, `misses` et `hash` (SHA-256 hex). Toujours publier le fichier dépôt, pas seulement cet extrait.
+
+> Fichier prêt à copier : **`database.rules.json`** à la racine du dépôt (copier-coller tel quel dans l’éditeur de règles RTDB, puis **Publier**). Ce dépôt ne prouve pas que la console a déjà ces règles.
 
 > v1.3.31 : le mode **⏱ Speedrun** a son propre classement (nœud `/speedrun/<levelId>`, tri **croissant** sur `timeMs`) — un temps n'a pas sa place dans `/scores` (tri décroissant). Validation au niveau `$level/$id` (même piège push que `scores`, voir la note ci-dessus).
 
@@ -80,8 +96,9 @@ En production, remplacer les règles de test par :
 2. **Anti-usurpation + compte Google OBLIGATOIRE (v1.3.37)** : `auth != null && newData.child('uid').val() == auth.uid` → **plus d'écriture anonyme du tout** : seuls les comptes Google connectés peuvent ajouter un score/temps (le client envoie `uid` + `?auth=<idToken>`). Un joueur connecté ne peut poster que sous SON uid. **⚠️ À re-publier dans la console Firebase** (Règles → Publier) pour activer cette version. La parade complémentaire reste App Check en enforce (voir §6).
 3. **`.indexOn`** : ajouté sur `$mode`/`$day`/`$level` (`score` / `timeMs`) pour permettre plus tard des requêtes serveur `orderBy` + `limitToLast` (le jeu lit toujours le nœud entier + tri client, donc rien ne casse sans index).
 4. **`players` verrouillé** : `.read`/`.write` = `auth != null && auth.uid == $id` uniquement → la sauvegarde cloud n’est lisible/modifiable QUE par le propriétaire du compte Google. **Conséquence produit** : sans compte Google, plus de sauvegarde cloud (le pseudo est public, donc un nœud keyed par pseudo était usurpable) — la progression reste en `localStorage` local ; l’UI invite à lier Google pour la synchro.
-5. **v1.3.45 — fenêtres élargies exclues du classement** : les 3 règles d'écriture (`scores`, `speedrun`, `challenges`) contiennent désormais `newData.child('wideWindows').val() != true` → toute entrée marquée `wideWindows: true` est **refusée côté serveur** (les joueurs avec l'option accessibilité « fenêtres élargies » ne peuvent pas apparaître dans le classement ; le client ne les envoie de toute façon pas, voir `canSubmitToLeaderboard` dans `js/core.js`, et ils sont filtrés à l'affichage). **À re-publier dans la console Firebase.**
-5. **`analytics` verrouillé** : `.write` seulement en création (`!data.exists()`, champ `at` requis) au niveau `$name/$id` → plus de suppression/écrasement massif des stats.
+5. **Aides exclues du classement** : les règles d'écriture (`scores`, `speedrun`, `seasons`, `challenges`) refusent `wideWindows: true` et `aids: true`. Côté client, `canSubmitToLeaderboard` (`js/core.js`) n’envoie que si pseudo + uid, sans `wideWindows`, sans `hitMarker`, sans `training`, `windowLevel` standard, et `latencyOffsetMs` à 0. Le tic des lignes (`lineBeat`) n’exclut pas. Le client actuel n’ajoute pas les champs `aids` / `wideWindows` dans le payload : le filtre d’envoi est côté `canSubmitToLeaderboard` ; les règles restent le filet si un client les pose.
+6. **`analytics` verrouillé** : `.write` seulement en création (`!data.exists()`, champ `at` requis) au niveau `$name/$id`. Pas d’`auth` exigé : un client avec jeton App Check peut poster ; surface de spam possible.
+7. **`seasons` et `friendRequests`** : lecture publique des saisons ; demandes d’amis lisibles seulement par les deux uid concernés.
 
 > ⚠️ **Piège classique (corrigé en v1.3.29)** : le jeu envoie les scores en **POST push** (`/scores/<mode>.json` → crée `/scores/<mode>/<pushId>`). La validation doit donc être au niveau **`$mode/$id`**, pas au niveau `$mode` : à ce niveau, `newData` a pour enfants les *push IDs*, donc `hasChildren(['pseudo','score',...])` est FAUX → **403 pour toutes les écritures** → le nœud `scores` n'est jamais créé → « on ne voit que soi en local ». Symptôme exact constaté (capture console : `scores` absent, `players` vides).
 
@@ -95,15 +112,15 @@ Puis activer **Firebase App Check** ou au minimum limiter les écritures (les r�
 
 Symptôme : chaque joueur ne voit que ses scores (fallback local silencieux). Causes possibles, dans l'ordre :
 
-0. **Aucun joueur n'a rempli pseudo + opt-in** : le jeu n'envoie un score au serveur que si un pseudo est défini ET la case « participer au classement » est cochée (modale pseudo). Sans ça, AUCUNE écriture n'est tentée et la base reste vide → tout le monde voit du local. Vérifier que les testeurs ont bien un pseudo + opt-in.
+0. **Pas de compte Google ou pas de pseudo** : on joue sans compte. L’envoi en ligne exige `canSubmitToLeaderboard` : pseudo + uid, pas d’aide excluante. Il n’y a **plus de case opt-in** dans l’UI (v1.3.29). Le champ `leaderboardOptIn` existe encore dans `store.js` (défaut `false`) mais `main.js` ne s’en sert pas pour autoriser l’envoi. Sans Google, le score reste local (file `roadtap_lb_queue_v1`) jusqu’à la connexion.
 
 1. **Règles jamais publiées** : dans l'éditeur de règles RTDB, cliquer sur **Publier** (les règles « mode test » expirent après 30 jours et bloquent tout : lecture ET écriture).
-2. **Lecture refusée** : ouvrir dans le navigateur `https://realtime-database-5fd49-default-rtdb.europe-west1.firebasedatabase.app/scores.json` → doit répondre **200** (objet avec des données, ou `null` si vide). Si **401** : `".read": true` n'est pas effectif sur `scores`.
-3. **Écriture refusée** : le jeu envoie `{pseudo, score, level, levelId, mode, date}` ; la règle exige `hasChildren(['pseudo','score','level','mode','date'])` + `score <= 1000000` + `pseudo <= 16` caractères. Un champ manquant ou un score > 1 000 000 → **403/400** → le score reste en local. Tester : `POST https://...app/scores/auto/test.json` avec ce JSON → 200 attendu.
+2. **Lecture** : `GET …/scores.json?shallow=true`. **200** si App Check n’est pas en Enforce (ou si le client envoie `X-Firebase-AppCheck`). **401** `Missing appcheck token` si Enforce est actif **sans** jeton — comportement attendu hors navigateur du jeu. **403** : règles de lecture.
+3. **Écriture refusée** : le jeu envoie notamment `{pseudo, uid, score, level, levelId, mode, date, lines, avgMs, misses, biasMs, hash}`. La règle exige `hasChildren(['pseudo','score','level','mode','date','lines'])`, `auth != null`, `uid == auth.uid`, bornes score/lines/pseudo. Un POST anonyme de test est **refusé**. Continuer, score implausible, ou aide excluante : pas d’envoi.
 4. **Racine non lisible = NORMAL** : `https://...app/.json` doit renvoyer **401** (c'est voulu, la racine n'est pas publique). Le jeu pingue `/scores/.json?shallow=true`.
 5. **Depuis v1.3.27, le jeu affiche le diagnostic** : la ligne sous les filtres du classement indique `N score(s) chargé(s)` (source Firebase) ou l'erreur exacte (`⚠ HTTP 401 sur scores/auto — affichage local`). **Depuis v1.3.28**, si les envois sont refusés, la ligne affiche aussi `⚠ écriture HTTP 403 sur scores/auto — score gardé en local` (l'erreur d'écriture reste visible même après une lecture réussie). Plus besoin de deviner.
 
-Vérification rapide en console (F12) : `fetch('https://realtime-database-5fd49-default-rtdb.europe-west1.firebasedatabase.app/scores/auto.json').then(r=>r.status)` → `200` attendu.
+Vérification rapide en console (F12), **dans le jeu** (le navigateur pose App Check) : lecture `scores/auto` → `200` attendu si le jeton est OK. Un `curl` sans jeton peut renvoyer **401** sous Enforce.
 
 ### Test d'écriture exact (terminal) — pourquoi `GET …/scores/auto/test.json` renvoie `null`
 
@@ -112,24 +129,19 @@ Vérification rapide en console (F12) : `fetch('https://realtime-database-5fd49-
 ```bash
 BASE="https://realtime-database-5fd49-default-rtdb.europe-west1.firebasedatabase.app"
 
-# 1) lecture : 200 + null si vide = NORMAL
-curl -s -w '\nHTTP %{http_code}\n' "$BASE/scores.json"
+# 1) lecture sans jeton App Check : 200 si Unenforced ; 401 si Enforce (attendu)
+curl -s -w '\nHTTP %{http_code}\n' "$BASE/scores.json?shallow=true"
 
-# 2) écriture de test = POST push (comme le jeu) -> 200 + {"name":"-…"} attendu
-#    401/403 = règles non publiées (ou anciennes) -> voir la bannière "Publier" dans l'onglet Règles
-curl -s -w '\nHTTP %{http_code}\n' -X POST -H 'Content-Type: application/json' \
-  -d '{"pseudo":"Test","score":1,"level":"L","mode":"auto","date":1}' "$BASE/scores/auto.json"
+# 2) écriture anonyme : refus attendu (auth obligatoire depuis v1.3.37).
+#    Un POST de test n'est plus un diagnostic valide sans jeton Firebase + App Check + champ lines.
 
-# 3) relecture : doit contenir l'entrée de test
+# 3) relecture (avec App Check côté jeu) : nœud public
 curl -s "$BASE/scores/auto.json"
-
-# 4) nettoyage du test
-curl -s -X DELETE "$BASE/scores/auto/<PUSH_ID_DU_TEST>.json"
 ```
 
-Astuce console : l'onglet **Simulateur** de la page Règles permet de valider sans écrire — chemin `/scores/auto/-test`, méthode **POST**, données = le JSON ci-dessus → « autorisé » attendu (sinon la règle ne matche pas au bon niveau).
+Astuce console : Simulateur Règles, chemin `/scores/auto/-test`, POST, auth simulée, payload avec `pseudo`, `score`, `level`, `mode`, `date`, `lines`, `uid` → « autorisé » si les règles dépôt sont publiées.
 
-Signal définitif côté jeu (v1.3.29) : après une partie avec pseudo, la ligne de statut du classement affiche « N score(s) chargé(s) » (OK) ou « ⚠ écriture HTTP 403 … » (règles toujours non publiées).
+Signal côté jeu : après une partie éligible (Google + pseudo), « N score(s) chargé(s) » ou « ⚠ écriture HTTP … ».
 
 ## 3. Remplir la config
 
@@ -144,20 +156,24 @@ export const FIREBASE_DB_SECRET = '';
 
 ## 4. Publier
 
-- Bumper `CACHE` dans `sw.js`, commit, push, déployer (GitHub Pages), rebuild la TWA si besoin.
-- Vérifier : classement 🏆 affiche « Classement en ligne (Firebase) », un score avec pseudo + opt-in apparaît, la sauvegarde cloud se synchronise entre 2 appareils avec le même pseudo.
+- Bumper `VERSION` (`js/config.js`), `CACHE` (`sw.js`) et `version.json`, commit, push, déployer (GitHub Pages), rebuild la TWA si besoin.
+- Vérifier : classement 🏆 affiche « Classement en ligne (Firebase) », un score avec compte Google + pseudo apparaît, la sauvegarde cloud `players/<uid>` se synchronise entre 2 appareils du même compte.
 
 ## Données envoyées (à déclarer dans la Play Console + PRIVACY.md)
 
-- `/scores/<mode>` : `{ pseudo, score, level, mode, date }` — public en lecture. **Pseudo obligatoire depuis v1.3.29** (modale forcée avant la première partie), envoi systématique : plus d'opt-in.
-- `/players/<pseudo>` : snapshot du profil (pièces, achats, records, succès) — lisible publiquement, modifiable uniquement via l'app.
-- `/challenges/<dayKey>` : `{ pseudo, score, mode, date }` — classement du défi du jour (écriture validée, lecture publique).
-- `/speedrun/<niveau>` : `{ pseudo, timeMs, level, levelId, mode, date }` — classement speedrun par niveau (v1.3.31, tri croissant côté client, lecture publique, écriture validée).
-- `/analytics/<event>` : événements agrégés (level_start, game_over, purchase, ad_watched, continue_purchased) — écriture seule.
+On **joue sans compte**. L’envoi classement / cloud exige Google + pseudo. Plus de case opt-in.
+
+- `/scores/<mode>` : `{ pseudo, uid, score, level, levelId, mode, date, avgMs?, lines, misses, biasMs?, hash? }` — public en lecture. Écriture auth + création seule. Pas d’envoi après Continuer, ni si le score dépasse `maxPlausibleScore`.
+- `/speedrun/<levelId>` : `{ pseudo, uid, timeMs, level, levelId, mode, date, lines, … }` — lecture publique, tri croissant côté client. Envoyé à la **fin d’un niveau terminé** (mode unique : le chrono est toujours actif). Continuer n’empêche pas l’envoi du temps ; les +2 s sont dans `timeMs`.
+- `/seasons/<weekKey>/<mode>` : même famille que le score, saison hebdo (reset lundi).
+- `/challenges/<dayKey>` : `{ pseudo, uid, score, mode, date }` — défi du jour. Pas d’envoi si Continuer a été utilisé.
+- `/players/<uid>` : snapshot `store.snapshot()` (portefeuilles, achats, records, succès, pseudo, amis, demandes sortantes, etc.). **Privé** : lecture/écriture `auth.uid == $id`. `googleRefresh` n’est **jamais** dans le snapshot. Ce n’est plus `/players/<pseudo>`.
+- `/friendRequests/<toUid>/<fromUid>` : `{ fromPseudo, fromUid, status, date }` — pending / accepted / refused.
+- `/analytics/<event>` : `level_start`, `game_over`, `purchase`, `tutorial_*`, `js_error`, `continue_time_penalty` — écriture seule, champ `at`.
 
 ## 5. Connexion avec un compte Google (sauvegarde cloud liée à un vrai compte)
 
-Difficulté : **modérée** — aucun SDK ajouté : on utilise le bouton officiel **Google Identity Services** + l'API REST Firebase (`identitytoolkit` / `securetoken`), voir `js/auth.js`.
+Connexion actuelle (v1.3.38+) : un bouton **« 🔑 Connexion Google »** charge le SDK Firebase depuis gstatic et fait `signInWithPopup` (`js/auth.js`). Restauration de session via `refreshToken` local + API REST `securetoken`.
 
 1. Console Firebase → **Authentication → Get started → Sign-in method → Google → Activer**. Copier le **Web client ID** (bloc « Web SDK configuration »).
 2. **Project settings → Général** → copier la **Web API key**.
@@ -191,9 +207,9 @@ La clé `FIREBASE_WEB_API_KEY` (`AIzaSy…`) dans `js/config.js` est **publique 
 - **Restreindre la clé quand même** (vrai verrou anti-abus) : Cloud Console (projet 804737015370) → API & Services → Credentials → clé `AIzaSy…` → API restrictions = API Firebase uniquement (Realtime Database, Identity Toolkit, Secure Token) + **HTTP referrers** : `https://roadtap.uk/*`, `https://gautiergirard91-stack.github.io/*`, `http://localhost:*/*` (ajouter `android-app://uk.roadtap.game` pour la future TWA).
 - Ne JAMAIS commiter : `FIREBASE_DB_SECRET` (vide), compte de service (`private_key`), tokens. L'audit CI (section 10 de `tools/audit.mjs`) bloque tout vrai secret. Voir `docs/SECURITY.md`.
 
-## 8. App Check (reCAPTCHA v3) — anti-scripts sur RTDB (v1.3.34)
+## 8. App Check (reCAPTCHA Enterprise) — anti-scripts sur RTDB (v1.3.34+)
 
-Le jeu pose automatiquement le header `X-Firebase-AppCheck` sur tous les appels REST RTDB (`js/appcheck.js` + `FIREBASE_APP_CHECK_SITE_KEY` dans `js/config.js`, provider **reCAPTCHA Enterprise / Fraud Defense** — v3 déprécié par Firebase). Procédure console (détail dans `docs/SECURITY.md`) : clé Enterprise score-based dans Cloud Console → enregistrer l'app web dans **Security > App Check > Apps** avec le provider reCAPTCHA Enterprise → déployer le code → vérifier les métriques « verified » → **Enforce** sur Realtime Database (APIs). Ordre impératif : code d'abord, enforce ensuite (sinon les vieux clients sont rejetés). La sonde `version.json` + reset SW auto (v1.3.30) font monter les testeurs sur la bonne version automatiquement.
+Le jeu pose automatiquement le header `X-Firebase-AppCheck` sur tous les appels REST RTDB (`js/appcheck.js` + `FIREBASE_APP_CHECK_SITE_KEY` + `FIREBASE_APP_ID` dans `js/config.js`, provider **reCAPTCHA Enterprise / Fraud Defense** — les nouvelles clés v3 sont refusées par Firebase). Procédure console (détail dans `docs/SECURITY.md`) : clé Enterprise score-based dans Cloud Console → enregistrer l'app web dans **Security > App Check > Apps** avec le provider reCAPTCHA Enterprise → déployer le code → vérifier les métriques « verified » → **Enforce** sur Realtime Database (APIs). Ordre impératif : code d'abord, enforce ensuite (sinon les vieux clients sont rejetés). La sonde `version.json` + reset SW auto (v1.3.30) font monter les testeurs sur la bonne version automatiquement.
 
 ## 9. Dépannage : le site affiche « Serveur injoignable » (v1.3.58)
 

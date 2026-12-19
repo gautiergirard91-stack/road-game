@@ -1,56 +1,73 @@
 # 🎨 Direction artistique & Level design
 
+État décrit : **v1.3.100**.
+
 ## Direction artistique
 
-**Concept** : jeu de rythme minimaliste façon Piano Tiles, transposé à la conduite. Lisibilité avant tout : la ligne à toucher doit se lire en < 100 ms.
+**Concept** : jeu de rythme façon Piano Tiles, transposé à la conduite. La ligne à toucher doit rester lisible tout de suite.
 
 **Palette & style**
-- Fond sombre UI (`#0d1226`) pour faire ressortir les éléments de jeu ; accents or `#ffd54a` (score, pièces) et cyan `#54f0ff` (éléments "système" : essieu AV, dépassement, pseudo).
-- Route en aplats avec dégradé vertical subtil ; lignes blanches avec liseré sombre pour la lisibilité sur tous les thèmes.
-- 7 thèmes de route : Autoroute, Ville, Désert, Neige, Nuit + déblocables Néon et Coucher de soleil. Chaque thème = ciel (dégradé), bas-côtés, décor latéral animé (arbres / immeubles / cactus / sapins / skyline + lampadaires), couleur de ligne.
-- Voiture dessinée en vectoriel Canvas, 3 modèles (citadine / berline / sport) avec paliers de détail croissants selon le prix (dégradé carrosserie → rétroviseurs/jantes → bande de course), reflétant la progression cosmétique.
-- Feedback instantané : popup coloré (PARFAIT or / BIEN vert / OK bleu / RATÉ rouge), flash de la ligne, secousse optionnelle, confettis, vibrations (15 ms PARFAIT, 50 ms raté), sons synthétisés WebAudio + musique 8-bit en boucle.
+- Fond sombre UI (`#0d1226`) ; accents or `#ffd54a` (score, pièces) et cyan `#54f0ff` (essieu AV, dépassement, pseudo).
+- Route en aplats ; lignes blanches avec liseré sombre.
+- **11 thèmes** dans `THEMES` : Autoroute, Ville, Désert, Neige, Halloween, Noël, Été, Contraste élevé, Nuit, Néon, Coucher de soleil. Chaque thème = ciel, bas-côtés, décor, couleur de ligne.
+- Voiture **vue de dessus** (`paintCar`) : **13 modèles** (`MODELS`, `bodyH > w`) × **7 styles** (`CAR_STYLES` : photo, flat, neon, pixel, retro, toy, holo). Aperçu boutique/garage = mini canvas `renderCarPreview`.
+- Feedback : popup PARFAIT / BIEN / OK / RATÉ, flash, secousse optionnelle, confettis, vibrations, sons WebAudio, musique, tic des lignes à −45 ms (optionnel).
 
-**Accessibilité** : fenêtres de timing élargies (±70/150/240 ms), symboles sur les lignes (triangle/rectangle/losange/cercle) pour le mode daltonien, pas de dépendance à la couleur seule.
+**Accessibilité** : fenêtres élargies (case ±70/150/240 ms, ou niveaux large 60/130/210 et xlarge 90/200/320), symboles daltonien, zones haut/bas, gros doigts, animations réduites, contraste élevé, marqueur 0 ms, gaucher, calibration latence. Plusieurs de ces aides excluent le classement en ligne.
 
 ## Level design
 
-**Courbe de difficulté** (12 niveaux + Survie ∞) :
+**15 niveaux** (`LEVELS`) :
 
-| Niv | Thème | Vitesse | Particularités |
-|-----|-------|---------|----------------|
-| 1–3 | Autoroute | 250→340 | parties courtes (15–20 lignes), lignes simples, doubles lignes |
-| 4–5 | Ville | 340→380 | chevrons + **passages piétons** (piéton = arrêt auto) |
-| 6–7 | Désert | 380→420 | bandes continues, doubles |
-| 8–9 | Nuit | 420→470 | néons, trafic dense |
-| 10–11 | Neige | 450→510 | tout type de balisage, espacement réduit |
-| 12 | Nuit | 580 | Hyperdrive, doubles systématiques |
-| ∞ | Survie | 300→720 (rampe) | génération procédurale infinie, écarts qui se resserrent |
+| Niv | Nom | Thème | Palier | Vitesse | Lignes | Coût |
+|-----|-----|-------|--------|---------|--------|------|
+| 1 | Premiers tours | Autoroute | Auto école | 270 | 10 | 0 |
+| 2 | Accélération | Autoroute | Auto école | 300 | 18 | 150 🪙 |
+| 3 | Double file | Autoroute | Auto école | 340 | 20 | 300 🪙 |
+| 4 | En ville | Ville | Auto école | 360 | 34 | 500 🪙, passages piétons |
+| 5 | Heures de pointe | Ville | Auto école | 380 | 36 | 800 🪙, boss |
+| 6 | Désert | Désert | Permis A | 400 | 38 | 0 |
+| 7 | Coucher de soleil | Désert | Permis A | 420 | 40 | 800 🎓 |
+| 8 | Nuit | Nuit | Permis A | 440 | 40 | 900 🎓 |
+| 9 | Néon | Nuit | Permis A | 470 | 44 | 1000 🎓 |
+| 10 | Neige | Neige | Permis A | 490 | 44 | 1100 🎓, boss |
+| 11 | Tempête | Neige | Pilote | 510 | 48 | 0 |
+| 12 | Hyperdrive | Nuit | Pilote | 580 | 55 | 1100 🏁 |
+| 13 | Néon | Néon | Pilote | 620 | 50 | 1200 🏁 |
+| 14 | Golden hour | Coucher de soleil | Pilote | 640 | 50 | 1300 🏁 |
+| 15 | Enfer | Nuit | Pilote | 660 | 55 | 1400 🏁, boss |
 
-**Difficultés** (s'appliquent à tous les niveaux) :
-- **Auto école** : niveaux 1 à 5, 3 vies, tap n'importe où.
-- **Permis A** : niveaux 6 à 10, 5 vies, chaque ligne se joue 2× (défaut : gauche = AV, droite = AR).
-- **Pilote** : 5 vies, Permis A + voies manuelles (◀ doubler, ▶ revenir, crash si on reste à gauche). Niveaux 11 à 15.
+Hors `LEVELS` : Survie ∞ (id 99, vitesse 300, génération qui continue), Week-end doré (id 100), Orage hebdo (id 900). `pDouble` est plafonné à 0,35 à la génération. Au plus un passage piéton par niveau ville.
 
-**Règles communes** : jugement PARFAIT ±45 / BIEN ±100 / OK ±160 ms ; combo ×(1 + 0,05·combo, max ×3) **montant uniquement sur PARFAIT** ; raté (ligne manquée ou clic vide) = −1 ❤️, dernier raté = continuer **+2 s** au chrono (pas de pièces, pas de pub) ; pièces gagnées = score/8 + 3×PARFAIT + bonus complétion + **bonus de premier clear** (250 + 50×n° niveau) la première fois qu'un niveau est terminé.
+**Difficultés** (imposées par le palier ; le sélecteur ne change que la Survie ∞) :
+- **Auto école** : niveaux 1–5, 3 vies, tap n'importe où.
+- **Permis A** : niveaux 6–10, 5 vies, chaque ligne deux fois (défaut gauche = AV, droite = AR).
+- **Pilote** : niveaux 11–15, 5 vies, Permis A + voies manuelles (◀ doubler, ▶ revenir). Rester à gauche = voiture de face.
 
-**Rétention** : 13 succès avec récompenses en pièces, records par niveau, classement filtré par difficulté, sauvegarde cloud (Firebase) si pseudo défini.
+**Règles communes** : PARFAIT ±45 / BIEN ±100 / OK ±160 ms ; combo ×(1 + 0,05·combo, max ×3) **uniquement sur PARFAIT** ; raté = −1 ❤️ et **+0,5 s** ; dernier raté = Continuer **+2 s** (hors classement). Mode unique score + chrono.
 
-## 📊 Étude d'équilibrage (simulation)
+**Gains** (`coinsForResult`) : `round(score/8) + 3×PARFAIT + (terminé ? 100+20×min(id,15) : 0)` + bonus full PARFAIT `300+60×min(id,15)`. Premier clear : `150+30×min(id,15)`. Week-end : ×2. Bonus réaction possible ensuite. Les ids 100 et 900 utilisent le plafond 15.
 
-Outil : `tools/balance_sim.mjs` (200 parties simulées par niveau et par mode, réaction = gaussienne).
+**Rétention** : 27 succès, records, défi du jour, quêtes hebdo, streak, saison, classement, 10 replays locaux. Tutoriel : 3 gestes puis leçons aux niveaux 4, 6 et 11.
+
+## 📊 Simulation d'équilibrage
+
+Outil : `tools/balance_sim.mjs`. Il simule **chaque** niveau en modes `auto` et `permisA` seulement (pas `pilote`), avec une réaction gaussienne. En jeu, les niveaux 6–15 ne se jouent plus en Auto école.
 
 ```
-node tools/balance_sim.mjs 60 200    # joueur moyen (σ = 60 ms)
-node tools/balance_sim.mjs 95 200    # joueur occasionnel (σ = 95 ms)
+node tools/balance_sim.mjs 60 200
+node tools/balance_sim.mjs 95 200
 ```
 
-Résultats (σ = 60 ms, mode auto) : taux de réussite 98–100 % sur les 15 niveaux, 0,1–0,6 raté moyen par partie, durées 31–51 s, scores 1 577 → 14 713, pièces 836 → 4 727/niveau. Courbe progressive : niveaux 13–15 restent exigeants (98–99 %) sans être bloquants.
+Run du 19 décembre 2026 (200 parties/niveau) :
 
-Résultats (σ = 95 ms, casual) : niveaux 1–3 ~100 %, puis la difficulté monte franchement (Permis A dès le niveau 3 ~50 %, niveaux 13–15 ~2–4 %) — conforme à un endgame difficile ; les 5 ❤️ de Permis A/Pilote compensent le double tap.
+- σ = 60 ms, mode `auto` : terminé 99–100 % sur les 15 niveaux ; durées ~23–48 s ; scores moyens 960 → 12 960.
+- σ = 60 ms, mode `permisA` : terminé 100 % sur les 15 niveaux dans cette sim (5 vies, deux taps).
+- σ = 95 ms, mode `auto` : 95 % au niveau 1, puis chute (niveau 5 : 22 %, niveaux 12 et 15 : 4 %).
+- σ = 95 ms, mode `permisA` : 98 % au niveau 1, 8 % au niveau 5, 1–2 % aux niveaux 12–15.
 
-**Économie** : trois portefeuilles. Le premier niveau de chaque palier est gratuit (1, 6, 11) et le suivant ne s’ouvre qu’après avoir terminé le précédent. Le prix du niveau suivant tient dans un clear correct du niveau d’avant (environ 50 % de PARFAIT). La boutique reste le puits : les voitures du haut de palier demandent plusieurs parties en plus. Les succès de dépassement, de Permis A et de Pilote paient la monnaie de leur palier.
-- **Progression v1.3.4** : achat du niveau N autorisé seulement après avoir **terminé le niveau N-1** au moins une fois ; **Survie ∞** débloquée quand les **15 niveaux** sont terminés au moins une fois chacun.
-- **v1.3.4 — 3 monnaies** : 🪙 auto / 🎓 permisA / 🏁 pilote, gagnées selon le mode joué ; déblocage **séquentiel** des niveaux (N-1 d'abord) avec la monnaie du palier du niveau (1-5 🪙, 6-10 🎓, 11-15 🏁). **Full PARFAIT** (terminé, 0 BIEN/OK/raté) = 🥇 médaille du niveau + bonus 500 + 100×n° + succès Collectionneur.
+Ces chiffres décrivent l’outil, pas une session joueur réelle. Relancer la commande après un changement de `LEVELS` ou des fenêtres.
 
-**Règles anti-frustration** : 3 ❤️ (auto) / 5 ❤️ (Permis A, Pilote) ; continuer possible au dernier raté (pièces ou pub) ; fenêtre de raté 160 ms ; écart AV/AR ≈ 98 px (~150–290 ms selon la vitesse) pour séparer nettement les deux taps.
+**Économie** : trois portefeuilles. Premier niveau de chaque palier gratuit, suivant ouvert seulement après clear du précédent. Boutique = puits cosmétique.
+
+**Anti-frustration** : 3 / 5 vies ; Continuer +2 s ; entraînement au premier game over ; fenêtres d’accessibilité hors classement.
