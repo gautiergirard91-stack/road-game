@@ -1,36 +1,39 @@
 # Politique de confidentialité — Road Tap Racer
 
-**Dernière mise à jour : v1.3.96**
+**Dernière mise à jour : v1.3.100**
 
 ## Données de jeu (restent sur l'appareil)
 
-Les données de jeu (pièces, niveaux débloqués, voitures, effets, records, succès, paramètres) sont stockées **uniquement sur l'appareil** du joueur, dans le stockage local du navigateur (`localStorage`). Elles ne quittent l'appareil que si le joueur choisit de se connecter à Google (sauvegarde cloud, voir ci-dessous). Le jeu fonctionne hors ligne après son premier chargement.
+Les données de jeu (pièces, niveaux débloqués, voitures, effets, records, succès, paramètres) sont stockées **sur l'appareil**, dans le stockage local du navigateur (`localStorage`, clé `roadtap_save_v1`). Elles ne quittent l'appareil que si le joueur se connecte à Google (sauvegarde cloud). Le jeu fonctionne hors ligne après son premier chargement. On **joue sans compte et sans pseudo**.
 
 ## Classement mondial (Firebase Realtime Database, europe-west1 Belgique)
 
-On joue **sans compte et sans pseudo**. Le classement en ligne et la sauvegarde cloud demandent une connexion Google et un pseudo. Un score n'est envoyé que dans ce cas :
+Le classement en ligne et la sauvegarde cloud demandent une connexion Google et un pseudo. Un score n'est envoyé que dans ce cas, et seulement si la partie n’a pas utilisé Continuer, si le score est plausible, et si aucune aide excluante n’est active (fenêtres élargies, marqueur 0 ms, entraînement, calibration de latence, etc.).
 
-- Depuis la **v1.3.37, seuls les comptes Google connectés peuvent soumettre** un score (règles `auth != null && uid == auth.uid`) : l'accès anonyme au classement est retiré. L'entrée contient aussi l'`uid` Firebase (pseudonyme, lisible publiquement comme le pseudo — jamais l'e-mail).
-- `/scores/<mode>` : `{ pseudo, score, level, levelId, mode, date }` — **public en lecture**, écriture validée par les règles (pseudo ≤ 16 caractères, score borné). Le pseudo choisi est donc **visible publiquement** dans le classement. Aucun e-mail ni identifiant Google n'y est publié (sauf si le joueur les met dans son pseudo).
-- `/challenges/<jour>` : idem pour le défi du jour.
-- `/speedrun/<niveau>` : `{ pseudo, timeMs, level, date }` — classement speedrun par niveau (v1.3.31, tri croissant).
-- `/analytics/<event>` : événements agrégés et pseudonymes (démarrage de partie, fin de partie, achat cosmétique…) — écriture seule, jamais lus côté client.
+- Depuis la **v1.3.37**, seuls les comptes Google connectés peuvent soumettre un score (règles `auth != null && uid == auth.uid`). L’entrée contient l’`uid` Firebase (pseudonyme, lisible publiquement comme le pseudo — jamais l’e-mail).
+- `/scores/<mode>` : `{ pseudo, uid, score, level, levelId, mode, date, lines, … }` — **public en lecture**. Le pseudo choisi est **visible publiquement**. Aucun e-mail n’y est publié (sauf si le joueur le met dans son pseudo).
+- `/speedrun/<niveau>` : temps en ms, lecture publique, écriture validée.
+- `/seasons/<semaine>/<mode>` : saison hebdomadaire, lecture publique.
+- `/challenges/<jour>` : classement du défi du jour, lecture publique.
+- `/analytics/<event>` : événements agrégés (démarrage de partie, fin de partie, achat cosmétique, tutoriel, erreur JS, Continuer…) — écriture seule, lecture fermée. Pas d’authentification exigée par les règles ; un jeton App Check peut être requis si Enforce est actif.
 
-Règles RTDB publiées dans `docs/FIREBASE.md` : la racine n'est pas lisible, les écritures sont validées/ bornées. Aucun secret n'est embarqué côté client (la clé API web Firebase est publique by design, restreinte aux API Firebase + domaines autorisés — voir `docs/SECURITY.md`).
+Les appels à la base envoient un jeton **App Check** (`X-Firebase-AppCheck`, reCAPTCHA Enterprise) lorsque le navigateur peut l’obtenir.
+
+Règles : `database.rules.json` et `docs/FIREBASE.md`. La racine n’est pas lisible. Aucun secret n’est embarqué côté client (la clé API web Firebase est publique by design — voir `docs/SECURITY.md`).
 
 ## Sauvegarde cloud (optionnelle, via Google)
 
-Tu peux **jouer sans compte** (progression 100 % locale). Si tu te connectes avec Google (bouton « 🔑 Connexion Google » dans « ✏️ Mon pseudo »), nous recevons de Google ton **uid, e-mail et nom d'affichage** (via le jeton d'identification), utilisés uniquement pour keyer ta sauvegarde cloud (`players/<uid>`) afin de la synchroniser entre tes appareils. Depuis v1.3.32, ce nœud n’est lisible/modifiable **que par toi** (règle `auth.uid == $id`) ; sans compte Google, aucune donnée n’est envoyée (progression 100 % locale). Le jeton de rafraîchissement reste stocké **uniquement sur ton appareil** (localStorage) et n'est jamais transmis à la base. Tu peux te délier à tout moment (« 🔓 Se délier du compte Google ») : la progression **locale repart de 0** (seules les préférences de l'appareil — son, musique, accessibilité — sont conservées) ; ta sauvegarde cloud `players/<uid>` est conservée et sera à nouveau fusionnée si tu te reconnectes avec le même compte. À la connexion, ta progression locale est fusionnée avec le cloud (max par champ).
+Tu peux **jouer sans compte** (progression 100 % locale). Si tu te connectes avec Google (bouton « 🔑 Connexion Google » dans « ✏️ Mon pseudo »), nous recevons de Google ton **uid, e-mail et nom d'affichage**, utilisés pour keyer ta sauvegarde cloud (`players/<uid>`). Ce nœud n’est lisible/modifiable **que par toi** (`auth.uid == $id`). Le jeton de rafraîchissement reste **uniquement sur l’appareil** et n’est jamais transmis à la base. « 🔓 Se délier du compte Google » : la progression **locale repart de 0** (préférences d’appareil conservées) ; `players/<uid>` est conservé et fusionné à la reconnexion (max par champ).
 
-## Classement « amis » (v1.3.36)
+## Classement « amis »
 
-L'onglet **👥 Amis** du classement repose sur une **liste de pseudos que tu saisis toi-même** (stockée dans ta sauvegarde locale + cloud `players/<uid>`). Le jeu **ne lit jamais tes contacts Google** (pas d'appel à la People API, donc pas de permission « contacts » demandée sur le Play Store) : on ne fait que comparer ton classement aux pseudos que tu as ajoutés.
+L’onglet **👥 Amis** envoie des **demandes** (`/friendRequests/<uidDestinataire>/<uidExpéditeur>` : pseudo expéditeur, uid, statut, date). Lecture réservée aux deux comptes concernés. Le jeu **ne lit jamais tes contacts Google**.
 
 ## Tes droits (RGPD)
 
 - **Accès / rectification** : change ton pseudo dans le jeu ; tes scores sont visibles publiquement dans le classement.
-- **Suppression** : vide les données du navigateur/appareil pour supprimer la sauvegarde locale ; pour supprimer `players/<uid>` et tes entrées de classement, ouvre une issue sur le dépôt GitHub (nous supprimons sous 30 jours). La suppression de l'app seule ne supprime pas les données serveur.
+- **Suppression** : vide les données du navigateur pour la sauvegarde locale ; pour `players/<uid>` et les entrées de classement, ouvre une issue sur le dépôt GitHub (suppression sous 30 jours). Désinstaller l’app ne supprime pas les données serveur.
 - **Aucune publicité** (pas de bannière, pas de rewarded). Aucun traceur publicitaire, aucune vente de données. Monétisation 100 % cosmétique, jamais pay-to-win.
-- **Replays** : les 10 dernières parties restent sur l'appareil (`localStorage`), sauf si le joueur télécharge le fichier lui-même.
+- **Replays** : les 10 dernières parties restent sur l'appareil (`roadtap_replays_v1`), sauf téléchargement volontaire du `.json`.
 
 Pour toute question : ouvrir une issue sur le dépôt GitHub du projet.

@@ -1,13 +1,20 @@
 # ✅ Assurance qualité
 
-> **Note (v1.3.77)** : les checklists ci-dessous sont un *historique* — l'état courant du jeu est **v1.3.95**. Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes.
+> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.100** (`CACHE` `roadtap-v106`, `version.json` `1.3.100`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.100 restent décochées tant que la QA appareil n’a pas été faite.
 
 ## Processus de test
 
-1. **CI automatique** : `.github/workflows/ci.yml` lance `node tests/core.test.mjs` à chaque push/PR (jugement de timing, scoring, génération des niveaux, jouabilité des écarts, crosswalks, fenêtres élargies, vies par mode).
-2. **Checklist manuelle** : `TESTING.md` (bloc de rappel à refaire après chaque mise à jour) — couvre gameplay, vies, difficultés, passages piétons, boutique, succès, classement, hors-ligne.
+1. **CI automatique** (`.github/workflows/ci.yml`, Node 22), à chaque push sur `main` / `vibe/**` et à chaque PR :
+   - `node tests/core.test.mjs` — jugement, scoring, génération, jouabilité
+   - `node tests/game.smoke.test.mjs` — moteur headless
+   - `node tests/tutorial.test.mjs` — tutoriel
+   - `node tests/break.test.mjs` — sauvegarde corrompue, réseau, NaN
+   - `node tests/auth.test.mjs` — échange de jeton, restore session
+   - `node tests/appcheck.test.mjs` — header `X-Firebase-AppCheck` sur RTDB uniquement
+   - `node tools/audit.mjs` — IDs HTML↔JS, imports, assets SW, manifest, secrets, `version.json` == `VERSION`
+2. **Checklist manuelle** : `TESTING.md` (bloc de rappel après chaque mise à jour).
 3. **Tests appareils** : au minimum 1 Android (Chrome) + 1 iPhone (Safari) + 1 desktop, en portrait, avec et sans service worker (hors ligne).
-4. **Tests TWA** : avant chaque release, installer l'APK de test (`bubblewrap install`) et rejouer la checklist sur l'app installée.
+4. **Tests TWA** : avant une release Play, installer l'APK de test (`bubblewrap install`) — Digital Asset Links encore incomplets (empreinte placeholder).
 
 ## Critères de sortie d'une version (Definition of Done)
 
@@ -15,7 +22,7 @@
 - [ ] Checklist TESTING.md passée sur mobile + desktop
 - [ ] Aucun crash dans la console navigateur
 - [ ] Temps de chargement < 3 s en 4G, jouable hors ligne après 1er chargement
-- [ ] `CACHE` du service worker bumpé (`sw.js`) **et** `VERSION` bumpée (`js/config.js`) — toutes deux affichées dans le pied du menu (indicateur de version + statut serveur 🟢🟠🔴)
+- [ ] Triple bump : `VERSION` (`js/config.js`), `CACHE` (`sw.js`, `roadtap-vN` +1) **et** `version.json` (même valeur que `VERSION`). `tools/audit.mjs` vérifie `version.json` == `VERSION` ; le bump de `CACHE` reste manuel. Version + pastille serveur dans le pied du menu.
 - [ ] PR reviewée et mergée sur `main`
 
 ## Signaler un bug

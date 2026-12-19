@@ -1,171 +1,118 @@
 # 🚗 Road Tap Racer
 
-Jeu d'arcade de rythme **façon Piano Tiles** : une voiture roule sur une route et le joueur doit toucher l'écran au moment exact où les **roues atteignent une ligne blanche**. La précision (PARFAIT / BIEN / OK), le nombre de réussites et la rapidité de réaction sont récompensées par des points et des combos. Une ligne manquée = partie terminée.
+Jeu d'arcade de rythme **façon Piano Tiles** : une voiture roule sur une route et le joueur tape au moment où les **roues atteignent une ligne blanche**. Jugement PARFAIT / BIEN / OK, combo sur PARFAIT, score et chrono.
 
-Le jeu est une **PWA (Progressive Web App)** : jouable dans n'importe quel navigateur moderne, installable sur mobile, jouable hors ligne, et **publiable sur le Google Play Store** via une Trusted Web Activity (TWA).
+Version courante : **v1.3.100** (`js/config.js`), cache service worker **`roadtap-v106`**, sonde `version.json` = `1.3.100`.
+
+Le jeu est une **PWA** vanilla (HTML5 Canvas 2D + modules ES, zéro dépendance, zéro build) : jouable dans un navigateur moderne, installable, hors ligne après le premier chargement. Hébergé sur [https://roadtap.uk](https://roadtap.uk). Publiable sur Google Play via TWA une fois les Digital Asset Links finalisés.
+
+On **joue sans compte et sans pseudo**. Le classement en ligne et la sauvegarde cloud demandent une connexion Google et un pseudo.
 
 ## 🎮 Fonctionnalités
 
-- **Gameplay timing** : jugement en millisecondes (PARFAIT ±45 ms, BIEN ±100 ms, OK ±160 ms), combo multiplicateur (**le combo ne monte que sur PARFAIT**), vies dans le HUD (❤️) : une ligne manquée **ou un clic dans le vide** = −1 ❤️ — **3 vies en Auto école, 5 en Permis A / Pilote** ; au dernier raté, **continuer = +2 s** au chrono (un seul bouton : pas de pièces, pas de publicité). Écran de fin avec statistiques (précision %, réaction moyenne, meilleur combo, ratés, dépassements).
-- **Voiture sur la voie de droite**, avec **circulation en sens inverse** (voie de gauche, purement visuelle) et, en mode Pilote, des voitures dans le même sens.
-- **3 difficultés collées au palier** (1–5 Auto école, 6–10 Permis A, 11–15 Pilote ; le sélecteur ne change que la Survie ∞) :
-  - **Auto école** : tap n'importe où quand les roues touchent la ligne.
-  - **Permis A** : deux essieux (AV = roues avant, AR = roues arrière). **Chaque ligne doit être touchée deux fois, indépendamment** : d'abord par l'essieu avant (tap **moitié haute** de l'écran quand la ligne atteint la ligne AV cyan), puis par l'essieu arrière (tap **moitié basse**, ligne AR). Chaque essieu est jugé séparément (son propre PARFAIT/BIEN/OK, prefixé AV/AR), et chaque essieu manqué coûte un ❤️.
-  - **Pilote** : comme Permis A, plus des voies manuelles. Boutons ◀ ▶ ou swipe : ◀ double (tu restes à gauche), ▶ revient à droite. La voiture ne revient pas toute seule. Rester à gauche face à une voiture en sens inverse = fin « voiture de face ».
-- **🚶 Passages piétons en ville** (niveaux 4–5) : une bande zébrée compte comme **une ligne à cliquer** ; quand un piéton traverse, la voiture **s'arrête seule** pour le laisser passer (pause sans pénalité de combo/points), puis repart.
-- **Décor de bord de route selon le thème** : arbres, immeubles, cactus, sapins enneigés, skyline nocturne + **lampadaires** (éclairés la nuit).
-- **🏆 Classement** : le joueur choisit un pseudo et peut apparaître dans le classement (opt-in). **Filtre par difficulté** (Tous / Auto école / Permis A / Pilote). Classement **local** par défaut, **en ligne via Firebase Realtime Database** si configuré (`docs/FIREBASE.md`), un nœud par difficulté. **Sauvegarde cloud** du profil et **analytics** via le même projet Firebase.
-- **∞ Mode Survie** : génération procédurale infinie, vitesse croissante, écarts qui se resserrent.
-- **👶 Tutoriel interactif FORCÉ** au premier lancement (réouvrable depuis le menu) : 8 étapes où le joueur doit exécuter chaque mécanique (tap, PARFAIT, combo x3, raté volontaire, tap AV puis AR, swipe de dépassement, passage piéton) pour avancer — chaque étape démarre **en pause** avec un **curseur à glisser** jusqu'au bout quand on a lu (et « ✖ Quitter » = le tutoriel n'est pas validé, il revient à la prochaine partie) — +200 🪙 de récompense ; **🏅 13 succès** avec récompenses en pièces ; **♿ accessibilité** (fenêtres élargies, symboles daltonien) ; **🎵 musique de fond** + vibrations ; **effets météo** achetables (pluie, neige) ; **thèmes de route déblocables** (Néon, Coucher de soleil) qui remplacent le décor de tous les niveaux ; **CI GitHub Actions** (tests auto à chaque push/PR).
-- **15 niveaux déblocables** avec difficulté croissante (bonus de premier clear 🎉) : vitesse, espacement des lignes, 3 types de balisage (pointillé, bande continue, chevrons, doubles lignes) + **passages piétons** en ville.
-- **5 thèmes de route** : Autoroute, Ville, Désert, Neige, Nuit (scénarios animés, parallaxe, néons).
-- **Économie de jeu — 3 monnaies** : 🪙 (Auto école), 🎓 (Permis A), 🏁 (Pilote). On gagne la monnaie du **mode joué** ; les niveaux se débloquent **dans l'ordre** avec la monnaie de leur palier (1-5 🪙, 6-10 🎓, 11-15 🏁) — impossible d'acheter le dernier niveau directement. Boutique (voitures/effets/thèmes) en 🪙. On ne peut **acheter le niveau N** qu'après avoir **terminé le niveau N-1** au moins une fois, et la **Survie ∞** se débloque quand les **15 niveaux** sont terminés. Gains volontairement sobres (anti-farm). **Full PARFAIT** (niveau terminé sans BIEN/OK/raté) = 🥇 médaille du niveau + gros bonus (300 + 60×n°).
-- **Boutique de personnalisation** (chaque article a **sa propre monnaie** 🪙/🎓/🏁) : 14 voitures en **5 modèles** (citadine, berline, sport, 4x4, F1), + **10 effets visuels** (traînée, glow, secousse, confettis, pluie 🌧, neige ❄, **lignes arc-en-ciel 🌈**, **vignette 🎥**, feu 🔥 à combo ≥ 10, **voiture fantôme 👻**), 2 thèmes de route premium, **2 packs** (ex: Pack Sport = 2 voitures + 2 effets à prix réduit) et **3 packs de sons** (standard, Arcade 8-bit 🕹️, Synthwave 🌆).
-- **Game feel & perfs** : halo pulsant sur la ligne qui approche, lignes de vitesse à haute vélocité, transitions en fondu, tutoriel in-game (3 premières lignes surlignées + astuce), pastille version + statut serveur dans le menu, rendu stoppé quand l'onglet est caché (batterie), cap de particules.
-- **Sauvegarde locale** (`localStorage`) : pièces, achats, records.
-- **PWA complète** : manifest, service worker (hors ligne), icônes 192/512/maskable, plein écran portrait, sons générés en WebAudio (aucun asset externe).
-- **Contrôles** : tactile (tap) ou clavier (Espace / Flèche bas), pause (P ou ⏸).
+- **Mode unique** (depuis v1.3.77) : score + chrono. Raté = **+0,5 s**. Continuer = **+2 s** (un bouton, pas de pièces, pas de pub). Une partie qui a utilisé Continuer n’envoie pas le score et ne valide pas le défi du jour ; le chrono compte les +2 s.
+- **Jugement** : PARFAIT ±45 ms, BIEN ±100 ms, OK ±160 ms. Combo uniquement sur PARFAIT (plafond ×3). Points de base : 100 / 60 / 25.
+- **Vies** : 3 ❤️ en Auto école, 5 en Permis A / Pilote. Ligne manquée **ou clic dans le vide** = −1 ❤️. Au dernier raté : overlay Continuer / Recommencer / Abandonner. Au **premier** game over, un bouton propose l’entraînement (vies infinies, hors classement).
+- **Difficulté collée au palier** : niveaux 1–5 Auto école (tap partout), 6–10 Permis A (chaque ligne deux fois, essieux AV/AR), 11–15 Pilote (voies manuelles). Le sélecteur de difficulté ne change que la **Survie ∞**.
+  - **Auto école** : tap n'importe où.
+  - **Permis A** : zones par défaut **gauche = AV, droite = AR** (option haut/bas dans Paramètres). Chaque essieu est jugé séparément.
+  - **Pilote** : boutons ◀ ▶ ou swipe. ◀ double, ▶ revient à droite. La voiture ne revient pas toute seule. Rester à gauche face au trafic = fin « voiture de face ».
+- **Passages piétons** (niveaux 4–5) : la bande zébrée est une ligne à taper ; un piéton qui traverse fait s’arrêter la voiture, sans pénalité de combo.
+- **Tutoriel** : au premier ▶ Jouer, 3 gestes (tap, PARFAIT, raté). Leçons ensuite : passage piéton au niveau 4, Permis A au 6, Pilote au 11. Rejouable via Plus → Tutoriel. Les +200 🪙 ne sont versés qu’une fois.
+- **15 niveaux** + **Survie ∞** (id 99, verrouillée tant que les 15 n’ont pas été terminés) + **Week-end doré** (id 100) et **Orage hebdo** (id 900), visibles seulement samedi/dimanche.
+- **11 thèmes** de route (Autoroute, Ville, Désert, Neige, Halloween, Noël, Été, Contraste élevé, Nuit, Néon, Coucher de soleil). Météo cosmétique achetable (pluie, neige).
+- **Économie — 3 monnaies** : 🪙 Pièces (Auto école), 🎓 Badges permis (Permis A), 🏁 Trophées (Pilote). Niveaux 1, 6 et 11 gratuits. Coûts : 2–5 = 150/300/500/800 pièces ; 7–10 = 800/900/1000/1100 badges ; 12–15 = 1100/1200/1300/1400 trophées. Niveau N achetable seulement après avoir **terminé** N−1. Gains week-end ×2 le samedi/dimanche ; les ids 100 et 900 paient comme un niveau 15.
+- **Boutique cosmétique** : 29 skins, 10 effets, 5 thèmes boutique, 2 packs, 3 packs de sons. Voitures en **vue de dessus** : 13 modèles × 7 styles. Garage séparé (Plus → Garage).
+- **27 succès**. Défi du jour (bouton du menu), quêtes hebdo, streak, saison hebdo (`/seasons`), duels asynchrones, classement amis par demandes.
+- **Replays** : 10 dernières parties en local, export `.json`.
+- **Tic des lignes** optionnel (Paramètres, allumé par défaut, −45 ms). Le couper laisse le classement ouvert.
+- **Accessibilité** : fenêtres élargies, daltonien, zones haut/bas, gros doigts, animations réduites, contraste élevé, marqueur 0 ms, gaucher, calibration latence, touches personnalisables. Plusieurs aides excluent le classement (`canSubmitToLeaderboard`).
+- **Classement** : local par défaut. En ligne via Firebase RTDB si configuré. Envoi seulement avec compte Google + pseudo, sans Continuer, score plausible, et sans aide excluante. Filtres difficulté / niveau / saison / amis. Lecture du classement possible sans compte.
+- **Sauvegarde** : `localStorage` clé `roadtap_save_v1`. Cloud `players/<uid>` si Google lié.
+- **PWA** : manifest, service worker, icônes, sons WebAudio. `version.json` n’est jamais caché par le SW ; si le serveur est plus récent, reset SW une fois par session.
+- **Contrôles** : tactile, ou clavier (Z / ↑ = AV, S / Espace / ↓ = AR, ← → = voies, R = recommencer, P = pause).
+
+Aucune publicité dans le jeu. `js/ads.js` : `watchRewarded` appelle `onDone(false)` (pub rewarded retirée en v1.3.96). Monétisation prévue : 100 % cosmétique, jamais pay-to-win.
 
 ## 📁 Structure
 
 ```
-index.html               Page unique (écrans : menu, niveaux, boutique, succès, classement, fin, pause, aide, tutoriel, accessibilité)
+index.html               Page unique (menu, Plus, niveaux, boutique, garage, succès, classement, défis, replays, paramètres, fin, pause)
 css/style.css            Style de l'interface
-js/data.js               Données : thèmes, 12 niveaux + Survie ∞, skins, effets, succès, difficultés
-js/core.js               Logique pure (testable sous Node) : jugement, score, génération des niveaux
-js/game.js               Moteur Canvas : route, voiture, trafic, piétons, lignes, météo, thèmes animés
-js/store.js              Sauvegarde localStorage + fusion cloud (pièces, achats, records, succès)
-js/audio.js              SFX WebAudio + boucle musicale
-js/leaderboard.js        Classement local / Firebase (filtré par difficulté)
-js/cloudsave.js          Sauvegarde cloud du profil (Firebase)
-js/analytics.js          Événements analytics (Firebase, best-effort)
-js/config.js             Config Firebase (vide = 100 % hors ligne) — voir docs/FIREBASE.md
-js/ads.js                Réserve AdMob (aucune pub dans le jeu pour l'instant)
+js/data.js               Données : thèmes, 15 niveaux + Survie ∞ + week-end, skins, effets, succès
+js/core.js               Logique pure (Node) : jugement, score, génération, éligibilité classement
+js/game.js               Moteur Canvas : route, paintCar vue de dessus, trafic, piétons, météo
+js/store.js              Sauvegarde localStorage + fusion cloud
+js/audio.js              SFX WebAudio + musique + tic des lignes
+js/leaderboard.js        Classement local / Firebase (scores, speedrun, saisons, défis, amis)
+js/cloudsave.js          Sauvegarde cloud players/<uid>
+js/analytics.js          Événements analytics Firebase (best-effort, écriture seule)
+js/auth.js               Connexion Google (SDK gstatic, zéro build)
+js/appcheck.js           App Check : header X-Firebase-AppCheck sur les appels RTDB
+js/tutorial.js           Tutoriel d'accueil + leçons 4 / 6 / 11
+js/config.js             Config Firebase publique + VERSION — voir docs/FIREBASE.md
+js/ads.js                Stub : rewarded retiré (v1.3.96)
+js/main.js               UI, boucle, menus
 manifest.webmanifest     Manifeste PWA
-sw.js                    Service worker (cache, hors ligne) — bumper CACHE à chaque mise à jour
-icons/                   Icônes (tools/make_icons.py, Python stdlib uniquement)
-assetlinks.json          Template Digital Asset Links pour la TWA
-docs/                    GAME_DESIGN (DA + level design), QA, MARKETING, LEGAL, MONETIZATION, FIREBASE
-PRIVACY.md               Politique de confidentialité (à héberger et référencer dans la Play Console)
-tests/core.test.mjs      Tests Node : node tests/core.test.mjs  (lancés aussi en CI : .github/workflows/ci.yml)
-tools/make_icons.py      Régénère les icônes : python3 tools/make_icons.py
-tools/make_store_assets.py  Assets Play Store (store/) : python3 tools/make_store_assets.py
-store/                   Bannière 1024x500 + captures placeholder (à remplacer par de vraies captures)
+sw.js                    Service worker — bumper CACHE à chaque déploiement
+version.json             Sonde anti-SW-obsolète (même version que VERSION)
+database.rules.json      Règles RTDB à publier dans la console
+icons/                   Icônes PWA
+.well-known/assetlinks.json  Digital Asset Links TWA (empreinte SHA-256 encore placeholder)
+docs/                    GAME_DESIGN, QA, MARKETING, LEGAL, MONETIZATION, FIREBASE, SECURITY
+PRIVACY.md               Politique de confidentialité (https://roadtap.uk/PRIVACY.md)
+tests/                   core, smoke, tutorial, break, auth, appcheck
+tools/                   audit.mjs, make_icons.py, make_store_assets.py, balance_sim.mjs
+store/                   Bannière + captures placeholder
 ```
 
 ## ▶️ Lancer en local
 
-Aucun build, aucune dépendance :
-
 ```bash
 cd road-game
-python3 tools/make_icons.py   # génère icons/ (une seule fois, Python stdlib uniquement)
+python3 tools/make_icons.py   # une seule fois si icons/ manque
 python3 -m http.server 8080
-# puis ouvrir http://localhost:8080
+# http://localhost:8080
 ```
 
-> Un service worker nécessite un contexte sécurisé : `localhost` convient pour les tests. Pour Android/iOS, il faudra un vrai domaine en **HTTPS** (voir ci-dessous).
+`localhost` suffit pour le service worker. Android/iOS demandent HTTPS.
 
-## 📱 Jouer dans le navigateur / installer la PWA
+## 📱 Installer la PWA
 
-- **Android (Chrome)** : menu ⋮ → « Ajouter à l'écran d'accueil » → l'app s'installe en plein écran.
-- **iPhone/iPad (Safari)** : bouton Partager → « Sur l'écran d'accueil ».
-- **Ordinateur** : barre d'adresse Chrome → icône « Installer » (ou ⋮ → Installer), puis jouer avec Espace.
+- **Android (Chrome)** : ⋮ → « Ajouter à l'écran d'accueil ».
+- **iPhone/iPad (Safari)** : Partager → « Sur l'écran d'accueil ».
+- **Ordinateur** : icône Installer dans Chrome.
 
-## 🏪 Publier sur le Google Play Store (Trusted Web Activity)
+## 🏪 Google Play (TWA)
 
-Le principe : le jeu reste un site web, mais on l'empaquette en **AAB signé** qui ouvre le site en plein écran via une TWA. Étapes :
+Le jeu reste un site ; un AAB TWA l’ouvre en plein écran. Compte Play Console (25 $). HTTPS + `https://<domaine>/.well-known/assetlinks.json`.
 
-### 1. Compte développeur
+Dépôt déjà en place : `CNAME` = `roadtap.uk`, `.nojekyll`, Pages sur `main` / racine, DNS Cloudflare CNAME `@` → `gautiergirard91-stack.github.io` en **DNS only**. `.well-known/assetlinks.json` utilise `uk.roadtap.game` ; l’empreinte SHA-256 est encore `REMPLACER_PAR_L_EMPREINTE_SHA256_DE_LA_CLE_DE_SIGNATURE`. La copie racine `assetlinks.json` (`com.example.roadtap`) n’est pas l’URL Digital Asset Links utile.
 
-- Créer un compte sur [Google Play Console](https://play.google.com/console) : frais uniques de **25 $**.
-- Créer une nouvelle application (choisir « Jeu », nom réservé ex. « Road Tap Racer »).
+Bubblewrap : `bubblewrap init --manifest https://roadtap.uk/manifest.webmanifest` puis `bubblewrap build`. Fiche store : `PRIVACY.md`, pas de pub, pas d’achat in-app aujourd’hui. CGU et mentions éditeur : voir `docs/LEGAL.md` (non rédigées).
 
-### 2. Héberger le jeu en HTTPS public
+Mises à jour web : bumper `VERSION` (`js/config.js`), `CACHE` (`sw.js`, `roadtap-vN` +1) et `version.json`, puis pousser. Rebuild TWA seulement si manifest/domaine change.
 
-La TWA exige un site en **HTTPS avec un domaine vérifié** (le `assetlinks.json` doit être servi à la **racine** du domaine : `https://<domaine>/.well-known/assetlinks.json`).
+## 🏆 Classement en ligne
 
-**Option A — GitHub Pages + domaine perso `roadtap.uk` (déjà en place côté dépôt)** :
+Config de production déjà dans `js/config.js` (clés **publiques**). `FIREBASE_DB_SECRET` reste **vide**. Règles : `database.rules.json` (voir `docs/FIREBASE.md`). Écriture scores / speedrun / défis / saisons : `auth != null` et `uid == auth.uid`. App Check : header `X-Firebase-AppCheck`. Sans jeton, un GET RTDB peut renvoyer 401 si Enforce est actif.
 
-1. Merger la PR sur `main`, puis dans le dépôt : **Settings → Pages → Build and deployment → Source : Deploy from a branch → branche `main`, dossier `/ (root)` → Save**.
-2. DNS chez **Cloudflare** (panneau DNS de `roadtap.uk`) : un seul enregistrement suffit grâce au CNAME flattening de Cloudflare à la racine :
-   - **Type CNAME**, **Nom `@`**, **Contenu `gautiergirard91-stack.github.io`**, **Proxy status : DNS only (nuage gris)** — PAS « Proxied » (orange), GitHub Pages a besoin du DNS direct — TTL Auto.
-3. Côté GitHub : **Settings → Pages → Custom domain** → `roadtap.uk` → **Save** → cocher **Enforce HTTPS** (certificat émis en ~15 min–1 h).
-4. Le dépôt contient déjà : `CNAME` (roadtap.uk), `.nojekyll` (pour servir `.well-known/` tel quel) et `.well-known/assetlinks.json` → servi automatiquement à **`https://roadtap.uk/.well-known/assetlinks.json`** (obligatoire pour la vérification TWA). Remplir `package_name` (défaut `uk.roadtap.game`) et l'empreinte SHA-256 de la clé de signature (Play Console → Intégrité de l'app).
-5. Vérifier : `https://roadtap.uk/` charge le jeu, cadenas HTTPS vert, `https://roadtap.uk/manifest.webmanifest` et `/sw.js` répondent 200. L'ancienne URL `gautiergirard91-stack.github.io/road-game/` redirige vers `roadtap.uk`.
+Pas de case opt-in : Google + pseudo suffisent pour envoyer. Le champ `leaderboardOptIn` reste dans la sauvegarde, sans effet sur l’envoi.
 
-**Option B — Netlify ou Vercel** (plus simple pour le TWA) : connecter le dépôt GitHub, déploiement auto en HTTPS sur un sous-domaine gratuit, puis ajouter un domaine perso si besoin ; déposer `assetlinks.json` dans `public/.well-known/` (Netlify) ou à la racine (Vercel).
+## 💰 Monétisation
 
-Vérifier que `https://<domaine>/manifest.webmanifest` et `https://<domaine>/sw.js` répondent bien, et que la PWA s'installe (Chrome ⋮ → « Installer »).
-
-### 3. Vérifier la propriété du domaine (Digital Asset Links)
-
-- Copier `assetlinks.json` à la racine du site déployé, **dans** `/.well-known/assetlinks.json` (ex. `https://<user>.github.io/road-game/.well-known/assetlinks.json`).
-- Remplacer `package_name` par ton application ID (ex. `com.example.roadtap`) et `sha256_cert_fingerprints` par l'empreinte SHA-256 de ta clé de signature :
-  - Play Console → Ton app → **Configurer → Intégrité de l'application** (App signing) → copier l'empreinte SHA-256 de la clé de signature de l'app, **ou**
-  - en local : `keytool -list -printcert -jar app-release.aab` (Android Studio / keytool du JDK).
-- Vérifier avec l'outil [Digital Asset Links](https://developers.google.com/digital-asset-links/tools/generator) ou `https://<domaine>/.well-known/assetlinks.json` dans un navigateur.
-
-### 4. Générer le bundle AAB avec Bubblewrap
-
-```bash
-npm install -g @bubblewrap/cli
-bubblewrap init --manifest https://<domaine>/manifest.webmanifest
-# répondre aux questions : application ID (com.example.roadtap), nom, icônes (fournir icon-512.png), etc.
-bubblewrap build
-# produit ./app-release.aab (et app-release.apk pour tester), signé avec un keystore généré
-```
-
-Pour tester avant publication : `bubblewrap install` installe l'APK sur un téléphone Android connecté en USB (mode développeur + débogage USB).
-
-### 5. Publier dans la Play Console
-
-- Uploader `app-release.aab` dans **Production → Versions** (ou commencer par une **version de test interne/fermée**).
-- Remplir la **fiche du Play Store** : titre, descriptions courte/longue, icône 512 px (`icons/icon-512.png`), captures d'écran (5,7" et 10"), éventuellement une vidéo YouTube.
-- **Classification du contenu** : questionnaire (violence, etc. → tout public, jeu de réflexes sans contenu sensible).
-- **Confidentialité** : héberger `PRIVACY.md` (`https://roadtap.uk/PRIVACY.md`). Déclarer le compte Google optionnel, le pseudo public et les scores. Le jeu se joue sans compte.
-- **Publicité / achats in-app** : aucune pub, aucun achat → déclarer « Non ».
-- Soumettre pour validation (quelques heures à quelques jours), puis publier.
-
-### 6. Monétisation
-
-Pas de publicité dans la v1.3.96. Continuer une partie ajoute 2 secondes au chrono. `js/ads.js` est une réserve pour un vrai rewarded AdMob plus tard, pas un compte à rebours déguisé.
-
-### 7. Mises à jour
-
-- Modifier le code, bumper la constante `CACHE` dans `sw.js` (ex. `roadtap-v2`), commit, push.
-- Le site se met à jour automatiquement ; si le manifest/domaine change, regénérer le bundle avec `bubblewrap update` puis `bubblewrap build`, et uploader le nouvel AAB dans la Play Console.
-
-## 🏆 Classement en ligne (optionnel)
-
-Par défaut le classement est **local** (stocké sur l'appareil). Pour un classement **mondial** :
-
-1. Créer un projet gratuit sur [Firebase](https://console.firebase.google.com) → Realtime Database (mode test) → copier l'URL de la base (`https://<projet>-default-rtdb.firebaseio.com`).
-2. Dans `js/config.js`, renseigner `FIREBASE_DB_URL` (et éventuellement `FIREBASE_DB_SECRET`).
-3. Règles de la base en développement : `{"rules": {".read": true, ".write": true}}` — à **restreindre en production** (ex. limiter les écritures, utiliser Firebase Auth).
-4. Bumper le `CACHE` du service worker et redéployer.
-
-Sans config, tout fonctionne hors ligne en local. Le joueur choisit son pseudo (menu 🏆 → « Mon pseudo ») et coche « apparaître dans le classement » : seuls les joueurs inscrits y figurent. Chaque score est enregistré avec la difficulté jouée, et l'écran 🏆 permet de filtrer par difficulté.
-
-## 💰 Monétisation — 100 % cosmétique, jamais pay-to-win
-
-Règles suivies (et exigées par Google Play) : **aucun achat n'influence le gameplay** (pas de niveaux, vies, points ou avantages acheatables).
-
-- **Boutique cosmétique** (déjà en place) : voitures de plus en plus détaillées, effets visuels — payés en pièces gagnées en jouant.
-- **Pub rewarded optionnelle** : uniquement proposée au 3ᵉ raté pour continuer (jamais forcée, jamais de power-up). En production : AdMob (voir §6).
-- **Packs cosmétiques premium** (idée) : thèmes de route supplémentaires, skins exclusifs — achat in-app Play Billing.
-- **« Sans publicité » optionnel** (idée) : IAP qui supprime uniquement la pub de continue facultative.
-- **Bannière** (idée) : uniquement dans les menus, jamais pendant une partie.
+100 % cosmétique. Aucune pub, aucun IAP dans le code actuel. Continuer = +2 s. Détail : `docs/MONETIZATION.md`.
 
 ## 🧪 Tests
 
 ```bash
 node tests/core.test.mjs
+node tests/game.smoke.test.mjs
 ```
 
-Vérifie le jugement de timing, le calcul des points/combo, la génération déterministe des niveaux et la jouabilité des écarts de lignes pour les 12 niveaux.
+La CI (`.github/workflows/ci.yml`, Node 22) lance aussi `tutorial`, `break`, `auth`, `appcheck` et `node tools/audit.mjs` (dont `version.json` == `VERSION`).
 
-## 🛠 Régénérer les icônes
+## 🛠 Icônes
 
 ```bash
 python3 tools/make_icons.py
@@ -173,4 +120,4 @@ python3 tools/make_icons.py
 
 ## Licence
 
-MIT — libre d'utilisation, modification et publication.
+MIT.
