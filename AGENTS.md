@@ -40,5 +40,10 @@ Agents configurés au niveau projet dans `.vibe/agents/` :
 - **polish** (`.vibe/agents/polish.toml`) : juice, feedback, UI/UX, perfs — en dernier, sur une version déjà jouable.
 - **niveaux** (`.vibe/agents/niveaux.toml`) : design/génération des niveaux (js/data.js + js/core.js).
 - **assets** (`.vibe/agents/assets.toml`) : intégration assets (canvas procédural, icônes PWA, sons) + prompts outils externes.
+- **producteur** (`.vibe/agents/producteur.toml`) : priorités jusqu’à la fiche Play, refuse pay-to-win / fausses promesses.
+- **qa** (`.vibe/agents/qa.toml`) : checklists, bugs reproductibles — ne corrige pas le code.
+- **technique** (`.vibe/agents/technique.toml`) : PWA, Firebase, App Check, TWA — jamais de SHA-256 inventé.
+- **listing** (`.vibe/agents/listing.toml`) : textes ASO vrais, captures réelles uniquement.
+- **legal** (`.vibe/agents/legal.toml`) : PRIVACY.md, CGU.md — identité éditeur = Gautier.
 
 Pour rendre un agent sélectionnable en subagent (ou l'inverse) : changer `agent_type` dans son TOML.
