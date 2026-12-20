@@ -1,6 +1,6 @@
 # 📣 Marketing & lancement
 
-État décrit : **v1.3.101**. Les captures `store/` sont encore des **placeholders**.
+État décrit : **v1.3.104**. Le pack Play (`store/`) est généré par `node tools/make_store_assets.mjs` à partir du jeu réel.
 
 ## Positionnement
 
@@ -10,7 +10,8 @@
 
 - **Titre** (30 car.) : `Road Tap Racer`
 - **Description courte** (80 car.) :
-  > FR : « Tape au bon moment quand les roues touchent la ligne ! 15 niveaux, 3 difficultés, classement. »
+  > FR : « Tape quand les roues touchent la ligne ! 15 niveaux, hors ligne, sans pub. » (74 caractères)
+  > Textes complets prêts à coller : `store/PLAY_LISTING_FR.md`.
 - **Description longue** :
   > FR : « 🚗 Road Tap Racer — le jeu de réflexes façon Piano Tiles, mais au volant !
   > 👆 Tape l'écran au moment exact où les roues de ta voiture atteignent la ligne blanche : PARFAIT ±45 ms, BIEN ±100 ms, OK ±160 ms. Enchaîne les combos pour multiplier tes points.
@@ -25,14 +26,15 @@
 
 La fiche store ne peut pas être publiée tant que les captures réelles et l’empreinte SHA-256 Play dans les Digital Asset Links ne sont pas prêts. Les pages légales (CGU, confidentialité, mentions légales) et le contact `contact@roadtap.uk` sont en place (`docs/LEGAL.md`).
 
-## Assets déjà générés (`store/`, régénérés via `python3 tools/make_store_assets.py`)
+## Assets Play (`store/`, régénérés via `node tools/make_store_assets.mjs`)
 
+- `icon-512.png` — icône 512×512, fond opaque, sans coins transparents
 - `feature-graphic-1024x500.png` — bannière Play 1024×500
-- `screenshot-menu-1080x1920.png`, `screenshot-gameplay-1080x1920.png` — **placeholders** à remplacer par de vraies captures :
-  - téléphone : `adb shell screencap -p /sdcard/shot.png && adb pull /sdcard/shot.png`
-  - ou Chrome DevTools sur `https://roadtap.uk`
-  - capturer : menu, gameplay PARFAIT, Permis A, Pilote (◀ ▶), passage piéton, boutique, succès, classement
-- icône 512 px : `icons/icon-512.png`
+- `screenshots/01-*.png` … `05-*.png` — 5 captures 1080×1920 du jeu réel, titrées en français
+- `screenshots/raw/` — captures non cadrées
+- `PLAY_LISTING_FR.md` — fiche Console (titre, descriptions, URLs, IARC, Data safety)
+
+`store/` n’est pas dans le précache du service worker.
 
 ## Vidéo 30 s (script)
 

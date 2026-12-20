@@ -71,8 +71,8 @@ PRIVACY.md / privacy.html  Politique de confidentialité (https://roadtap.uk/pri
 CGU.md / cgu.html          Conditions d’utilisation (https://roadtap.uk/cgu.html)
 MENTIONS_LEGALES.md / mentions-legales.html  Mentions légales (https://roadtap.uk/mentions-legales.html)
 tests/                   core, smoke, tutorial, break, auth, appcheck
-tools/                   audit.mjs, make_icons.py, make_store_assets.py, balance_sim.mjs
-store/                   Bannière + captures placeholder
+tools/                   audit.mjs, make_icons.py, make_store_assets.mjs, balance_sim.mjs
+store/                   Pack Google Play (icône, bannière, captures, fiche FR)
 ```
 
 ## ▶️ Lancer en local
@@ -125,6 +125,12 @@ La CI (`.github/workflows/ci.yml`, Node 22) lance aussi `tutorial`, `break`, `au
 
 ```bash
 python3 tools/make_icons.py
+```
+
+## 🏪 Assets Play Store
+
+```bash
+node tools/make_store_assets.mjs
 ```
 
 ## Licence
