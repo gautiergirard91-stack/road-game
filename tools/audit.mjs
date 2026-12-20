@@ -5,7 +5,16 @@ import path from 'node:path';
 const root = process.cwd();
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const ids = new Set([...html.matchAll(/id="([^"]+)"/g)].map((m) => m[1]));
-const jsFiles = fs.readdirSync(path.join(root, 'js')).filter((f) => f.endsWith('.js'));
+function listJs(dir, prefix = '') {
+  const out = [];
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+    const rel = prefix ? `${prefix}/${ent.name}` : ent.name;
+    if (ent.isDirectory()) out.push(...listJs(path.join(dir, ent.name), rel));
+    else if (ent.name.endsWith('.js')) out.push(rel);
+  }
+  return out;
+}
+const jsFiles = listJs(path.join(root, 'js'));
 
 let problems = 0;
 
@@ -33,8 +42,9 @@ for (const f of jsFiles) {
     if (!fs.existsSync(targetPath)) { console.log(`❌ ${f}: importe depuis ${m[2]} qui n'existe pas`); problems++; continue; }
     const target = fs.readFileSync(targetPath, 'utf8');
     for (const n of names) {
-      const ok = new RegExp(`export\\s+(?:async\\s+)?(?:function|const|let|var|class)\\s+${n}\\b`).test(target)
-        || new RegExp(`export\\s*{[^}]*\\b${n}\\b[^}]*}`).test(target);
+      const esc = n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const ok = new RegExp(`export\\s+(?:async\\s+)?(?:function|const|let|var|class)\\s+${esc}(?![\\w$])`).test(target)
+        || new RegExp(`export\\s*{[^}]*${esc}[^}]*}`).test(target);
       if (!ok) { console.log(`❌ ${f}: '${n}' importé depuis ${m[2]} mais pas exporté`); problems++; }
     }
   }

@@ -1,0 +1,341 @@
+import { app } from './state.js';
+import { $, $$, on, escapeHtml, toast } from './dom.js';
+import { LEVELS, THEMES, SKINS, EFFECTS, DIFFICULTIES, CURRENCIES, WINDOWS, ACHIEVEMENTS, THEME_SHOP, ENDLESS_LEVEL, WEEKEND_LEVEL, WEEKLY_LEVEL, PACKS, SOUND_PACKS } from './data.js';
+import { Game, CAR_STYLE_LABEL, renderCarPreview, renderEffectPreview, renderThemePreview, renderPackPreview, renderSoundPreview } from './game.js';
+import * as store from './store.js';
+import { sfx, setEnabled, setMusicEnabled, unlockAudio, pauseAudio, resumeAudio, applySoundPack, setMusicCombo, musicComboForJudge, musicSting, musicVictory, scheduleLineBeat, clearLineBeats, musicKick, musicLineAnchor } from './audio.js';
+import { coinsForResult, accuracy, avgReaction, biasReaction, levelSeed, weekKey, tierOf, maxMissesFor, firstClearBonus, isPerfectClear, perfectClearBonus, dailyChallenge, weeklyQuests, fmtTime, zoneFromPoint, keyToAction, isNewerVersion, starsFor, endlessMilestones, isWeekend, weekendCoinMultiplier, filterFriendsByPseudo, canSubmitToLeaderboard, keyLabel, reactionBonus, scoreIsPlausible, ghostByLine } from './core.js';
+import { Tutorial } from './tutorial.js';
+import * as leaderboard from './leaderboard.js';
+import * as cloudsave from './cloudsave.js';
+import { restoreGoogleSession, setAuthToken, getAuthToken, signOutGoogle, isGoogleAuthConfigured, signInWithPopupGoogle } from './auth.js';
+import { initAppCheck, installAppCheckFetch, appCheckDebug, warmAppCheck } from './appcheck.js';
+import { logEvent } from './analytics.js';
+import { VERSION } from './config.js';
+import { refreshCoins, cur, MODEL_LABEL } from './ui-progress.js';
+
+export const SHOP_CATS = ['skins', 'effects', 'themes', 'packs', 'sounds'];
+
+// v1.3.36 : aperçus ANIMÉS — registre des canvas à redessiner à chaque frame.
+// La boucle rAF ne les anime que sur les écrans boutique/garage (et onglet visible) ;
+// partout ailleurs on garde un rendu statique (t=0) pour ne pas brûler de CPU.
+export function clearPreviews() {
+  app.previewAnims = [];
+}
+export function registerPreview(canvas, fn) {
+  if (!canvas) return;
+  app.previewAnims.push({ canvas, fn });
+  try {
+    fn(0); // rendu statique immédiat (si l'écran est caché, l'animation ne démarre pas)
+  } catch {
+    /* canvas indisponible */
+  }
+}
+
+export function showShopPage(cat) {
+  if (!SHOP_CATS.includes(cat)) cat = 'skins';
+  app.shopCat = cat;
+  document.querySelectorAll('#shop-tabs .shop-tab').forEach((b) => b.classList.toggle('active', b.dataset.cat === cat));
+  document.querySelectorAll('#screen-shop .shop-page').forEach((p) => p.classList.toggle('active', p.dataset.cat === cat));
+  const sc = $('#screen-shop');
+  if (sc) sc.scrollTop = 0;
+}
+
+export function renderShop() {
+  clearPreviews(); // v1.3.36 : on repart d'un registre propre (les anciens canvas sont remplacés)
+  const skinsEl = $('#shop-skins');
+  skinsEl.innerHTML = '';
+  for (const s of SKINS) {
+    const owned = app.save.skins.includes(s.id);
+    const selected = app.save.skin === s.id;
+    const card = document.createElement('div');
+    card.className = 'card shop-card';
+    // v1.3.50 : le libellé 'photo' est vidé (CAR_STYLE_LABEL.photo = '')
+    card.innerHTML = `
+      <canvas class="swatch car-preview" aria-label="Aperçu ${s.name}"></canvas>
+      <div class="card-body">
+        <div class="card-title">${s.name}</div>
+        <div class="card-sub">${[MODEL_LABEL[s.model] || 'Berline', CAR_STYLE_LABEL[s.style || 'photo']].filter(Boolean).join(' · ')}</div>
+      </div>
+      <button class="btn small">${selected ? '✓ Équipée' : owned ? 'Équiper' : (s.cost > 0 ? `${s.cost} ${cur(s.currency || 'auto').icon}` : '🏆 Survie ∞ 50 lignes')}</button>`;
+    card.querySelector('button').addEventListener('click', () => {
+      if (selected) return;
+      if (owned) {
+        store.selectSkin(s.id);
+        sfx.click();
+      } else if ((s.cost || 0) <= 0 && s.id !== 'default') {
+        toast('🏆 Atteins 50 lignes en Survie ∞ pour débloquer cette voiture');
+        return;
+      } else if (store.buySkin(s.id, s.cost, s.currency || 'auto')) {
+        store.selectSkin(s.id);
+        sfx.coin();
+        logEvent('purchase', { item: `skin:${s.id}`, cost: s.cost });
+        toast(`${s.name} achetée et équipée !`);
+        pushCloud();
+      } else {
+        toast(`Il te manque ${s.cost - store.getWallet(s.currency || 'auto')} ${cur(s.currency || 'auto').icon}`);
+        return;
+      }
+      refreshCoins();
+      renderShop();
+    });
+    const cv = card.querySelector('canvas.car-preview'); // v1.3.36 : aperçu animé
+    registerPreview(cv, (tt) => renderCarPreview(cv, s, tt));
+    skinsEl.appendChild(card);
+  }
+  const thEl = $('#shop-themes');
+  if (thEl) {
+    thEl.innerHTML = '';
+    for (const t of THEME_SHOP) {
+      const owned = app.save.themes.includes(t.id);
+      const active = app.save.themeOverride === t.id;
+      const card = document.createElement('div');
+      card.className = 'card shop-card';
+      card.innerHTML = `
+        <canvas class="swatch th-preview" aria-label="Aperçu ${t.name}"></canvas>
+        <div class="card-body">
+          <div class="card-title">${t.name}</div>
+          <div class="card-sub">${t.desc}</div>
+        </div>
+        <button class="btn small">${active ? '✓ Activé' : owned ? 'Activer' : `${t.cost} ${cur(t.currency || 'auto').icon}`}</button>`;
+      card.querySelector('button').addEventListener('click', () => {
+        if (!owned) {
+          if (store.buyTheme(t.id, t.cost, t.currency || 'auto')) {
+            sfx.coin();
+            logEvent('purchase', { item: `theme:${t.id}`, cost: t.cost });
+            toast(`${t.name} acheté !`);
+            pushCloud();
+          } else {
+            toast(`Il te manque ${t.cost - store.getWallet(t.currency || 'auto')} ${cur(t.currency || 'auto').icon}`);
+            return;
+          }
+        } else {
+          store.setThemeOverride(t.id);
+          sfx.click();
+        }
+        refreshCoins();
+        renderShop();
+      });
+      const cv = card.querySelector('canvas.th-preview'); // v1.3.36 : aperçu animé
+      registerPreview(cv, (tt) => renderThemePreview(cv, t.id, undefined, undefined, tt));
+      thEl.appendChild(card);
+    }
+  }
+  const fxEl = $('#shop-effects');
+  fxEl.innerHTML = '';
+  for (const e of EFFECTS) {
+    const owned = app.save.effects.includes(e.id);
+    const active = app.save.selectedEffects.includes(e.id);
+    const card = document.createElement('div');
+    card.className = 'card shop-card';
+    card.innerHTML = `
+      <canvas class="swatch fx-preview" aria-label="Aperçu ${e.name}"></canvas>
+      <div class="card-body">
+        <div class="card-title">${e.name}</div>
+        <div class="card-sub">${e.desc}</div>
+      </div>
+      <button class="btn small">${active ? '✓ Activé' : owned ? 'Activer' : `${e.cost} ${cur(e.currency || 'auto').icon}`}</button>`;
+    card.querySelector('button').addEventListener('click', () => {
+      if (active) {
+        store.toggleEffect(e.id);
+        sfx.click();
+      } else if (owned) {
+        store.toggleEffect(e.id);
+        sfx.click();
+      } else if (store.buyEffect(e.id, e.cost, e.currency || 'auto')) {
+        sfx.coin();
+        logEvent('purchase', { item: `effect:${e.id}`, cost: e.cost });
+        toast(`${e.name} acheté ! Tape « Activer » pour l'utiliser`); // v1.3.28 : jamais activé automatiquement
+        pushCloud();
+      } else {
+        toast(`Il te manque ${e.cost - store.getWallet(e.currency || 'auto')} ${cur(e.currency || 'auto').icon}`);
+        return;
+      }
+      refreshCoins();
+      renderShop();
+    });
+    const cv = card.querySelector('canvas.fx-preview'); // v1.3.36 : aperçu animé
+    registerPreview(cv, (tt) => renderEffectPreview(cv, e, tt));
+    fxEl.appendChild(card);
+  }
+  renderPacks();
+  renderSoundPacks();
+}
+
+export function renderPacks() {
+  const el = $('#shop-packs');
+  if (!el) return;
+  el.innerHTML = '';
+  for (const p of PACKS) {
+    const owned = app.save.packs.includes(p.id);
+    const c = cur(p.currency || 'auto');
+    const card = document.createElement('div');
+    card.className = 'card shop-card';
+    card.innerHTML = `
+      <canvas class="swatch pk-preview" aria-label="Aperçu ${p.name}"></canvas>
+      <div class="card-body">
+        <div class="card-title">${p.name}</div>
+        <div class="card-sub">${p.desc}</div>
+      </div>
+      <button class="btn small">${owned ? '✓ Acheté' : `${p.cost} ${c.icon}`}</button>`;
+    card.querySelector('button').addEventListener('click', () => {
+      if (owned) return;
+      if (store.buyPack(p)) {
+        sfx.coin();
+        logEvent('purchase', { item: `pack:${p.id}`, cost: p.cost, currency: p.currency || 'auto' });
+        toast(`${p.name} acheté ! Contenus débloqués 🎉`);
+        pushCloud();
+      } else {
+        toast(`Il te manque ${p.cost - store.getWallet(p.currency || 'auto')} ${c.icon}`);
+        return;
+      }
+      refreshCoins();
+      renderShop();
+    });
+    const cv = card.querySelector('canvas.pk-preview'); // v1.3.36 : aperçu animé
+    registerPreview(cv, (tt) => renderPackPreview(cv, p, tt));
+    el.appendChild(card);
+  }
+}
+
+export function renderSoundPacks() {
+  const el = $('#shop-sounds');
+  if (!el) return;
+  el.innerHTML = '';
+  for (const sp of SOUND_PACKS) {
+    const owned = app.save.soundPacks.includes(sp.id);
+    const active = app.save.soundPack === sp.id;
+    const c = cur(sp.currency || 'auto');
+    const card = document.createElement('div');
+    card.className = 'card shop-card';
+    card.innerHTML = `
+      <canvas class="swatch snd-preview" aria-label="Aperçu ${sp.name}"></canvas>
+      <div class="card-body">
+        <div class="card-title">${sp.name}</div>
+        <div class="card-sub">${sp.desc}</div>
+      </div>
+      <button class="btn small">${active ? '✓ Actif' : owned ? 'Activer' : `${sp.cost} ${c.icon}`}</button>`;
+    card.querySelector('button').addEventListener('click', () => {
+      if (active) return;
+      if (owned) {
+        store.selectSoundPack(sp.id);
+        applySoundPack(sp.id);
+        sfx.click();
+      } else if (store.buySoundPack(sp)) {
+        store.selectSoundPack(sp.id);
+        applySoundPack(sp.id);
+        sfx.coin();
+        logEvent('purchase', { item: `soundpack:${sp.id}`, cost: sp.cost, currency: sp.currency || 'auto' });
+        toast(`${sp.name} acheté et activé !`);
+        pushCloud();
+      } else {
+        toast(`Il te manque ${sp.cost - store.getWallet(sp.currency || 'auto')} ${c.icon}`);
+        return;
+      }
+      refreshCoins();
+      renderShop();
+    });
+    const cv = card.querySelector('canvas.snd-preview'); // v1.3.36 : aperçu animé
+    registerPreview(cv, (tt) => renderSoundPreview(cv, sp, tt));
+    el.appendChild(card);
+  }
+}
+
+// --- v1.3.36 : Garage (purement visuel) — toutes les voitures possédées, tap = équiper ---
+export function renderGarage() {
+  clearPreviews(); // v1.3.36 : les aperçus du garage sont animés eux aussi
+  const list = $('#garage-list');
+  if (!list) return;
+  list.innerHTML = '';
+  const owned = SKINS.filter((s) => app.save.skins.includes(s.id));
+  if (!owned.length) {
+    list.innerHTML = '<div class="card-sub">Aucune voiture… la berline grise est pourtant déjà à toi 😉</div>';
+    return;
+  }
+  for (const s of owned) {
+    const selected = app.save.skin === s.id;
+    const card = document.createElement('div');
+    card.className = 'card shop-card garage-card' + (selected ? ' selected' : '');
+    // v1.3.50 : le libellé 'photo' est vidé (CAR_STYLE_LABEL.photo = '')
+    card.innerHTML = `
+      <canvas class="swatch garage-preview" aria-label="Aperçu ${s.name}"></canvas>
+      <div class="card-body">
+        <div class="card-title">${selected ? '✓ ' : ''}${escapeHtml(s.name)}</div>
+        <div class="card-sub">${[MODEL_LABEL[s.model] || 'Berline', CAR_STYLE_LABEL[s.style || 'photo']].filter(Boolean).join(' · ')}</div>
+      </div>
+      <button class="btn small">${selected ? '✓ Équipée' : 'Équiper'}</button>`;
+    card.querySelector('button').addEventListener('click', () => {
+      if (selected) return;
+      if (store.selectSkin(s.id)) {
+        sfx.click();
+        toast(`🚗 ${s.name} équipée !`);
+        pushCloud();
+        renderGarage();
+      }
+    });
+    // v1.3.36 : aperçu animé, affiché en plus grand dans le garage (72×84)
+    const cv = card.querySelector('canvas.garage-preview');
+    registerPreview(cv, (tt) => renderCarPreview(cv, s, tt, 72, 84));
+    list.appendChild(card);
+  }
+  // v1.3.49 : le garage montre AUSSI les effets et thèmes achetés
+  const fxEl = $('#garage-effects');
+  if (fxEl) {
+    fxEl.innerHTML = '';
+    const ownedFx = EFFECTS.filter((e) => app.save.effects.includes(e.id));
+    if (!ownedFx.length) {
+      fxEl.innerHTML = '<div class="card-sub">Aucun effet acheté pour l\'instant — voir la boutique 🛒</div>';
+    }
+    for (const e of ownedFx) {
+      const active = app.save.selectedEffects.includes(e.id);
+      const card = document.createElement('div');
+      card.className = 'card shop-card garage-card' + (active ? ' selected' : '');
+      card.innerHTML = `
+        <canvas class="swatch fx-preview" aria-label="Aperçu ${escapeHtml(e.name)}"></canvas>
+        <div class="card-body">
+          <div class="card-title">${active ? '✓ ' : ''}${escapeHtml(e.name)}</div>
+          <div class="card-sub">${escapeHtml(e.desc)}</div>
+        </div>
+        <button class="btn small">${active ? '✓ Activé' : 'Activer'}</button>`;
+      card.querySelector('button').addEventListener('click', () => {
+        store.toggleEffect(e.id);
+        sfx.click();
+        toast(active ? `${e.name} désactivé` : `${e.name} activé !`);
+        pushCloud();
+        renderGarage();
+      });
+      registerPreview(card.querySelector('canvas.fx-preview'), (tt) => renderEffectPreview(card.querySelector('canvas.fx-preview'), e, tt));
+      fxEl.appendChild(card);
+    }
+  }
+  const thEl = $('#garage-themes');
+  if (thEl) {
+    thEl.innerHTML = '';
+    const ownedTh = THEME_SHOP.filter((t) => app.save.themes.includes(t.id));
+    if (!ownedTh.length) {
+      thEl.innerHTML = '<div class="card-sub">Aucun thème acheté pour l\'instant — voir la boutique 🛒</div>';
+    }
+    for (const t of ownedTh) {
+      const active = app.save.themeOverride === t.id;
+      const card = document.createElement('div');
+      card.className = 'card shop-card garage-card' + (active ? ' selected' : '');
+      card.innerHTML = `
+        <canvas class="swatch th-preview" aria-label="Aperçu ${escapeHtml(t.name)}"></canvas>
+        <div class="card-body">
+          <div class="card-title">${active ? '✓ ' : ''}${escapeHtml(t.name)}</div>
+          <div class="card-sub">${escapeHtml(t.desc)}</div>
+        </div>
+        <button class="btn small">${active ? '✓ Activé' : 'Activer'}</button>`;
+      card.querySelector('button').addEventListener('click', () => {
+        store.setThemeOverride(t.id);
+        sfx.click();
+        toast(active ? `Thème ${t.name} retiré (thème du niveau)` : `Thème ${t.name} activé !`);
+        pushCloud();
+        renderGarage();
+      });
+      const cv = card.querySelector('canvas.th-preview');
+      registerPreview(cv, (tt) => renderThemePreview(cv, t.id, undefined, undefined, tt));
+      thEl.appendChild(card);
+    }
+  }
+}

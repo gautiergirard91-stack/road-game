@@ -43,13 +43,43 @@ export function scoreIsPlausible(level, stats) {
   return score <= maxPlausibleScore(level, stats);
 }
 
+// Vitesse de pointe d'un niveau : nominale × bonus PARFAIT (+80 %) × plafond Survie (×2,4).
+export function peakSpeedFor(level) {
+  const base = Number(level && level.speed);
+  const speed = Number.isFinite(base) && base > 0 ? base : 270;
+  const endless = !!(level && level.endless);
+  return speed * (endless ? 2.4 : 1) * 1.8;
+}
+
+// Écart minimal (px) pour que deux lignes restent hors de la fenêtre OK à la vitesse de pointe.
+export function minPlayableGapPx(speed, windows = WINDOWS) {
+  const spd = Number.isFinite(speed) && speed > 0 ? speed : 270;
+  const pass = windows && Number.isFinite(windows.passable) ? windows.passable : WINDOWS.passable;
+  return Math.ceil((pass / 1000) * spd) + 8;
+}
+
+// Fantôme du record : indexé par ligne (_gi), pas par ordre chronologique des taps.
+export function ghostByLine(taps) {
+  const out = [];
+  if (!Array.isArray(taps)) return out;
+  let seq = 0;
+  for (const tp of taps) {
+    if (!tp || tp.miss) continue;
+    const i = Number.isFinite(tp.i) ? tp.i : seq++;
+    if (typeof tp.dt === 'number') out[i] = tp;
+    else out[i] = { dt: 0, a: tp.a };
+  }
+  return out;
+}
+
 export function buildPattern(level, seed, mode = 'auto') {
   const rand = mulberry32(seed);
   let types = Object.keys(level.w || {}).filter((k) => level.w[k] > 0);
   if (!types.length) types = ['dash']; // v1.3.27 : poids corrompus -> dash par défaut
   // v1.3.27 : jamais de boucle infinie, même avec un level bidouillé (lines = NaN/Infinity/énorme)
   const nLines = Math.max(1, Math.min(Math.floor(Number(level.lines)) || 1, 10000));
-  const gapMin = Math.max(260, Number.isFinite(level.gapMin) ? level.gapMin : 540); // v1.3.81 #9 : plancher 260 px — courbe de difficulté lissée (niveaux 6-15)
+  const peakGap = minPlayableGapPx(peakSpeedFor(level));
+  const gapMin = Math.max(260, peakGap, Number.isFinite(level.gapMin) ? level.gapMin : 540); // v1.3.81 #9 + v1.3.103 : jouable même à vitesse bonus
   const gapMax = Number.isFinite(level.gapMax) && level.gapMax >= gapMin ? level.gapMax : gapMin + 180;
   const axle = () => (mode === 'auto' ? 'rear' : rand() < 0.5 ? 'front' : 'rear');
   const lines = [];
@@ -72,7 +102,7 @@ export function buildPattern(level, seed, mode = 'auto') {
     dist += gap;
     lines.push({ type, dist, axle: axle() });
     if (rand() < Math.min(level.pDouble || 0, 0.35)) { // v1.3.96 : pDouble plafonné à 0,35, boss compris
-      dist += 130;
+      dist += Math.max(130, peakGap); // v1.3.103 : double jouable à vitesse de pointe (bonus + Survie)
       lines.push({ type: 'dash', dist, axle: axle() });
     }
   }

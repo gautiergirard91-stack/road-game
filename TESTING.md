@@ -1,6 +1,6 @@
 # 🔔 BLOC DE RAPPEL — checklist de test après CHAQUE mise à jour
 
-> Version de référence : **v1.3.102**, cache **`roadtap-v108`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
+> Version de référence : **v1.3.103**, cache **`roadtap-v109`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
 
 ## 1. Arrêter l'ancien serveur
 
@@ -19,10 +19,20 @@ python3 -m http.server 8080
 
 `http://localhost:8080` puis **Ctrl+Shift+R** (obligatoire après un bump de `CACHE`). Téléphone (même Wi-Fi) : `http://<IP-du-PC>:8080`.
 
-## 4. Checklist v1.3.102 (~10 min)
+## 4. Checklist v1.3.103 (~10 min)
+
+### Correctifs v1.3.103
+- [ ] En partie, `#hud-score` affiche les points (plus le chrono). Le chrono reste dans `#hud-time`
+- [ ] Pause / onglet caché : musique coupée, reprise au retour
+- [ ] Pilote : un swipe ne compte plus comme un tap de ligne
+- [ ] Dépassement : points + vitesse, combo inchangé
+- [ ] Bloqué dans le trafic : −1 ❤️, la partie continue s’il reste des vies
+- [ ] Niveau 4 : passage piéton inchangé (tap ignoré pendant la traversée)
+
+## 4bis. Checklist v1.3.102 (~10 min)
 
 ### Menu et compte
-- [ ] Menu : ▶ Jouer, Défi du jour, Boutique, Classement, Plus. Pied : `v1.3.102` + pastille serveur
+- [ ] Menu : ▶ Jouer, Défi du jour, Boutique, Classement, Plus. Pied : `v1.3.103` + pastille serveur
 - [ ] Paramètres → Infos : liens Confidentialité (`privacy.html`) et Conditions d’utilisation (`cgu.html`), lisibles, avec retour au jeu
 - [ ] ▶ Jouer et le tutoriel marchent **sans compte ni pseudo**
 - [ ] Plus : Garage, Défis, Replays, Tutoriel, Succès, Paramètres. Retour → Plus

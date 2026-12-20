@@ -1,5 +1,5 @@
 import { THEMES, SKINS, WINDOWS } from './data.js';
-import { buildPattern, judge, pointsFor, maxMissesFor, axleDelta, mulberry32, levelSeed, makeInputBuffer } from './core.js';
+import { buildPattern, judge, pointsFor, maxMissesFor, axleDelta, mulberry32, levelSeed, makeInputBuffer, minPlayableGapPx, peakSpeedFor } from './core.js';
 
 const RESULT_STYLE = {
   perfect: { label: 'PARFAIT', color: '#ffd54a' },
@@ -37,6 +37,20 @@ export function frontGuideY(wheelY, bodyH) {
 const ONCOMING_LANE = 0.28;
 const BLOCK_RANGE = 240;
 const GRACE_SECONDS = 1.0;
+
+function readSafeInset(side) {
+  if (typeof document === 'undefined' || !document.body) return 0;
+  try {
+    const probe = document.createElement('div');
+    probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;padding-${side}:env(safe-area-inset-${side}, 0px)`;
+    document.body.appendChild(probe);
+    const v = parseFloat(getComputedStyle(probe).getPropertyValue(`padding-${side}`)) || 0;
+    probe.remove();
+    return v;
+  } catch {
+    return 0;
+  }
+}
 
 function hexToRgb(hex) {
   const n = parseInt(hex.slice(1), 16);
@@ -768,8 +782,9 @@ export class Game {
 
   resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+    const w = Math.round((vv && vv.width) || window.innerWidth);
+    const h = Math.round((vv && vv.height) || window.innerHeight);
     this.w = w;
     this.h = h;
     this.canvas.width = Math.round(w * dpr);
@@ -779,7 +794,11 @@ export class Game {
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.roadW = Math.max(240, Math.min(w * 0.74, 460));
     this.roadX = (w - this.roadW) / 2;
-    this.wheelY = Math.round(h * 0.78);
+    const safeBottom = readSafeInset('bottom');
+    const safeTop = readSafeInset('top');
+    const playH = Math.max(320, h - safeBottom);
+    this.wheelY = Math.round(Math.min(playH * 0.78, h - safeBottom - 72));
+    if (this.wheelY < safeTop + 160) this.wheelY = Math.round(h * 0.78);
     const m = MODELS[this.skin ? this.skin.model : 'berline'] || MODELS.berline;
     this.frontAxleY = frontGuideY(this.wheelY, m.bodyH);
   }
@@ -794,7 +813,6 @@ export class Game {
     this.replayIdx = 0;
     this.replayMarks = []; // v1.3.95 : marqueurs visuels des taps en mode replay (où/quand)
     this.lines = buildPattern(this.level, seed, this.mode).map((l, i) => ({ _gi: i, // v1.3.82 #3 : index pour le fantôme du record
-      type: l.type,
       type: l.type,
       dist: l.dist,
       axle: l.axle,
@@ -895,7 +913,7 @@ export class Game {
     this.stats.misses++;
     this.combo = 0;
     this.penaltyMs += 500; // v1.3.77 : raté = +0,5 s au chrono (mode unique, toujours)
-    this.replay.taps.push({ a: axle, miss: 1, t: Math.round(this.time * 1000) }); // v1.3.79 : raté enregistré dans le replay
+    this.replay.taps.push({ a: axle, miss: 1, i: line && Number.isFinite(line._gi) ? line._gi : undefined, t: Math.round(this.time * 1000) }); // v1.3.79 : raté enregistré dans le replay
     if (this.speedrun) {
       // v1.3.19 : un raté = TOUTE la vitesse accumulée est perdue
       this.bonusSpeed = 0;
@@ -989,7 +1007,8 @@ export class Game {
           this.stats.lines++; // v1.3.35
           if (this.remaining === 0) this.lastResolveMs = (this.elapsed + this.penaltyMs / 1000) * 1000; // v1.3.78 : dernier tap
         }
-        return;
+        if (this.pendingContinue || !this.running) return;
+        break; // v1.3.103 : un raté par frame, mais trafic/piéton continuent (plus de frame sautée)
       }
     }
     if (this.pendingStray > 0) {
@@ -1063,9 +1082,11 @@ export class Game {
       levelSeed(`${this.level.id}#${++this.chunkN}`, this.mode), // v1.3.51 : tronçons déterministes aussi
       this.mode
     );
-    const offset = last.dist + 400;
+    const peakGap = minPlayableGapPx(peakSpeedFor({ ...this.level, speed: Math.max(this.level.speed, this.effSpeed || this.level.speed) }));
+    const offset = last.dist + Math.max(400, peakGap);
     for (const l of chunk) {
-      this.lines.push({ type: l.type, dist: l.dist + offset, axle: l.axle, hits: { front: null, rear: null }, state: 'pending', result: null, flash: 0, glow: 0 });
+      const gi = this.lines.length;
+      this.lines.push({ _gi: gi, type: l.type, dist: l.dist + offset, axle: l.axle, hits: { front: null, rear: null }, state: 'pending', result: null, flash: 0, glow: 0 });
     }
     this.remaining += chunk.length;
   }
@@ -1273,9 +1294,13 @@ export class Game {
         if (this.tutorial) {
           this.slow = 0.3;
         } else {
-          this.stats.score = this.score;
-          this.finish('traffic');
-          return;
+          // v1.3.103 : rester bloqué coûte une vie (comme un raté), plus une mort sèche hors système de cœurs
+          this.registerMiss(null, 'rear');
+          this.slow = 0.5;
+          this.slowCause = 'traffic';
+          if (this.blocker) this.blocker.grace = 0;
+          this.bonusSpeed = 0;
+          if (this.pendingContinue || !this.running) return;
         }
       }
     } else if (this.autoStop) {
@@ -1315,13 +1340,12 @@ export class Game {
       const bonus = 50 + this.combo * 5;
       this.score += bonus;
       this.stats.score = this.score;
-      this.combo++;
-      this.bestCombo = Math.max(this.bestCombo, this.combo);
-      if (this.speedrun) this.bonusSpeed = Math.min(this.bonusSpeed + 30, this.level.speed * 0.8); // dépassement = PARFAIT
+      // v1.3.103 : le dépassement donne des points et de la vitesse, sans gonfler le combo (réservé aux PARFAIT de ligne)
+      if (this.speedrun) this.bonusSpeed = Math.min(this.bonusSpeed + 30, this.level.speed * 0.8);
       this.popups.push({ text: `DÉPASSEMENT +${bonus}`, y: this.wheelY - 120, life: 0.9, color: '#54f0ff' });
       if (!this.access.reduceAnims) this.shake = Math.max(this.shake, 4); // v1.3.80 #15
       this.audio.perfect?.();
-      this.onJudge({ result: 'perfect', pts: bonus, combo: this.combo, score: this.score, overtake: true });
+      this.onJudge({ result: 'good', pts: bonus, combo: this.combo, score: this.score, overtake: true });
     }
   }
 
@@ -1339,6 +1363,7 @@ export class Game {
 
   spawnLine(type, distAhead) {
     this.lines.push({
+      _gi: this.lines.length,
       type,
       dist: this.distance + distAhead,
       axle: 'rear',
@@ -1407,88 +1432,21 @@ export class Game {
     }
   }
 
-  tap(zone = 'rear', auto = false, fromBuffer = false, inputLatencyMs = 0, tapPos = null) { // v1.3.94 : latence d'entrée ; v1.3.95 : position du tap (marqueurs replay)
-    if (this.replayPlay && !auto) return; // v1.3.79 : en mode replay, les entrées joueur sont ignorées
-    if (!this.running || this.paused || this.tutHold) return;
-    const axle = this.mode === 'auto' ? 'rear' : zone;
-    const pos = (!auto && tapPos && isFinite(tapPos.x) && isFinite(tapPos.y)) ? { x: Math.min(1, Math.max(0, tapPos.x)), y: Math.min(1, Math.max(0, tapPos.y)) } : null; // v1.3.95 : clamp [0,1]
-    // v1.3.102 : tant que le piéton n'a pas fini de traverser, un tap joueur est ignoré
-    // (pas de « PASSAGE CÉDÉ », pas de clic dans le vide, pas de buffer coyote).
-    // La ligne se joue ensuite, quand les bandes atteignent les roues.
-    if (!auto && this.autoStop && this.ped) {
-      this.audio.tap?.();
-      return;
-    }
-    if (!auto && !fromBuffer && this.inputBuffer) this.inputBuffer.push(this.time * 1000, axle); // v1.3.82 #2 : coyote à l'instant du tap, pas reculé du délai pipeline
-    const speed = this.effSpeed;
-    // v1.3.27 : voiture à l'arrêt (piéton) -> effSpeed = 0 -> tout tap est un "clic dans le vide"
-    // (sinon dtMs = 0/0 = NaN et le jugement crashait)
-    if (!(speed > 0)) {
-      // Replay d'anciens runs : un tap auto à l'arrêt peut encore solder le passage.
-      if (auto && this.autoStop) {
-        const cw = this.lines.find((l) => l.type === 'crosswalk' && l.state === 'pending' && !l.hits[axle]);
-        if (cw) {
-          const dy = this.distance - cw.dist + this.axleDelta(axle);
-          if (Math.abs(dy) <= 320) {
-            cw.hits[axle] = 'good';
-            cw.state = this.axles.every((a) => cw.hits[a]) ? 'resolved' : 'pending';
-            if (cw.state === 'resolved') {
-              this.remaining--;
-              this.stats.lines++;
-              if (this.remaining === 0) this.lastResolveMs = (this.elapsed + this.penaltyMs / 1000) * 1000;
-            }
-            cw.result = 'good';
-            this.replay.taps.push({ a: axle, cw: 1, t: Math.round(this.time * 1000), ...(pos ? { x: pos.x, y: pos.y } : {}) });
-            cw.flash = this.access.reduceAnims ? 0 : 0.3;
-            this.audio.good?.();
-            this.onJudge({ result: 'good', pts: 0, combo: this.combo, score: this.score, axle, type: 'crosswalk', lineDone: cw.state === 'resolved' });
-            return;
-          }
-        }
-      }
-      this.audio.tap?.();
-      this.pendingStray = 0.25;
-      return;
-    }
-    const missPx = (speed * this.windows.passable) / 1000;
+  nearestPending(axle, distance) {
     let best = null;
     let bestAd = Infinity;
     for (const line of this.lines) {
       if (line.state !== 'pending' || line.hits[axle]) continue;
-      const ad = Math.abs(this.distance - line.dist + this.axleDelta(axle));
+      const ad = Math.abs(distance - line.dist + this.axleDelta(axle));
       if (ad < bestAd) {
         bestAd = ad;
         best = line;
       }
     }
-    if (!best || bestAd > missPx) {
-      // v1.3.82 #2 : buffer d'input — un tap jusqu'à 120 ms avant la fenêtre est rejugé à son instant réel (coyote)
-      const bt = (!auto && !fromBuffer && this.inputBuffer) ? this.inputBuffer.consume(this.time * 1000, axle) : null;
-      if (bt != null) {
-        const saveD = this.distance;
-        this.distance = saveD - (this.effSpeed * (this.time * 1000 - bt)) / 1000;
-        const hit = this.tap(axle, true, true);
-        this.distance = saveD;
-        if (hit) return true;
-      }
-      this.audio.tap?.();
-      this.pendingStray = 0.25;
-      return;
-    }
-    const ay = this.lineAxleY(axle);
-    const dy = this.distance - best.dist + this.axleDelta(axle);
-    // v1.3.97 : this.distance est la frame dessinée, celle que le doigt vise. Le délai
-    // event.timeStamp → handler (il) ne l'a pas fait avancer : le soustraire poussait le
-    // PARFAIT APRÈS la ligne, et l'écart en pixels grandit avec la vitesse (niv. 3 pire que le 1).
-    // La calibration manuelle (latencyOffsetMs) reste, elle.
-    const dtMs = (dy / speed) * 1000 - (this.access.latencyOffsetMs || 0);
-    const result = judge(dtMs, this.windows);
-    if (!result) {
-      // garde-fou : aucun jugement valide -> clic dans le vide
-      this.audio.tap?.();
-      this.pendingStray = 0.25;
-      return;
-    }
+    return { best, bestAd };
+  }
+
+  applyJudgment(best, axle, dtMs, result, pos) {
     best.hits[axle] = result;
     best.state = this.axles.every((a) => best.hits[a]) ? 'resolved' : 'pending';
     if (best.state === 'resolved') {
@@ -1505,33 +1463,98 @@ export class Game {
       pts = Math.max(1, Math.round(pts * 0.2));
       label = `RALENTI ${label}`;
     } else if (result === 'perfect') {
-      // le combo ne monte QUE sur un PARFAIT (le dépassement compte aussi, voir swipeLeft)
       this.combo++;
       this.bestCombo = Math.max(this.bestCombo, this.combo);
-      // v1.3.19 : speedrun — chaque PARFAIT ajoute de la vitesse (plafond +80 %)
       if (this.speedrun) this.bonusSpeed = Math.min(this.bonusSpeed + 30, this.level.speed * 0.8);
     }
     this.score += pts;
     this.stats.score = this.score;
     this.stats.reactions.push(Math.abs(dtMs));
-    this.stats.reactionsSigned.push(dtMs); // v1.3.78 : dtMs signé conservé (biais ±ms)
-    this.replay.taps.push({ a: axle, dt: Math.round(dtMs * 10) / 10, t: Math.round(this.time * 1000), ...(pos ? { x: pos.x, y: pos.y } : {}) }); // v1.3.79 + v1.3.95 : x/y du tap
+    this.stats.reactionsSigned.push(dtMs);
+    this.replay.taps.push({ a: axle, i: best._gi, dt: Math.round(dtMs * 10) / 10, t: Math.round(this.time * 1000), ...(pos ? { x: pos.x, y: pos.y } : {}) });
     if (result === 'perfect') this.stats.perfects++;
     else if (result === 'good') this.stats.goods++;
     else this.stats.passables++;
+    const ay = this.lineAxleY(axle);
     this.popups.push({
       text: `${axle === 'front' ? 'AV ' : 'AR '}${label} +${pts}`,
       y: ay - 70,
       life: 0.8,
       color: RESULT_STYLE[result].color,
     });
-    if (this.hasEffect('shake') && !this.access.reduceAnims) this.shake = 5; // v1.3.80 #15
-    if (result === 'perfect' && typeof navigator !== 'undefined' && navigator.vibrate && this.access.vibrate !== false) navigator.vibrate([15, 15, 15]); // v1.3.82 #7 : PARFAIT = double pulsation
+    if (this.hasEffect('shake') && !this.access.reduceAnims) this.shake = 5;
+    if (result === 'perfect' && typeof navigator !== 'undefined' && navigator.vibrate && this.access.vibrate !== false) navigator.vibrate([15, 15, 15]);
     if (this.hasEffect('confetti') && result === 'perfect') this.spawnConfetti();
     this.audio[result]?.();
-    if (result === 'perfect' && typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(15);
     this.onJudge({ result, pts, combo: this.combo, score: this.score, axle, type: best.type, lineDone: best.state === 'resolved' });
-    return true; // v1.3.82 #2 : un jugement a eu lieu (buffer)
+    return true;
+  }
+
+  judgeAtDistance(axle, distance, pos) {
+    const speed = this.effSpeed;
+    if (!(speed > 0)) return false;
+    const missPx = (speed * this.windows.passable) / 1000;
+    const { best, bestAd } = this.nearestPending(axle, distance);
+    if (!best || bestAd > missPx) return false;
+    const dy = distance - best.dist + this.axleDelta(axle);
+    const dtMs = (dy / speed) * 1000 - (this.access.latencyOffsetMs || 0);
+    const result = judge(dtMs, this.windows);
+    if (!result) return false;
+    return this.applyJudgment(best, axle, dtMs, result, pos);
+  }
+
+  tap(zone = 'rear', auto = false, fromBuffer = false, inputLatencyMs = 0, tapPos = null, atMs = null) { // v1.3.94 : latence d'entrée ; v1.3.95 : position du tap (marqueurs replay)
+    if (this.replayPlay && !auto) return; // v1.3.79 : en mode replay, les entrées joueur sont ignorées
+    if (!this.running || this.paused || this.tutHold) return;
+    const axle = this.mode === 'auto' ? 'rear' : zone;
+    const pos = (!auto && tapPos && isFinite(tapPos.x) && isFinite(tapPos.y)) ? { x: Math.min(1, Math.max(0, tapPos.x)), y: Math.min(1, Math.max(0, tapPos.y)) } : null; // v1.3.95 : clamp [0,1]
+    // v1.3.102 : tant que le piéton n'a pas fini de traverser, un tap joueur est ignoré
+    if (!auto && this.autoStop && this.ped) {
+      this.audio.tap?.();
+      return;
+    }
+    const tapClock = Number.isFinite(atMs) ? atMs : this.time * 1000;
+    if (!auto && !fromBuffer && this.inputBuffer) this.inputBuffer.push(tapClock, axle);
+    const speed = this.effSpeed;
+    if (!(speed > 0)) {
+      if (auto && this.autoStop) {
+        const cw = this.lines.find((l) => l.type === 'crosswalk' && l.state === 'pending' && !l.hits[axle]);
+        if (cw) {
+          const dy = this.distance - cw.dist + this.axleDelta(axle);
+          if (Math.abs(dy) <= 320) {
+            cw.hits[axle] = 'good';
+            cw.state = this.axles.every((a) => cw.hits[a]) ? 'resolved' : 'pending';
+            if (cw.state === 'resolved') {
+              this.remaining--;
+              this.stats.lines++;
+              if (this.remaining === 0) this.lastResolveMs = (this.elapsed + this.penaltyMs / 1000) * 1000;
+            }
+            cw.result = 'good';
+            this.replay.taps.push({ a: axle, i: cw._gi, cw: 1, t: Math.round(this.time * 1000), ...(pos ? { x: pos.x, y: pos.y } : {}) });
+            cw.flash = this.access.reduceAnims ? 0 : 0.3;
+            this.audio.good?.();
+            this.onJudge({ result: 'good', pts: 0, combo: this.combo, score: this.score, axle, type: 'crosswalk', lineDone: cw.state === 'resolved' });
+            return;
+          }
+        }
+      }
+      this.audio.tap?.();
+      if (!this.autoStop) this.pendingStray = 0.25; // v1.3.103 : pas de cœur perdu à l'arrêt
+      return;
+    }
+    let judgeDist = this.distance;
+    if (Number.isFinite(atMs) && atMs < this.time * 1000) {
+      judgeDist = this.distance - (speed * (this.time * 1000 - atMs)) / 1000;
+    }
+    if (this.judgeAtDistance(axle, judgeDist, pos)) return true;
+    // v1.3.103 : coyote sans muter this.distance — on rejoue le tap à son instant réel
+    const bt = (!auto && !fromBuffer && this.inputBuffer) ? this.inputBuffer.consume(this.time * 1000, axle) : null;
+    if (bt != null) {
+      const histDist = this.distance - (speed * (this.time * 1000 - bt)) / 1000;
+      if (this.judgeAtDistance(axle, histDist, pos)) return true;
+    }
+    this.audio.tap?.();
+    this.pendingStray = 0.25;
   }
 
   finish(completedOrReason) {

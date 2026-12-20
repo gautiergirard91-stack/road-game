@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { judge, pointsFor, buildPattern, coinsForResult, accuracy, avgReaction, biasReaction, continueCost, maxMissesFor, firstClearBonus, isPerfectClear, perfectClearBonus, axleDelta, mulberry32, dayKey, weekKey, dailyChallenge, weeklyQuests, fmtTime, scoreIsPlausible, maxPlausibleScore } from '../js/core.js';
+import { judge, pointsFor, buildPattern, coinsForResult, accuracy, avgReaction, biasReaction, continueCost, maxMissesFor, firstClearBonus, isPerfectClear, perfectClearBonus, axleDelta, mulberry32, dayKey, weekKey, dailyChallenge, weeklyQuests, fmtTime, scoreIsPlausible, maxPlausibleScore, ghostByLine, minPlayableGapPx, peakSpeedFor } from '../js/core.js';
 import { LEVELS, WINDOWS, MAX_MISSES, CONTINUE_BASE_COST, SKINS, EFFECTS, ACHIEVEMENTS, CURRENCIES, DIFFICULTIES, THEME_SHOP, PACKS, SOUND_PACKS } from '../js/data.js';
 
 assert.equal(judge(0), 'perfect');
@@ -188,6 +188,25 @@ for (const l of LEVELS) {
   assert.equal(scoreIsPlausible(lvl, { score: maxPlausibleScore(lvl, { lines: 10 }), lines: 10 }), true);
   assert.equal(scoreIsPlausible(lvl, { score: maxPlausibleScore(lvl, { lines: 10 }) + 1, lines: 10 }), false);
   assert.equal(scoreIsPlausible(lvl, { score: -1, lines: 10 }), false);
+}
+
+{
+  const g = ghostByLine([{ a: 'rear', dt: 12, i: 2 }, { miss: 1 }, { a: 'front', dt: -8, i: 0 }]);
+  assert.equal(g[2].dt, 12, 'fantôme indexé par ligne');
+  assert.equal(g[0].dt, -8, 'fantôme AV sur la bonne ligne');
+  const legacy = ghostByLine([{ a: 'rear', dt: 5 }, { miss: 1 }, { a: 'rear', dt: 9 }]);
+  assert.equal(legacy[0].dt, 5);
+  assert.equal(legacy[1].dt, 9, 'anciens replays : index séquentiel hors ratés');
+  assert.ok(peakSpeedFor(LEVELS[14]) > LEVELS[14].speed, 'vitesse de pointe > nominale');
+  assert.ok(minPlayableGapPx(peakSpeedFor(LEVELS[14])) > 130, 'double 130 px trop court à vitesse de pointe niv. 15');
+  for (const level of LEVELS) {
+    const pattern = buildPattern(level, 99);
+    const peak = peakSpeedFor(level);
+    for (let i = 1; i < pattern.length; i++) {
+      const gapMs = ((pattern[i].dist - pattern[i - 1].dist) / peak) * 1000;
+      assert.ok(gapMs > WINDOWS.passable, `niveau ${level.id}: écart jouable à vitesse de pointe (${Math.round(gapMs)} ms)`);
+    }
+  }
 }
 
 console.log('OK - tous les tests passent (' + LEVELS.length + ' niveaux vérifiés)');

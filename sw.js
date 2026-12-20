@@ -1,4 +1,4 @@
-const CACHE = 'roadtap-v108';
+const CACHE = 'roadtap-v109';
 
 const ASSETS = [
   './',
@@ -8,6 +8,18 @@ const ASSETS = [
   './privacy.html',
   './cgu.html',
   './js/main.js',
+  './js/state.js',
+  './js/dom.js',
+  './js/cloud-sync.js',
+  './js/ui-leaderboard.js',
+  './js/ui-progress.js',
+  './js/ui-shop.js',
+  './js/session.js',
+  './js/ui-settings.js',
+  './js/ui-auth.js',
+  './js/replays-ui.js',
+  './js/input.js',
+  './js/pwa.js',
   './js/game.js',
   './js/data.js',
   './js/core.js',

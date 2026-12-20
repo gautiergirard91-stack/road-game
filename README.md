@@ -2,7 +2,7 @@
 
 Jeu d'arcade de rythme **façon Piano Tiles** : une voiture roule sur une route et le joueur tape au moment où les **roues atteignent une ligne blanche**. Jugement PARFAIT / BIEN / OK, combo sur PARFAIT, score et chrono.
 
-Version courante : **v1.3.102** (`js/config.js`), cache service worker **`roadtap-v108`**, sonde `version.json` = `1.3.102`.
+Version courante : **v1.3.103** (`js/config.js`), cache service worker **`roadtap-v109`**, sonde `version.json` = `1.3.103`.
 
 Le jeu est une **PWA** vanilla (HTML5 Canvas 2D + modules ES, zéro dépendance, zéro build) : jouable dans un navigateur moderne, installable, hors ligne après le premier chargement. Hébergé sur [https://roadtap.uk](https://roadtap.uk). Publiable sur Google Play via TWA une fois les Digital Asset Links finalisés.
 
@@ -52,7 +52,14 @@ js/appcheck.js           App Check : header X-Firebase-AppCheck sur les appels R
 js/tutorial.js           Tutoriel d'accueil + leçons 4 / 6 / 11
 js/config.js             Config Firebase publique + VERSION — voir docs/FIREBASE.md
 js/ads.js                Stub : rewarded retiré (v1.3.96)
-js/main.js               UI, boucle, menus
+js/main.js               Point d'entrée : boot + câblage des écrans
+js/state.js              État de session partagé
+js/dom.js                Helpers DOM
+js/session.js            Partie, tutoriel, fin de run, boucle
+js/input.js              Tactile, clavier, swipe
+js/ui-*.js               Menus, boutique, classement, paramètres, compte
+js/cloud-sync.js         Push cloud pull-merge-push
+js/pwa.js                Sonde de version + reset SW
 manifest.webmanifest     Manifeste PWA
 sw.js                    Service worker — bumper CACHE à chaque déploiement
 version.json             Sonde anti-SW-obsolète (même version que VERSION)
