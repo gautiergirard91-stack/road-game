@@ -2,7 +2,7 @@
 
 Jeu d'arcade de rythme **façon Piano Tiles** : une voiture roule sur une route et le joueur tape au moment où les **roues atteignent une ligne blanche**. Jugement PARFAIT / BIEN / OK, combo sur PARFAIT, score et chrono.
 
-Version courante : **v1.3.103** (`js/config.js`), cache service worker **`roadtap-v109`**, sonde `version.json` = `1.3.103`.
+Version courante : **v1.3.104** (`js/config.js`), cache service worker **`roadtap-v110`**, sonde `version.json` = `1.3.104`.
 
 Le jeu est une **PWA** vanilla (HTML5 Canvas 2D + modules ES, zéro dépendance, zéro build) : jouable dans un navigateur moderne, installable, hors ligne après le premier chargement. Hébergé sur [https://roadtap.uk](https://roadtap.uk). Publiable sur Google Play via TWA une fois les Digital Asset Links finalisés.
 
@@ -69,6 +69,7 @@ icons/                   Icônes PWA
 docs/                    GAME_DESIGN, QA, MARKETING, LEGAL, MONETIZATION, FIREBASE, SECURITY
 PRIVACY.md / privacy.html  Politique de confidentialité (https://roadtap.uk/privacy.html)
 CGU.md / cgu.html          Conditions d’utilisation (https://roadtap.uk/cgu.html)
+MENTIONS_LEGALES.md / mentions-legales.html  Mentions légales (https://roadtap.uk/mentions-legales.html)
 tests/                   core, smoke, tutorial, break, auth, appcheck
 tools/                   audit.mjs, make_icons.py, make_store_assets.py, balance_sim.mjs
 store/                   Bannière + captures placeholder
@@ -97,7 +98,7 @@ Le jeu reste un site ; un AAB TWA l’ouvre en plein écran. Compte Play Console
 
 Dépôt déjà en place : `CNAME` = `roadtap.uk`, `.nojekyll`, Pages sur `main` / racine, DNS Cloudflare CNAME `@` → `gautiergirard91-stack.github.io` en **DNS only**. `.well-known/assetlinks.json` et la copie racine `assetlinks.json` utilisent `uk.roadtap.game`. Seule l’URL `https://roadtap.uk/.well-known/assetlinks.json` sert à la TWA. L’empreinte SHA-256 est encore `REMPLACER_PAR_L_EMPREINTE_SHA256_DE_LA_CLE_DE_SIGNATURE` — à remplacer avec la clé Play, jamais une valeur inventée.
 
-Bubblewrap : `bubblewrap init --manifest https://roadtap.uk/manifest.webmanifest` (application ID `uk.roadtap.game`) puis `bubblewrap build`. Fiche store : `https://roadtap.uk/privacy.html` + `cgu.html`, pas de pub, pas d’achat in-app. Mentions éditeur encore à compléter (`docs/LEGAL.md`).
+Bubblewrap : `bubblewrap init --manifest https://roadtap.uk/manifest.webmanifest` (application ID `uk.roadtap.game`) puis `bubblewrap build`. Fiche store : `https://roadtap.uk/privacy.html` + `cgu.html` + `mentions-legales.html`, pas de pub, pas d’achat in-app. Contact public : `contact@roadtap.uk`. Éditeur anonyme LCEN (`docs/LEGAL.md`).
 
 Mises à jour web : bumper `VERSION` (`js/config.js`), `CACHE` (`sw.js`, `roadtap-vN` +1) et `version.json`, puis pousser. Rebuild TWA seulement si manifest/domaine change.
 

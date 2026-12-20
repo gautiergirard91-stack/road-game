@@ -1,6 +1,6 @@
 # 🔔 BLOC DE RAPPEL — checklist de test après CHAQUE mise à jour
 
-> Version de référence : **v1.3.103**, cache **`roadtap-v109`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
+> Version de référence : **v1.3.104**, cache **`roadtap-v110`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
 
 ## 1. Arrêter l'ancien serveur
 
@@ -19,7 +19,14 @@ python3 -m http.server 8080
 
 `http://localhost:8080` puis **Ctrl+Shift+R** (obligatoire après un bump de `CACHE`). Téléphone (même Wi-Fi) : `http://<IP-du-PC>:8080`.
 
-## 4. Checklist v1.3.103 (~10 min)
+## 4. Checklist v1.3.104 (~10 min)
+
+### Pages légales v1.3.104
+- [ ] Paramètres → Infos : Confidentialité, Conditions d’utilisation **et** Mentions légales, lisibles, retour au jeu
+- [ ] `cgu.html` : plus de `[À COMPLÉTER PAR L’ÉDITEUR]` ni de bandeau brouillon ; éditeur anonyme LCEN ; `contact@roadtap.uk`
+- [ ] `mentions-legales.html` : éditeur, hébergement (GitHub Pages, Cloudflare, Firebase), propriété intellectuelle, lien confidentialité
+- [ ] `privacy.html` : contact RGPD `contact@roadtap.uk` ; lien vers les mentions légales
+- [ ] Aucune erreur console sur le jeu ni sur les trois pages légales
 
 ### Correctifs v1.3.103
 - [ ] En partie, `#hud-score` affiche les points (plus le chrono). Le chrono reste dans `#hud-time`
@@ -32,8 +39,8 @@ python3 -m http.server 8080
 ## 4bis. Checklist v1.3.102 (~10 min)
 
 ### Menu et compte
-- [ ] Menu : ▶ Jouer, Défi du jour, Boutique, Classement, Plus. Pied : `v1.3.103` + pastille serveur
-- [ ] Paramètres → Infos : liens Confidentialité (`privacy.html`) et Conditions d’utilisation (`cgu.html`), lisibles, avec retour au jeu
+- [ ] Menu : ▶ Jouer, Défi du jour, Boutique, Classement, Plus. Pied : `v1.3.104` + pastille serveur
+- [ ] Paramètres → Infos : liens Confidentialité (`privacy.html`), Conditions d’utilisation (`cgu.html`) et Mentions légales (`mentions-legales.html`), lisibles, avec retour au jeu
 - [ ] ▶ Jouer et le tutoriel marchent **sans compte ni pseudo**
 - [ ] Plus : Garage, Défis, Replays, Tutoriel, Succès, Paramètres. Retour → Plus
 - [ ] Classement s’ouvre sans compte (lecture). « Mon pseudo » : Google + pseudo pour y apparaître. Pas de case opt-in

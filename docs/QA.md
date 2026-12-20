@@ -1,6 +1,6 @@
 # ✅ Assurance qualité
 
-> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.103** (`CACHE` `roadtap-v109`, `version.json` `1.3.103`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.103 restent décochées tant que la QA appareil n’a pas été faite.
+> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.104** (`CACHE` `roadtap-v110`, `version.json` `1.3.104`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.104 restent décochées tant que la QA appareil n’a pas été faite.
 
 ## Processus de test
 
@@ -910,3 +910,14 @@ Ouvrir une issue GitHub avec : comportement attendu / observé, appareil + navig
 - [ ] Pilote : swipe gauche = dépassement, sans juger une ligne au même geste.
 - [ ] Rester derrière une voiture en Pilote : perte d’un cœur, pas game over immédiat si vies restantes.
 - [ ] Menus, boutique, garage, paramètres, niveau 1 et niveau 4 : aucune erreur console.
+
+## v1.3.104 — pages légales Play
+
+- CGU finalisées : éditeur personne physique non professionnelle, anonymat LCEN art. 6 III-2, contact `contact@roadtap.uk`. Plus de placeholders ni de bandeau brouillon.
+- Nouvelle page `mentions-legales.html` (hébergement GitHub Pages, Cloudflare, Firebase `europe-west1`).
+- Confidentialité : `contact@roadtap.uk` pour les demandes RGPD, lien vers les mentions légales.
+- Paramètres → Infos : lien Mentions légales à côté de Confidentialité et CGU. SW `roadtap-v110`.
+- [ ] Paramètres → Infos : les trois liens s’ouvrent (`privacy.html`, `cgu.html`, `mentions-legales.html`), accents lisibles, bouton retour au jeu.
+- [ ] `cgu.html` et `mentions-legales.html` : pas de nom civil ni d’adresse postale de l’éditeur ; contact `contact@roadtap.uk` ; anonymat LCEN indiqué.
+- [ ] `privacy.html` : contact RGPD `contact@roadtap.uk` et lien Mentions légales.
+- [ ] Pages légales : aucune erreur console.
