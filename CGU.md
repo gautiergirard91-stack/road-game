@@ -1,18 +1,21 @@
 # Conditions d’utilisation — Road Tap Racer
 
-**Dernière mise à jour : v1.3.101**
+**Dernière mise à jour : v1.3.104**
 
 Ces conditions s’appliquent au jeu **Road Tap Racer**, jouable sur [https://roadtap.uk](https://roadtap.uk) et, le cas échéant, via l’application Android `uk.roadtap.game`.
 
-Ce texte est un brouillon opérationnel. Il n’est pas un conseil juridique. L’éditeur doit le relire, compléter son identité, et le faire valider avant publication Play Store.
-
 ## 1. Éditeur
 
-- **Nom / raison sociale :** `[À COMPLÉTER PAR L’ÉDITEUR]`
-- **Adresse :** `[À COMPLÉTER PAR L’ÉDITEUR]`
-- **Contact :** `[À COMPLÉTER PAR L’ÉDITEUR]` — en attendant, une issue sur le dépôt GitHub du projet.
+Le site [https://roadtap.uk](https://roadtap.uk) et le jeu **Road Tap Racer** sont édités par une **personne physique**, à titre **non professionnel**.
 
-La politique de confidentialité est ici : [PRIVACY.md](https://roadtap.uk/PRIVACY.md).
+Conformément à l’article 6 III-2 de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l’économie numérique (LCEN), l’éditeur a choisi de **conserver l’anonymat**. Les éléments permettant de l’identifier ont été communiqués à l’hébergeur, qui les tient à la disposition des autorités compétentes.
+
+- **Contact :** [contact@roadtap.uk](mailto:contact@roadtap.uk)
+- **Autre canal :** issues sur le dépôt GitHub du projet
+
+Les mentions légales (hébergement, propriété intellectuelle) : [mentions-legales.html](https://roadtap.uk/mentions-legales.html).
+
+La politique de confidentialité est ici : [privacy.html](https://roadtap.uk/privacy.html).
 
 ## 2. Acceptation
 
@@ -53,7 +56,7 @@ Le jeu est fourni « en l’état ». L’hébergement web, Firebase ou le rése
 
 ## 8. Données personnelles
 
-Le traitement des données est décrit dans [PRIVACY.md](https://roadtap.uk/PRIVACY.md) (Firebase europe-west1, pas de pub, pas de lecture des contacts). Pour l’effacement d’un compte cloud ou d’un score : issue GitHub, traitement sous 30 jours, comme indiqué dans la politique de confidentialité.
+Le traitement des données est décrit dans [privacy.html](https://roadtap.uk/privacy.html) (Firebase europe-west1, pas de pub, pas de lecture des contacts). Pour l’effacement d’un compte cloud ou d’un score : écrire à [contact@roadtap.uk](mailto:contact@roadtap.uk) ou ouvrir une issue GitHub. Traitement sous 30 jours, comme indiqué dans la politique de confidentialité.
 
 ## 9. Responsabilité
 
@@ -61,7 +64,7 @@ Dans les limites autorisées par la loi, l’éditeur n’est pas responsable de
 
 ## 10. Droit applicable
 
-Droit français, sous réserve des règles impératives du pays où tu résides. En cas de litige, contacte d’abord l’éditeur.
+Droit français, sous réserve des règles impératives du pays où tu résides. En cas de litige, contacte d’abord l’éditeur à [contact@roadtap.uk](mailto:contact@roadtap.uk).
 
 ## 11. Modifications
 

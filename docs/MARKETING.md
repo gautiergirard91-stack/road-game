@@ -23,7 +23,7 @@
   > EN short: "Tap when the wheels hit the line! 15 levels, 3 difficulties, leaderboard, offline play."
 - **Mots-clés ASO** : jeu de rythme, réflexes, arcade, score, voiture, conduite, classement, hors ligne / rhythm game, reflexes, arcade, driving, leaderboard, offline.
 
-La fiche store ne peut pas être publiée tant que les captures réelles, l’empreinte SHA-256 Play dans les Digital Asset Links, et l’identité éditeur dans `CGU.md` ne sont pas prêts.
+La fiche store ne peut pas être publiée tant que les captures réelles et l’empreinte SHA-256 Play dans les Digital Asset Links ne sont pas prêts. Les pages légales (CGU, confidentialité, mentions légales) et le contact `contact@roadtap.uk` sont en place (`docs/LEGAL.md`).
 
 ## Assets déjà générés (`store/`, régénérés via `python3 tools/make_store_assets.py`)
 

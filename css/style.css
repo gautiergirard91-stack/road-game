@@ -1114,6 +1114,9 @@ canvas.swatch.garage-preview {
 }
 
 .settings-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
   font-size: 13px;
   color: #b8c4e8;
   margin: 10px 0 0;
@@ -1122,7 +1125,7 @@ canvas.swatch.garage-preview {
 .settings-legal a {
   color: #54f0ff;
   display: inline-block;
-  padding: 10px 4px;
+  padding: 10px 0;
   min-height: 44px;
 }
 
