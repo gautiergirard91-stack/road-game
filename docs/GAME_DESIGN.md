@@ -1,6 +1,6 @@
 # 🎨 Direction artistique & Level design
 
-État décrit : **v1.3.102**.
+État décrit : **v1.3.103**.
 
 ## Direction artistique
 
@@ -44,7 +44,7 @@ Hors `LEVELS` : Survie ∞ (id 99, vitesse 300, génération qui continue), Week
 - **Permis A** : niveaux 6–10, 5 vies, chaque ligne deux fois (défaut gauche = AV, droite = AR).
 - **Pilote** : niveaux 11–15, 5 vies, Permis A + voies manuelles (◀ doubler, ▶ revenir). Rester à gauche = voiture de face.
 
-**Règles communes** : PARFAIT ±45 / BIEN ±100 / OK ±160 ms ; combo ×(1 + 0,05·combo, max ×3) **uniquement sur PARFAIT** ; raté = −1 ❤️ et **+0,5 s** ; dernier raté = Continuer **+2 s** (hors classement). Mode unique score + chrono.
+**Règles communes** : PARFAIT ±45 / BIEN ±100 / OK ±160 ms ; combo ×(1 + 0,05·combo, max ×3) **uniquement sur PARFAIT de ligne** ; raté = −1 ❤️ et **+0,5 s** ; dernier raté = Continuer **+2 s** (hors classement). Mode unique score + chrono. Dépassement Pilote : points + vitesse, combo inchangé. Bloqué dans le trafic : −1 ❤️.
 
 **Gains** (`coinsForResult`) : `round(score/8) + 3×PARFAIT + (terminé ? 100+20×min(id,15) : 0)` + bonus full PARFAIT `300+60×min(id,15)`. Premier clear : `150+30×min(id,15)`. Week-end : ×2. Bonus réaction possible ensuite. Les ids 100 et 900 utilisent le plafond 15.
 

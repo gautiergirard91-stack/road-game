@@ -1,6 +1,6 @@
 # ✅ Assurance qualité
 
-> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.102** (`CACHE` `roadtap-v108`, `version.json` `1.3.102`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.102 restent décochées tant que la QA appareil n’a pas été faite.
+> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.103** (`CACHE` `roadtap-v109`, `version.json` `1.3.103`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.103 restent décochées tant que la QA appareil n’a pas été faite.
 
 ## Processus de test
 
@@ -897,3 +897,16 @@ Ouvrir une issue GitHub avec : comportement attendu / observé, appareil + navig
 - [ ] Au lancement d’un niveau, la musique démarre sans saccade ; les premiers combos ne cassent plus le groove. Tic coché / décoché : le bip suit toujours l’option.
 - [ ] Niveau 4 : la voiture d’en face s’arrête et ne percute plus le piéton.
 - [ ] Niveau 4 : à l’arrêt, taper avant que le piéton ait fini ne valide pas la ligne et ne fait pas perdre de cœur. Après le passage, taper quand les bandes sont sur les roues.
+
+## v1.3.103 — audit jouabilité, audio, modules
+
+- HUD : le score reste affiché pendant la partie (le chrono n’écrase plus `#hud-score`).
+- Fantôme du record indexé par ligne ; doubles jouables à vitesse de pointe ; coyote sans muter `distance`.
+- Pilote : le tap est jugé au relâchement pour ne pas confondre swipe et ligne ; dépassement sans combo gratuit ; trafic = −1 vie.
+- Pause / onglet caché : AudioContext suspendu. Push cloud sérialisé.
+- `js/main.js` découpé en modules ES (zéro build). SW `roadtap-v109`.
+- [ ] En partie, le score HUD monte à chaque ligne ; le chrono reste à droite.
+- [ ] Pause puis reprise : musique et jeu reviennent ensemble.
+- [ ] Pilote : swipe gauche = dépassement, sans juger une ligne au même geste.
+- [ ] Rester derrière une voiture en Pilote : perte d’un cœur, pas game over immédiat si vies restantes.
+- [ ] Menus, boutique, garage, paramètres, niveau 1 et niveau 4 : aucune erreur console.

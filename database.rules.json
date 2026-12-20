@@ -39,7 +39,7 @@
       ".read": true,
       "$day": {
         "$id": {
-          ".write": "!data.exists() && newData.exists() && newData.hasChildren(['pseudo','score','mode','date']) && auth != null && newData.child('uid').val() == auth.uid && newData.child('score').val() <= 1000000 && newData.child('pseudo').val().length <= 16 && newData.child('aids').val() != true && newData.child('wideWindows').val() != true"
+          ".write": "!data.exists() && newData.exists() && newData.hasChildren(['pseudo','score','mode','date']) && auth != null && newData.child('uid').val() == auth.uid && newData.child('score').val() <= 1000000 && newData.child('pseudo').val().length <= 16 && newData.child('aids').val() != true && newData.child('wideWindows').val() != true && (!newData.child('target').exists() || (newData.child('mode').val() == 'duel' && newData.child('target').val().length <= 16 && newData.child('levelId').exists()))"
         },
         ".indexOn": [
           "score"

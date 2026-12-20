@@ -182,10 +182,26 @@ function step(game, seconds, tapper) {
   game.tSame = 9999;
   game.sameDir.push({ p: game.distance + game.wheelY - 100, v: game.level.speed * 0.5, color: '#fff', w: 60, overtaken: false, grace: 0 });
   assert.equal(game.blocker, null, 'pas encore de bloqueur proche (hors BLOCK_RANGE)');
+  game.combo = 4;
   game.swipeLeft();
   assert.equal(game.stats.overtakes, 1, "dépassement dès l'arrivée à l'écran");
   assert.equal(game.laneTarget, 0.28, 'voie de gauche visée');
   assert.ok(events.judge.some((e) => e.overtake), 'événement overtake émis');
+  assert.equal(game.combo, 4, 'dépassement ne gonfle plus le combo');
+}
+
+{
+  // v1.3.103 : bloqué dans le trafic = −1 vie, plus une mort sèche
+  const { game, events } = makeGame(LEVELS[10], 'pilote');
+  game.start();
+  game.tSame = 9999;
+  game.sameDir.push({ p: game.distance + 80, v: game.level.speed * 0.4, color: '#fff', w: 60, overtaken: false, grace: 2 });
+  game.blocker = game.sameDir[0];
+  game.slow = 0.01;
+  game.updateTraffic(0.05);
+  assert.ok(game.running, 'le trafic ne termine plus la partie d’un coup');
+  assert.equal(game.stats.misses, 1, 'blocage trafic = 1 raté');
+  assert.ok(events.miss >= 1, 'onMiss appelé');
 }
 
 {
@@ -535,9 +551,10 @@ for (const l of [...LEVELS, ENDLESS_LEVEL]) renderThemePreview(fakeCanvas(), l.t
 
   assert.equal(canSubmitToLeaderboard({ pseudo: 'A', uid: 'u1', lineBeat: false }), true, 'tic décoché : partie propre encore éligible si compte lié');
   assert.equal(canSubmitToLeaderboard({ pseudo: 'A', uid: 'u1' }), true, 'tic allumé : éligible si compte lié');
-  const mainSrc = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = readFileSync(new URL('../js/session.js', import.meta.url), 'utf8');
   assert.ok(!/canSubmitToLeaderboard\([^)]*lineBeat/.test(mainSrc), 'l’envoi classement ne lit pas lineBeat');
-  assert.ok(mainSrc.includes('const scoreBoard = !isReplay && !usedContinue && plausible && canSubmitToLeaderboard(save);'), 'envoi score = compte lié + partie propre');
+  assert.ok(mainSrc.includes('const scoreBoard = !isReplay && !usedContinue && plausible && canSubmitToLeaderboard(app.save);'), 'envoi score = compte lié + partie propre');
+  assert.ok(!mainSrc.includes('hudScore.textContent = fmtTime'), 'le HUD score n’est plus écrasé par le chrono');
 }
 
 console.log('OK - smoke test moteur : 12 scénarios sans crash, mécaniques vérifiées');

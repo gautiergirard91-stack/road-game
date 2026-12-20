@@ -25,6 +25,26 @@ export function unlockAudio() {
   }
 }
 
+export function pauseAudio() {
+  try {
+    stopMusic();
+    clearLineBeats();
+    if (ctx && ctx.state === 'running') ctx.suspend();
+  } catch {
+    /* audio indisponible */
+  }
+}
+
+export function resumeAudio() {
+  try {
+    const c = ac();
+    if (c && c.state === 'suspended') c.resume();
+    if (musicOn && enabled) startMusic();
+  } catch {
+    /* audio indisponible */
+  }
+}
+
 function tone(freq, dur, type = 'sine', vol = 0.18, when = 0, slide = 0) {
   if (!enabled) return;
   try {

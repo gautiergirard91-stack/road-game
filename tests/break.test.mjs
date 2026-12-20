@@ -29,6 +29,18 @@ const lb = await import('../js/leaderboard.js');
 const { Game } = await import('../js/game.js');
 lb._setWriteGap(0); // tests : rate-limit client désactivé par défaut (testé à part en section BC)
 
+async function loadAllJs() {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const dir = fileURLToPath(new URL('../js/', import.meta.url));
+  const ui = new Set(['main.js', 'state.js', 'dom.js', 'cloud-sync.js', 'ui-leaderboard.js', 'ui-progress.js', 'ui-shop.js', 'session.js', 'ui-settings.js', 'ui-auth.js', 'replays-ui.js', 'input.js', 'pwa.js']);
+  return [...ui].map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
+}
+const ALL_JS_RAW = await loadAllJs();
+const APP_IDS = ['continuesThisRun', 'lbLevelFilter', 'lbFiltersLoaded', 'pendingPiloteTap', 'pendingAfterPseudo', 'currentScreen', 'currentLevel', 'previewAnims', 'pointerStart', 'pointerLast', 'settingsFrom', 'inputLatAvg', 'cloudPushing', 'pseudoForced', 'swipeFired', 'lbFilter', 'lbSort', 'lbScope', 'shopCat', 'hudTimer', 'keyCapture', 'calibTimer', 'tutActive', 'lastShare', 'lastRun', 'rafId', 'lastT', 'game', 'save', 'tut', 'calib'];
+const ALL_JS = APP_IDS.reduce((src, id) => src.replaceAll(`app.${id}`, id), ALL_JS_RAW);
+
 let passed = 0;
 function ok(name, cond) {
   assert.ok(cond, name);
@@ -562,7 +574,7 @@ console.log('P. v1.3.38 : UN SEUL bouton Google « Connexion Google » (plus de 
 {
   const fs2 = await import('node:fs');
   const html = fs2.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const mainSrc = fs2.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const authSrc = fs2.readFileSync(new URL('../js/auth.js', import.meta.url), 'utf8');
   ok('index.html : bouton libellé « Connexion Google » SANS « (popup) »', html.includes('Connexion Google') && !html.includes('(popup)'));
   ok('index.html : plus de conteneur gsi-btn', !html.includes('gsi-btn'));
@@ -576,7 +588,7 @@ console.log('Q. v1.3.39 : options d\'accessibilité aussi dans le menu pause (pr
 {
   const fs3 = await import('node:fs');
   const html = fs3.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const mainSrc = fs3.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   // v1.3.52 : les options d'accessibilité ont QUITTÉ la pause (elles vivent dans ⚙️ Paramètres, préfixe s-)
   const pauseHtml = html.slice(html.indexOf('id="pause-overlay"'), html.indexOf('id="continue-overlay"'));
   ok('plus de p-opt-* dans la pause (remplacé par le bouton Paramètres)', !pauseHtml.includes('p-opt-') && pauseHtml.includes('btn-pause-settings'));
@@ -599,7 +611,7 @@ console.log('Q. v1.3.39 : options d\'accessibilité aussi dans le menu pause (pr
 console.log('R. v1.3.40 : jouer SANS compte (local), Google requis seulement pour cloud+classement, reset à 0 à la déconnexion, fusion à la reconnexion');
 {
   const fs4 = await import('node:fs');
-  const mainSrc = fs4.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
 
   // on joue avec seulement un pseudo (plus besoin d'uid)
   ok('ensurePseudoThen : v1.3.84 jouer requiert connexion Google (uid) ET pseudo', /function ensurePseudoThen\(fn\) \{\s*\/\/ v1\.3\.84[\s\S]*?if \(save\.uid && save\.pseudo\) \{/.test(mainSrc));
@@ -800,7 +812,7 @@ console.log('W. v1.3.45 : wideWindows hors classement en ligne (garde client + f
 {
   const fs5 = await import('node:fs');
   const html = fs5.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const mainSrc = fs5.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const rules = fs5.readFileSync(new URL('../database.rules.json', import.meta.url), 'utf8');
   const core = await import('../js/core.js');
 
@@ -855,7 +867,7 @@ console.log('X. v1.3.46 : beat GD calé sur chaque ligne (lineBeat) + niveau wee
   ok('scheduleLineBeat/clearLineBeats headless (sans AudioContext) -> pas de crash', true);
 
   const fs6 = await import('node:fs');
-  const mainSrc = fs6.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   ok('renderLbLevelFilter inclut le niveau 🎉 Week-end (WEEKEND_LEVEL)', mainSrc.includes('String(WEEKEND_LEVEL.id)') && mainSrc.includes('Week-end'));
   ok('filterLevel("100") garde les entrées week-end du classement', lb.filterLevel([{ levelId: 100, score: 5 }, { levelId: 3, score: 9 }], '100').length === 1);
 }
@@ -885,7 +897,7 @@ console.log('Y. v1.3.47 : menu Paramètres (accessibilité/audio/version/serveur
 
   const fs7 = await import('node:fs');
   const html = fs7.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const mainSrc = fs7.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   let allIds = true;
   for (const id of ['screen-settings', 'btn-settings', 'btn-settings-back', 's-opt-widewindows', 's-opt-colorblind', 's-opt-zones-h', 'btn-set-sound', 'btn-set-music', 'btn-key-front', 'btn-key-rear', 'btn-key-swipe', 'key-capture-hint', 'set-version', 'set-server', 'btn-set-refresh']) {
     if ((html.match(new RegExp(`id="${id}"`, 'g')) || []).length !== 1) { allIds = false; console.log('  id manquant ou en double:', id); }
@@ -918,7 +930,7 @@ console.log('Z. v1.3.48 : « Meilleur combo » retiré de l\'écran de fin + ré
 
   // écran de fin : plus de « Meilleur combo »
   const fs8 = await import('node:fs');
-  const mainSrc = fs8.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   ok('main.js : « Meilleur combo » supprimé du over-stats', !mainSrc.includes('Meilleur combo'));
   ok('main.js : bonus réactivité câblé (reactionBonus + label ⚡)', mainSrc.includes('reactionBonus(coins, stats)') && mainSrc.includes('réactivité +${rb.pct}%'));
 
@@ -958,7 +970,7 @@ console.log('AA. v1.3.49 : touche « recommencer » bindable + boutons de souris
 
   const fs9 = await import('node:fs');
   const html = fs9.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const mainSrc = fs9.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   ok('index.html : btn-key-retry + garage-effects + garage-themes présents', html.includes('id="btn-key-retry"') && html.includes('id="garage-effects"') && html.includes('id="garage-themes"'));
   ok('main.js : retry câblé (settings + keydown + souris) et garage effets/thèmes rendus', mainSrc.includes("'btn-key-retry', 'retry'") && mainSrc.includes('MOUSE_CODES') && mainSrc.includes("action === 'retry'") && mainSrc.includes("$('#garage-effects')") && mainSrc.includes("$('#garage-themes')"));
 }
@@ -967,7 +979,7 @@ console.log('AB. v1.3.50 : « Photo réaliste » supprimé, tagline supprimée, 
 {
   const fsA = await import('node:fs');
   const html = fsA.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const mainSrc = fsA.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const gameSrc = fsA.readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
   const lbSrc = fsA.readFileSync(new URL('../js/leaderboard.js', import.meta.url), 'utf8');
   const css = fsA.readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
@@ -1025,7 +1037,7 @@ console.log('AD. v1.3.52 : pause embarque Paramètres (plus d\'accessibilité da
 {
   const fsB = await import('node:fs');
   const html = fsB.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const mainSrc = fsB.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const pauseHtml = html.slice(html.indexOf('id="pause-overlay"'), html.indexOf('id="continue-overlay"'));
   ok('pause-overlay : bouton ⚙️ Paramètres présent, bloc p-opt-* supprimé', pauseHtml.includes('id="btn-pause-settings"') && !pauseHtml.includes('p-opt-'));
   ok('plus aucun p-opt-* dans tout le HTML', !html.includes('p-opt-'));
@@ -1038,7 +1050,7 @@ console.log('AE. v1.3.53 : Son/Musique retirés du menu principal (dans Paramèt
 {
   const fsC = await import('node:fs');
   const html = fsC.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const mainSrc = fsC.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const menuHtml = html.slice(html.indexOf('id="screen-menu"'), html.indexOf('id="screen-levels"'));
   ok('menu principal : plus de btn-sound/btn-music (dans ⚙️ Paramètres)', !menuHtml.includes('id="btn-sound"') && !menuHtml.includes('id="btn-music"'));
   ok('Paramètres conserve btn-set-sound/btn-set-music', html.includes('id="btn-set-sound"') && html.includes('id="btn-set-music"'));
@@ -1048,7 +1060,7 @@ console.log('AE. v1.3.53 : Son/Musique retirés du menu principal (dans Paramèt
 console.log('AF. v1.3.54 -> v1.3.68 : speedrun n\'est PLUS verrouillé à Permis A (toutes difficultés, Auto école comprise)');
 {
   const fsD = await import('node:fs');
-  const mainSrc = fsD.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const gameSrc = fsD.readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
   const html = fsD.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   ok('game.js : speedrun garde la difficulté demandée (plus de force permisA)', !gameSrc.includes("this.speedrun ? 'permisA'") && gameSrc.includes("this.mode = opts.mode || 'auto'"));
@@ -1070,7 +1082,7 @@ console.log('AH. v1.3.56 : nettoyage check de nuit (modale/boutons/CSS morts ret
 {
   const fsF = await import('node:fs');
   const html = fsF.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const mainSrc = fsF.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const css = fsF.readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
   const lbSrc = fsF.readFileSync(new URL('../js/leaderboard.js', import.meta.url), 'utf8');
 
@@ -1103,7 +1115,7 @@ console.log('AH. v1.3.56 : nettoyage check de nuit (modale/boutons/CSS morts ret
 console.log('AI. v1.3.57 : touches sauvegardées AVEC LE COMPTE (backup local roadtap_keys_v1_<uid|pseudo>, conservées à la déconnexion, portées par le cloud)');
 {
   const fsG = await import('node:fs');
-  const mainSrc = fsG.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const storeSrc = fsG.readFileSync(new URL('../js/store.js', import.meta.url), 'utf8');
 
   // 1) dès qu'on rebind une touche avec un compte posé, la backup compte est écrite
@@ -1141,7 +1153,7 @@ console.log('AJ. v1.3.58 : diagnostic serveur détaillé — ping avec cause (ok
 {
   const fsH = await import('node:fs');
   const html = fsH.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const mainSrc = fsH.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const lbSrc = fsH.readFileSync(new URL('../js/leaderboard.js', import.meta.url), 'utf8');
   const ac = await import('../js/appcheck.js');
 
@@ -1181,7 +1193,7 @@ console.log('AJ. v1.3.58 : diagnostic serveur détaillé — ping avec cause (ok
 console.log('AK. v1.3.59 : sur 401/403 le ping sonde AVEC jeton auth (authProbe) pour distinguer règles-auth vs App Check Enforce sans token');
 {
   const fsI = await import('node:fs');
-  const mainSrc = fsI.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const lbSrc = fsI.readFileSync(new URL('../js/leaderboard.js', import.meta.url), 'utf8');
 
   ok('leaderboard.js : ping(idToken) + authProbe enregistré sur 401/403', lbSrc.includes('export async function ping(idToken)') && lbSrc.includes('authProbe'));
@@ -1233,7 +1245,7 @@ console.log('AL. v1.3.60 : la site key App Check = la clé Enterprise « roadtap
 console.log('AM. v1.3.62 : 401 même connecté = App Check Enforce sans token — l\'UI affiche maintenant l\'état du token (OK/KO + lastError), et appCheckHeader a un timeout borné');
 {
   const fsK = await import('node:fs');
-  const mainSrc = fsK.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const acSrc = fsK.readFileSync(new URL('../js/appcheck.js', import.meta.url), 'utf8');
   const ac = await import('../js/appcheck.js');
 
@@ -1258,7 +1270,7 @@ console.log('AN. v1.3.63 : FIREBASE_APP_ID (ID d\'application de l\'app web) pas
   const cfg = await import('../js/config.js');
   const acSrc = fsL.readFileSync(new URL('../js/appcheck.js', import.meta.url), 'utf8');
   const authSrc = fsL.readFileSync(new URL('../js/auth.js', import.meta.url), 'utf8');
-  const mainSrc = fsL.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const ac = await import('../js/appcheck.js');
 
   ok('config.js : FIREBASE_APP_ID exporté (placeholder documenté, publique)', 'FIREBASE_APP_ID' in cfg && acSrc.includes('FIREBASE_APP_ID'));
@@ -1280,7 +1292,7 @@ console.log('AO. v1.3.65 : liste du joueur — tuto raccourci (9 étapes, ❤ r�
   const fsM = await import('node:fs');
   const coreSrc = fsM.readFileSync(new URL('../js/core.js', import.meta.url), 'utf8');
   const gameSrc = fsM.readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
-  const mainSrc = fsM.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const tutSrc = fsM.readFileSync(new URL('../js/tutorial.js', import.meta.url), 'utf8');
   const audioSrc = fsM.readFileSync(new URL('../js/audio.js', import.meta.url), 'utf8');
 
@@ -1314,7 +1326,7 @@ console.log('AP. v1.3.66 : liste du joueur (2/2) — prix boutique x3, affichage
 {
   const fsN = await import('node:fs');
   const data = await import('../js/data.js');
-  const mainSrc = fsN.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const lbSrc = fsN.readFileSync(new URL('../js/leaderboard.js', import.meta.url), 'utf8');
   const css = fsN.readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
   const dataSrc = fsN.readFileSync(new URL('../js/data.js', import.meta.url), 'utf8');
@@ -1367,7 +1379,7 @@ console.log('AP. v1.3.66 : liste du joueur (2/2) — prix boutique x3, affichage
 console.log('AQ. v1.3.67 : classement — 1 entrée par joueur (meilleur score/temps/réaction), filtre niveau « 🌐 Tous niveaux » toujours sélectionné à l\'ouverture, libellés de niveau fiables, message dédié quand un niveau filtré est vide');
 {
   const fsO = await import('node:fs');
-  const mainSrc = fsO.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const lbSrc = fsO.readFileSync(new URL('../js/leaderboard.js', import.meta.url), 'utf8');
 
   // dédoublonnage : score (max), speedrun (min timeMs), réaction (min avgMs), clé uid > pseudo
@@ -1418,7 +1430,7 @@ console.log('AQ. v1.3.67 : classement — 1 entrée par joueur (meilleur score/t
 console.log('AR. v1.3.68 : speedrun en Auto école (toutes difficultés), onglet Speedrun retiré du classement, colonnes score + ⏱ temps par difficulté, toast si score non envoyé');
 {
   const fsP = await import('node:fs');
-  const mainSrc = fsP.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const lbSrc = fsP.readFileSync(new URL('../js/leaderboard.js', import.meta.url), 'utf8');
   const css = fsP.readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
 
@@ -1448,7 +1460,7 @@ console.log('AR. v1.3.68 : speedrun en Auto école (toutes difficultés), onglet
 console.log('AS. v1.3.69 : faux 401 au 1er ping (jeton App Check pas encore prêt au chargement) -> warmAppCheck au boot + pingServer() avec retry 401 une fois');
 {
   const fsQ = await import('node:fs');
-  const mainSrc = fsQ.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const acSrc = fsQ.readFileSync(new URL('../js/appcheck.js', import.meta.url), 'utf8');
   const ac = await import('../js/appcheck.js');
 
@@ -1465,7 +1477,7 @@ console.log('AS. v1.3.69 : faux 401 au 1er ping (jeton App Check pas encore prê
 console.log('AT. v1.3.70 : classement en 2 colonnes triables (Score ⇄ Temps persisté), rang du joueur affiché en fin de partie, toast si l\'envoi est refusé (403)');
 {
   const fsR = await import('node:fs');
-  const mainSrc = fsR.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const lbSrc = fsR.readFileSync(new URL('../js/leaderboard.js', import.meta.url), 'utf8');
   const html = fsR.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
@@ -1484,7 +1496,7 @@ console.log('AT. v1.3.70 : classement en 2 colonnes triables (Score ⇄ Temps pe
 
   // UI : bouton tri + persistance + colonnes
   ok('index.html : bouton #lb-sort + ligne #over-rank (écran de fin)', html.includes('id="lb-sort"') && html.includes('id="over-rank"'));
-  ok('main.js : lbSort persisté dans roadtap_lb_filters_v1 + handler on(\'lb-sort\') + label MAJ à l\'ouverture', mainSrc.includes("let lbSort = 'score'") && mainSrc.includes('sort: lbSort') && mainSrc.includes("on('lb-sort', 'click'") && mainSrc.includes("$('#lb-sort')"));
+  ok('main.js : lbSort persisté dans roadtap_lb_filters_v1 + handler on(\'lb-sort\') + label MAJ à l\'ouverture', (mainSrc.includes("let lbSort = 'score'") || mainSrc.includes("lbSort: 'score'")) && mainSrc.includes('sort: lbSort') && mainSrc.includes("on('lb-sort', 'click'") && mainSrc.includes("$('#lb-sort')"));
   ok('main.js : renderLeaderboard trie via sortLbRows(top, lbSort, timeByPlayer) puis slice(0,50), branche normale = getAll(lbFilter)+dedupe', mainSrc.includes('leaderboard.sortLbRows(top, lbSort, timeByPlayer)') && mainSrc.includes('await leaderboard.getAll(lbFilter)') && mainSrc.includes("dedupeByPlayer(leaderboard.filterLevel(all, lbLevelFilter), 'score')"));
 
   // rang en fin de partie + toast si refus d'écriture
@@ -1496,7 +1508,7 @@ console.log('AT. v1.3.70 : classement en 2 colonnes triables (Score ⇄ Temps pe
 console.log('AU. v1.3.71 : rang écran de fin fiable — attendre la fin de l\'envoi (await submitP/submitSrP) + 2e lecture après 1,2 s avant le repli « pas encore visible »');
 {
   const fsU = await import('node:fs');
-  const mainSrc = fsU.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
 
   ok('main.js : promesses d\'envoi capturées (let submitP / let submitSrP, assignées sur leaderboard)', mainSrc.includes('let submitP = null;') && mainSrc.includes('let submitSrP = null;') && mainSrc.includes('submitP = leaderboard') && mainSrc.includes('submitSrP = leaderboard'));
   ok('main.js : le bloc #over-rank ATTEND l\'envoi avant de lire le rang (await submitP / await submitSrP)', mainSrc.includes('await submitP') && mainSrc.includes('await submitSrP'));
@@ -1529,7 +1541,7 @@ console.log('AV. v1.3.72 : le service worker ne touche plus aux requêtes cross-
 console.log('AW. v1.3.73 : speedrun d\'un niveau verrouillé tant qu\'il n\'a pas été terminé en mode NORMAL + tri ⚡ Réaction (3e état du bouton Trier)');
 {
   const fsW = await import('node:fs');
-  const mainSrc = fsW.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const lbSrc = fsW.readFileSync(new URL('../js/leaderboard.js', import.meta.url), 'utf8');
 
   // tri réaction fonctionnel
@@ -1556,7 +1568,7 @@ console.log('AW. v1.3.73 : speedrun d\'un niveau verrouillé tant qu\'il n\'a pa
 console.log('AX. v1.3.74 : temps speedrun conservés PAR NIVEAU — getSpeedrunAll ne dédoublonne plus globalement, getSpeedrunTop filtre avant dedupe, colonne ⏱ affiche le niveau du temps en « Tous niveaux »');
 {
   const fsX = await import('node:fs');
-  const mainSrc = fsX.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const lbSrc = fsX.readFileSync(new URL('../js/leaderboard.js', import.meta.url), 'utf8');
 
   // fonctionnel : MÊME joueur, temps sur 3 niveaux -> tous conservés, filtres par niveau OK
@@ -1590,7 +1602,7 @@ console.log('AX. v1.3.74 : temps speedrun conservés PAR NIVEAU — getSpeedrunA
 console.log('AY. v1.3.75 : saisie clavier dans les champs (pseudo/ami) non bloquée par le handler jeu + ami supprimé ne revient pas (tombstones cloud)');
 {
   const fsY = await import('node:fs');
-  const mainSrc = fsY.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const storeSrc = fsY.readFileSync(new URL('../js/store.js', import.meta.url), 'utf8');
 
   // clavier : garde "champ de saisie" dans le handler keydown, AVANT keyToAction/preventDefault
@@ -1618,7 +1630,7 @@ console.log('AY. v1.3.75 : saisie clavier dans les champs (pseudo/ami) non bloqu
 console.log('AZ. v1.3.76 : voies manuelles (swipe → / ➡ pour revenir, plus de retour auto) + alerte voiture de face + Z/S/flèches + zones gauche/droite par défaut + musique ancrée sur les lignes');
 {
   const fsZ = await import('node:fs');
-  const mainSrc = fsZ.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const gameSrc = fsZ.readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
   const audioSrc = fsZ.readFileSync(new URL('../js/audio.js', import.meta.url), 'utf8');
   const tutSrc = fsZ.readFileSync(new URL('../js/tutorial.js', import.meta.url), 'utf8');
@@ -1662,7 +1674,7 @@ console.log('AZ. v1.3.76 : voies manuelles (swipe → / ➡ pour revenir, plus d
 console.log('BA. v1.3.77 : MODE UNIQUE (standard+speedrun fusionnés) — chrono + pénalités de temps partout, plus de sélecteur de mode');
 {
   const fsB = await import('node:fs');
-  const mainSrc = fsB.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const gameSrc = fsB.readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
   const html = fsB.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
@@ -1742,7 +1754,7 @@ console.log('BB. v1.3.78 : mesure au dernier tap + départage des égalités + a
   }
 
   // --- main.js : envois enrichis + départage écran de fin + indicateur ±ms ---
-  const mainSrc2 = fsB2.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc2 = ALL_JS;
   ok('main.js : submitScore/submitSpeedrun envoient lines: linesCount + misses + biasMs (+ avgMs/score côté speedrun)',
     (mainSrc2.match(/lines: linesCount/g) || []).length >= 2 && (mainSrc2.match(/biasMs: biasReaction\(stats\)/g) || []).length === 2 && mainSrc2.includes('misses: stats.misses || 0'));
   ok('main.js : over-rank + branche reaction utilisent compareEntries (≥3 appels)', (mainSrc2.match(/compareEntries\(a, b, '(score|time|reaction)'\)/g) || []).length >= 3);
@@ -1754,7 +1766,7 @@ console.log('BC. v1.3.79 : replays vérifiables (#30) — enregistrement taps, h
 {
   const fsB3 = await import('node:fs');
   const gameSrc = fsB3.readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
-  const mainSrc = fsB3.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const storeSrc = fsB3.readFileSync(new URL('../js/store.js', import.meta.url), 'utf8');
   const lbSrc = fsB3.readFileSync(new URL('../js/leaderboard.js', import.meta.url), 'utf8');
   const html = fsB3.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -1772,7 +1784,7 @@ console.log('BC. v1.3.79 : replays vérifiables (#30) — enregistrement taps, h
     return r && r.timeMs === 9000 && r.taps.length === 1;
   })());
   ok('main.js : replayHash (SHA-256 crypto.subtle + repli FNV 64 hex) + hash ajouté aux 2 envois + lastRun + btn-replay',
-    mainSrc.includes('crypto.subtle.digest') && (mainSrc.match(/hash: replayHashHex/g) || []).length === 2 && mainSrc.includes('let lastRun = null;') && mainSrc.includes("on('btn-replay', 'click'") && html.includes('id="btn-replay"'));
+    mainSrc.includes('crypto.subtle.digest') && (mainSrc.match(/hash: replayHashHex/g) || []).length === 2 && (mainSrc.includes('let lastRun = null;') || mainSrc.includes('lastRun: null')) && mainSrc.includes("on('btn-replay', 'click'") && html.includes('id="btn-replay"'));
   ok('main.js : startLevel(level, replayRep) + badge ▶ REPLAY + entrée joueur ignorée en replay (pointerdown + clavier)',
     mainSrc.includes('function startLevel(level, replayRep = null)') && mainSrc.includes('▶ REPLAY ·') && mainSrc.includes('if (game && game.replayPlay) return; // v1.3.79 : replay = lecture seule') && mainSrc.includes("game.replayPlay && action !== 'retry'"));
   ok('leaderboard.js : rate-limit doux client — MIN_WRITE_GAP_MS 3000 + gap check dans submitScore ET submitSpeedrun + _setLastWriteAt exporté',
@@ -1804,7 +1816,7 @@ console.log('BC. v1.3.79 : replays vérifiables (#30) — enregistrement taps, h
 console.log('BD. v1.3.80 : accessibilité P0 — #6 gros doigts/swipe, #15 anims réduites, #16 contraste élevé, #17 taille texte, #19 ARIA, #27 marqueur 0 ms (hors LB), #29 infobulle');
 {
   const fsB4 = await import('node:fs');
-  const mainSrc = fsB4.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const gameSrc = fsB4.readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
   const coreSrc = fsB4.readFileSync(new URL('../js/core.js', import.meta.url), 'utf8');
   const storeSrc = fsB4.readFileSync(new URL('../js/store.js', import.meta.url), 'utf8');
@@ -1838,7 +1850,7 @@ console.log('BD. v1.3.80 : accessibilité P0 — #6 gros doigts/swipe, #15 anims
 console.log('BE. v1.3.81 : compétition visible + niveaux — #22 médailles, #23 tiers, #25 saison hebdo, #18 partage+rang animé, #14 défis, #13 niveau hebdo, #20 thèmes saison, #21 icône saison, #10 récompenses visibles, #9 courbe lissée, #12 boss');
 {
   const fsB5 = await import('node:fs');
-  const mainSrc = fsB5.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const coreSrc = fsB5.readFileSync(new URL('../js/core.js', import.meta.url), 'utf8');
   const dataSrc = fsB5.readFileSync(new URL('../js/data.js', import.meta.url), 'utf8');
   const storeSrc = fsB5.readFileSync(new URL('../js/store.js', import.meta.url), 'utf8');
@@ -1860,7 +1872,7 @@ console.log('BE. v1.3.81 : compétition visible + niveaux — #22 médailles, #2
   ok('main.js : onglet 🗓️ Saison + branche isSeason (getSeasonAll(weekKey())) + envoi submitSeason à la fin de partie', mainSrc.includes("{ id: 'season', name: '🗓️ Saison' }") && mainSrc.includes('getSeasonAll(weekKey()') && mainSrc.includes('leaderboard.submitSeason(weekKey()'));
 
   // #18 écran de fin : partage + rang animé
-  ok('main.js : btn-share (Web Share + repli presse-papiers) + lastShare + rang animé (#N compte)', mainSrc.includes("on('btn-share', 'click'") && mainSrc.includes('navigator.share') && mainSrc.includes('navigator.clipboard.writeText') && mainSrc.includes('let lastShare = null;') && mainSrc.includes('setInterval') && html.includes('id="btn-share"'));
+  ok('main.js : btn-share (Web Share + repli presse-papiers) + lastShare + rang animé (#N compte)', mainSrc.includes("on('btn-share', 'click'") && mainSrc.includes('navigator.share') && mainSrc.includes('navigator.clipboard.writeText') && (mainSrc.includes('let lastShare = null;') || mainSrc.includes('lastShare: null')) && mainSrc.includes('setInterval') && html.includes('id="btn-share"'));
 
   // #14 nouveaux défis du jour
   ok("core : CHALLENGE_KINDS + 'nomiss' + 'maxcombo' + main.js branches de validation", coreSrc.includes("id: 'nomiss'") && coreSrc.includes("id: 'maxcombo'") && mainSrc.includes("dc.kind === 'nomiss'") && mainSrc.includes("dc.kind === 'maxcombo'"));
@@ -1871,7 +1883,7 @@ console.log('BE. v1.3.81 : compétition visible + niveaux — #22 médailles, #2
   ok('main.js : WEEKLY_LEVEL affiché le week-end + carte avec bonus 1er clear / paliers Survie + 👹 boss', mainSrc.includes('[WEEKEND_LEVEL, WEEKLY_LEVEL]') && mainSrc.includes('firstClearBonus(l)') && mainSrc.includes('paliers 25/50/100') && mainSrc.includes("l.boss ? ' 👹'"));
 
   // #9 courbe lissée
-  ok('core.buildPattern : gapMin plancher 260 + pDouble plafonné 0,35 y compris les boss', coreSrc.includes('Math.max(260, Number.isFinite(level.gapMin)') && coreSrc.includes('Math.min(level.pDouble || 0, 0.35)') && !coreSrc.includes('0.45'));
+  ok('core.buildPattern : gapMin plancher 260 + pDouble plafonné 0,35 y compris les boss', coreSrc.includes('Math.max(260, peakGap, Number.isFinite(level.gapMin)') && coreSrc.includes('Math.min(level.pDouble || 0, 0.35)') && !coreSrc.includes('0.45'));
 
   // #21 icône saisonnière
   ok('main.js : applySeasonIcon (mois -> svg) au boot + 3 fichiers icons/*.svg + manifest + sw ASSETS', mainSrc.includes('function applySeasonIcon()') && mainSrc.includes('applySeasonIcon();') && manifest.icons.some((i) => i.src === 'icons/icon-halloween.svg') && swSrc.includes("'./icons/icon-noel.svg'") && fsB5.existsSync(new URL('../icons/icon-ete.svg', import.meta.url)));
@@ -1881,7 +1893,7 @@ console.log('BE. v1.3.81 : compétition visible + niveaux — #22 médailles, #2
 console.log('BF. v1.3.82 : feel & social — #1 entraînement, #2 buffer/coyote, #3 fantôme record, #5 calibration latence, #7 vibration, #8 gaucher, #11 fenêtres adaptatives, #24 duels amis');
 {
   const fsB6 = await import('node:fs');
-  const mainSrc = fsB6.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const gameSrc = fsB6.readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
   const coreSrc = fsB6.readFileSync(new URL('../js/core.js', import.meta.url), 'utf8');
   const storeSrc = fsB6.readFileSync(new URL('../js/store.js', import.meta.url), 'utf8');
@@ -1910,7 +1922,7 @@ console.log('BG. v1.3.83 : le pseudo est sauvegardé dans le cloud et récupér�
 {
   const fsB7 = await import('node:fs');
   const storeSrc = fsB7.readFileSync(new URL('../js/store.js', import.meta.url), 'utf8');
-  const mainSrc = fsB7.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
 
   ok('store.snapshot() inclut pseudo (écrit dans players/<uid>)', storeSrc.includes('pseudo: save.pseudo, // v1.3.83'));
   ok('store.mergeRemoteBody restaure le pseudo du cloud SI local vide (jamais d\'écrasement)', storeSrc.includes("if (!save.pseudo && typeof remote.pseudo === 'string'"));
@@ -1932,7 +1944,7 @@ console.log('BG. v1.3.83 : le pseudo est sauvegardé dans le cloud et récupér�
 console.log('BH. v1.3.84 : pseudo uniquement APRÈS connexion Google + tutoriel lancé une seule fois');
 {
   const fsB8 = await import('node:fs');
-  const mainSrc = fsB8.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
 
   ok('ensurePseudoThen exige uid ET pseudo', mainSrc.includes('if (save.uid && save.pseudo) {'));
   ok('updatePseudoSaveState : Enregistrer désactivé tant que pas connecté+pseudo (forcé) + nouveaux textes 🔑', mainSrc.includes('pseudoForced && !(save.uid &&') && mainSrc.includes("Connecte d'abord ton compte Google"));
@@ -1946,7 +1958,7 @@ console.log('BH. v1.3.84 : pseudo uniquement APRÈS connexion Google + tutoriel 
 console.log('BI. v1.3.85 : jeu libre sans compte/pseudo — connexion+pseudo demandées seulement pour le classement, scores locaux rattachés au compte');
 {
   const fsB9 = await import('node:fs');
-  const mainSrc = fsB9.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const lbSrc = fsB9.readFileSync(new URL('../js/leaderboard.js', import.meta.url), 'utf8');
 
   const playBlock = (mainSrc.match(/on\('btn-play'[\s\S]*?\}\);/) || [''])[0];
@@ -1977,8 +1989,8 @@ console.log('BI. v1.3.85 : jeu libre sans compte/pseudo — connexion+pseudo dem
 console.log('BK. v1.3.86 : sweep de cohérence post-fusion — crash Tutoriel (TUT_LEVEL.id), unlockAudio noyé dans un //, clé training dupliquée');
 {
   const fsBK = await import('node:fs');
-  const mainSrc = fsBK.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
-  ok('startTutorial : le fantôme lit TUT_LEVEL.id (fin du ReferenceError "level is not defined" au clic 👶)', mainSrc.includes('ghost: (store.getReplay(save.difficulty, TUT_LEVEL.id) || {}).taps'));
+  const mainSrc = ALL_JS;
+  ok('startTutorial : le fantôme lit TUT_LEVEL.id (fin du ReferenceError "level is not defined" au clic 👶)', mainSrc.includes('ghostByLine((store.getReplay(save.difficulty, TUT_LEVEL.id) || {}).taps)'));
   ok('exactement 2 sites getReplay(save.difficulty, level|TUT_LEVEL .id) : startTutorial + startLevel', (mainSrc.match(/getReplay\(save\.difficulty, (?:level|TUT_LEVEL)\.id\)/g) || []).length === 2);
   ok('plus aucun "unlockAudio();" noyé après un // sur la même ligne', !mainSrc.split('\n').some((l) => { const c = l.indexOf('//'); return c >= 0 && l.slice(c + 2).includes('unlockAudio();'); }));
   ok('unlockAudio(); restauré sur sa propre ligne dans startLevel (fix anti-freeze v1.3.65)', mainSrc.includes('\n  unlockAudio(); //'));
@@ -1988,7 +2000,7 @@ console.log('BK. v1.3.86 : sweep de cohérence post-fusion — crash Tutoriel (T
 console.log('BJ. v1.3.86 : demandes d\'amis — pseudo vérifié (existe en ligne), envoi, recevoir, accepter/refuser, statut côté émetteur');
 {
   const fsB10 = await import('node:fs');
-  const mainSrc = fsB10.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const lbSrc = fsB10.readFileSync(new URL('../js/leaderboard.js', import.meta.url), 'utf8');
   const storeSrc = fsB10.readFileSync(new URL('../js/store.js', import.meta.url), 'utf8');
   const html = fsB10.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -2038,7 +2050,7 @@ console.log('BL. v1.3.87 : règles RTDB — opérateur "in" interdit (erreur de 
 console.log('BM. v1.3.88 : diag classement — compteur SCORES non écrasé par la lecture speedrun + message explicite (onglet Amis / niveau) ; demandes d\'amis : lastFrError (HTTP xxx) exposé dans le toast');
 {
   const fsBM = await import('node:fs');
-  const mainSrc = fsBM.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const lbSrc = fsBM.readFileSync(new URL('../js/leaderboard.js', import.meta.url), 'utf8');
   ok('renderLeaderboard : snapshot stScores après chaque lecture principale (season/reaction/friends/normal)', (mainSrc.match(/stScores = leaderboard\.getLbStatus\(\);/g) || []).length === 4);
   ok('renderLeaderboard : le message lb-source utilise stScores (plus écrasé par getSpeedrunAll)', mainSrc.includes('const st = stScores ||'));
@@ -2062,7 +2074,7 @@ console.log('BM. v1.3.88 : diag classement — compteur SCORES non écrasé par 
 console.log('BN. v1.3.89 : reconnexion — le pseudo revient du cloud (loadRaw + 2e essai ; pushCloud ne pousse plus après un pull en échec)');
 {
   const fsBN = await import('node:fs');
-  const mainSrc = fsBN.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const csSrc = fsBN.readFileSync(new URL('../js/cloudsave.js', import.meta.url), 'utf8');
   const cs = await import('../js/cloudsave.js');
   ok('cloudsave.loadRaw exposé ({ok,data,error}) et load conservé', csSrc.includes('export async function loadRaw') && csSrc.includes('export async function load('));
@@ -2094,7 +2106,7 @@ console.log('BN. v1.3.89 : reconnexion — le pseudo revient du cloud (loadRaw +
 console.log('BO. v1.3.90 : plus de délai auto « niveau suivant » (bouton manuel ▶) ; replay : fin propre + guards !isReplay ; menu 🎞 Replays (10 dernières, ▶ voir, 💾 télécharger .json)');
 {
   const fsBO = await import('node:fs');
-  const mainSrc = fsBO.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const storeSrc = fsBO.readFileSync(new URL('../js/store.js', import.meta.url), 'utf8');
   const html = fsBO.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const css = fsBO.readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
@@ -2117,7 +2129,7 @@ console.log('BO. v1.3.90 : plus de délai auto « niveau suivant » (bouton manu
 console.log('BP. v1.3.91 : fix crash calibration (calib null) ; bip 0 ms : timing corrigé (outputLatency), garanti même si frame sautée, plus doux, optionnel (hors classement) ; musique : démarrage propre au début de chaque niveau');
 {
   const fsBP = await import('node:fs');
-  const mainSrc = fsBP.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const gameSrc = fsBP.readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
   const audioSrc = fsBP.readFileSync(new URL('../js/audio.js', import.meta.url), 'utf8');
   const storeSrc = fsBP.readFileSync(new URL('../js/store.js', import.meta.url), 'utf8');
@@ -2149,7 +2161,7 @@ console.log('BQ. v1.3.92 : bip à l’oreille calé à −45 ms (BEAT_OFFSET_S),
   const audioSrc = fsBQ.readFileSync(new URL('../js/audio.js', import.meta.url), 'utf8');
   const storeSrc = fsBQ.readFileSync(new URL('../js/store.js', import.meta.url), 'utf8');
   const coreSrc = fsBQ.readFileSync(new URL('../js/core.js', import.meta.url), 'utf8');
-  const mainSrc = fsBQ.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const html = fsBQ.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const audio = await import('../js/audio.js');
   ok('bip optionnel (v1.3.100) : case Paramètres, défaut ON, deux sites de jeu lisent save.lineBeat', !storeSrc.includes('lineBeatSound') && !coreSrc.includes('lineBeatSound') && html.includes('id="s-opt-linebeat"') && (mainSrc.match(/lineBeat: save\.lineBeat !== false/g) || []).length === 2);
@@ -2168,10 +2180,10 @@ console.log('BQ. v1.3.92 : bip à l’oreille calé à −45 ms (BEAT_OFFSET_S),
 console.log('BS. v1.3.94 : latence tactile compensée — event.timeStamp -> noteInputLatency -> game.tap(inputLatencyMs) -> dtMs corrigé (le PARFAIT retombe sur la ligne sur mobile)');
 {
   const fsBS = await import('node:fs');
-  const mainSrc = fsBS.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const gameSrc = fsBS.readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
   ok('main.js : noteInputLatency(e) (perf.now - e.timeStamp, moyenne glissante, clamp [0,120]) passée aux 3 game.tap (zones pointer, souris bindée, clavier)', mainSrc.includes('function noteInputLatency(e)') && (mainSrc.match(/game\.tap\([^;]*noteInputLatency\(e\)/g) || []).length === 3 && (mainSrc.match(/\{ x: e\.clientX \/ window\.innerWidth/g) || []).length === 2);
-  ok('game.js : tap(..., inputLatencyMs=0) mais le délai pipeline N’EST PLUS soustrait du dtMs (frame dessinée = ce que le doigt vise) ; buffer à l’instant du tap ; calibration manuelle conservée', gameSrc.includes('inputLatencyMs = 0, tapPos = null)') && gameSrc.includes('this.inputBuffer.push(this.time * 1000, axle)') && gameSrc.includes('- (this.access.latencyOffsetMs || 0);') && !gameSrc.includes('- (this.access.latencyOffsetMs || 0) - il;'));
+  ok('game.js : tap(..., inputLatencyMs=0) mais le délai pipeline N’EST PLUS soustrait du dtMs (frame dessinée = ce que le doigt vise) ; buffer à l’instant du tap ; calibration manuelle conservée', gameSrc.includes('inputLatencyMs = 0, tapPos = null') && gameSrc.includes('this.inputBuffer.push(tapClock, axle)') && gameSrc.includes('- (this.access.latencyOffsetMs || 0);') && !gameSrc.includes('- (this.access.latencyOffsetMs || 0) - il;'));
   {
     const g = makeGame(LEVELS[0], 'auto');
     g.start();
@@ -2205,7 +2217,7 @@ console.log('BR. v1.3.93 : musique « forte dès le début » — intro dans mus
 console.log('BT. v1.3.95 : (1) boutons de voie ◀▶ en mode pilote + seuil de swipe adaptatif ; (2) passage piéton : rabattement à droite + file de voitures à l’arrêt ; (3) classement lisible sur mobile (noms) ; (4) replay : marqueurs des taps (x/y)');
 {
   const fsBT = await import('node:fs');
-  const mainSrc = fsBT.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  const mainSrc = ALL_JS;
   const gameSrc = fsBT.readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
   const html = fsBT.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const css = fsBT.readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
@@ -2215,7 +2227,7 @@ console.log('BT. v1.3.95 : (1) boutons de voie ◀▶ en mode pilote + seuil de 
   ok('passage piéton : si autoStop en voie de gauche (pilote) -> laneTarget retombe à droite (si voiture doublée derrière et danger faible)', gameSrc.includes('if (this.autoStop && this.mode === \'pilote\' && this.laneTarget === ONCOMING_LANE)') && gameSrc.includes('this.laneTarget = CAR_LANE;'));
   ok('passage piéton : file de voitures clampée autour du joueur arrêté (plus de « traverse le joueur ») : fenêtre [-320, +300]', gameSrc.includes('this.distance - 320') && gameSrc.includes('this.distance + 300') && gameSrc.includes('file à l'));
   ok('classement mobile : .lb-name min-width:0 (ellipsis au lieu d’écrasé) + @media 480px (gap/padding réduits, .lb-level masqué, .lb-time/.lb-score plus petits)', css.includes('flex: 1; min-width: 0;') && css.includes('@media (max-width: 480px)') && css.includes('.lb-level { display: none; }'));
-  ok('replay : tap(..., tapPos) + pos clampé [0,1] + x/y enregistrés dans replay.taps (dt + cw)', gameSrc.includes('tapPos = null)') && gameSrc.includes('Math.min(1, Math.max(0, tapPos.x))') && (gameSrc.match(/\.\.\.\(pos \? \{ x: pos\.x, y: pos\.y \} : \{\}\)/g) || []).length === 2);
+  ok('replay : tap(..., tapPos) + pos clampé [0,1] + x/y enregistrés dans replay.taps (dt + cw)', gameSrc.includes('tapPos = null') && gameSrc.includes('Math.min(1, Math.max(0, tapPos.x))') && (gameSrc.match(/\.\.\.\(pos \? \{ x: pos\.x, y: pos\.y \} : \{\}\)/g) || []).length === 2);
   ok('replay : replayMarks (init ctor+start, push dans la boucle replay avec x/y, prune à 1,3 s) + overlay render (arc qui s’estompe)', (gameSrc.match(/this\.replayMarks = \[\];/g) || []).length === 2 && gameSrc.includes('this.replayMarks.push({ a: tp.a, x: tp.x, y: tp.y, at: tp.t })') && gameSrc.includes('nowMs - 1300') && gameSrc.includes('on voit OÙ et QUAND le joueur a tapé'));
   ok('main.js : position du tap (x/y normalisés) passée aux handlers pointer (zones + souris bindée), pas au clavier', (mainSrc.match(/\{ x: e\.clientX \/ window\.innerWidth, y: e\.clientY \/ window\.innerHeight \}/g) || []).length === 2);
   {
