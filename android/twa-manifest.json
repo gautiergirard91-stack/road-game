@@ -1,0 +1,43 @@
+{
+  "packageId": "uk.roadtap.game",
+  "host": "roadtap.uk",
+  "name": "Road Tap Racer",
+  "launcherName": "Road Tap",
+  "display": "standalone",
+  "themeColor": "#0F172A",
+  "themeColorDark": "#0B1020",
+  "navigationColor": "#0F172A",
+  "navigationColorDark": "#0B1020",
+  "navigationDividerColor": "#0F172A",
+  "navigationDividerColorDark": "#0B1020",
+  "backgroundColor": "#0B1020",
+  "enableNotifications": false,
+  "startUrl": "/",
+  "iconUrl": "https://roadtap.uk/store/icon-512.png",
+  "maskableIconUrl": "https://roadtap.uk/store/icon-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./upload-keystore.jks",
+    "alias": "upload"
+  },
+  "appVersionCode": 1,
+  "appVersion": "1.3.104",
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://roadtap.uk/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://roadtap.uk/",
+  "minSdkVersion": 24,
+  "orientation": "portrait",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "displayOverride": []
+}

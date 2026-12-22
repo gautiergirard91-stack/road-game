@@ -1,2 +1,13 @@
 __pycache__/
 *.pyc
+
+# Android TWA / Bubblewrap — artefacts de build et secrets de signature
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+android/.idea/
+*.jks
+*.keystore
+*.aab
+*.apk
