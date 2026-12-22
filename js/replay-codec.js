@@ -242,18 +242,29 @@ export function decodeReplay(payload) {
   }
 }
 
+function payloadFromParams(searchParams, hash) {
+  const challengeQ = searchParams.get('challenge');
+  if (challengeQ) return { payload: challengeQ.trim(), kind: 'challenge', source: 'query' };
+  const replayQ = searchParams.get('replay');
+  if (replayQ) return { payload: replayQ.trim(), kind: 'replay', source: 'query' };
+  const h = String(hash || '').replace(/^#/, '');
+  if (h.startsWith('challenge=')) return { payload: h.slice(10).trim(), kind: 'challenge', source: 'hash' };
+  if (h.startsWith('replay=')) return { payload: h.slice(7).trim(), kind: 'replay', source: 'hash' };
+  return null;
+}
+
 export function extractPayload(input) {
   const s = String(input || '').trim();
   if (!s) return '';
   try {
-    if (s.includes('replay=')) {
+    if (s.includes('replay=') || s.includes('challenge=')) {
       const u = s.includes('://') ? new URL(s) : new URL(s, 'https://roadtap.uk/');
-      const q = u.searchParams.get('replay');
-      if (q) return q.trim();
-      const h = (u.hash || '').replace(/^#/, '');
-      if (h.startsWith('replay=')) return h.slice(7).trim();
+      const found = payloadFromParams(u.searchParams, u.hash);
+      if (found && found.payload) return found.payload;
     }
   } catch { /* brut */ }
+  if (s.startsWith('#challenge=')) return s.slice(11).trim();
+  if (s.startsWith('challenge=')) return s.slice(10).trim();
   if (s.startsWith('#replay=')) return s.slice(8).trim();
   if (s.startsWith('replay=')) return s.slice(7).trim();
   return s.replace(/\s+/g, '');
@@ -262,13 +273,11 @@ export function extractPayload(input) {
 export function readReplayFromLocation(loc = typeof location !== 'undefined' ? location : null) {
   if (!loc) return { present: false };
   try {
-    const q = new URLSearchParams(loc.search || '').get('replay');
-    if (q) return { present: true, payload: q, source: 'query' };
-    const hash = String(loc.hash || '').replace(/^#/, '');
-    if (hash.startsWith('replay=')) return { present: true, payload: hash.slice(7), source: 'hash' };
+    const found = payloadFromParams(new URLSearchParams(loc.search || ''), loc.hash);
+    if (found) return { present: true, payload: found.payload, source: found.source, kind: found.kind };
     return { present: false };
   } catch {
-    return { present: true, payload: '', source: 'query' };
+    return { present: true, payload: '', source: 'query', kind: 'replay' };
   }
 }
 
@@ -277,6 +286,13 @@ export function buildReplayUrl(payload, origin) {
   const encoded = encodeURIComponent(payload);
   if (payload.length <= REPLAY_URL_SOFT_LIMIT) return `${base}/?replay=${encoded}`;
   return `${base}/#replay=${encoded}`;
+}
+
+export function buildChallengeUrl(payload, origin) {
+  const base = String(origin || 'https://roadtap.uk').replace(/\/$/, '');
+  const encoded = encodeURIComponent(payload);
+  if (payload.length <= REPLAY_URL_SOFT_LIMIT) return `${base}/?challenge=${encoded}`;
+  return `${base}/#challenge=${encoded}`;
 }
 
 export function runToSharePayload(run) {

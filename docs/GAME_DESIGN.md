@@ -54,6 +54,8 @@ Hors `LEVELS` : Survie ∞ (id 99, vitesse 300, génération qui continue), Week
 
 **Course du Jour** (v1.3.109) : piste mondiale seedée par `YYYY-MM-DD` UTC. Thème, longueur, vitesse, pattern et modificateur (`Classique`, `Sans repère`, `Rythme+`) identiques pour tous. Complétion : +120 🪙 une fois par jour, série 🔥. Classement `/dailyLeaderboard/<date>`.
 
+**Défi fantôme** (v1.3.110) : un replay partagé (`?replay=` ou `?challenge=`) peut être regardé ou affronté. Le fantôme rejoue les taps de l’ami sur la même seed ; le score live se compare au tien. Cosmétique / social uniquement, aucun avantage de gameplay.
+
 ## 📊 Simulation d'équilibrage
 
 Outil : `tools/balance_sim.mjs`. Il simule **chaque** niveau en modes `auto` et `permisA` seulement (pas `pilote`), avec une réaction gaussienne. En jeu, les niveaux 6–15 ne se jouent plus en Auto école.

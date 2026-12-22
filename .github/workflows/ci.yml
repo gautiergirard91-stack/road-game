@@ -35,5 +35,7 @@ jobs:
         run: node tests/sprint4.test.mjs
       - name: Sprint 5 (Course du Jour mondiale)
         run: node tests/sprint5.test.mjs
+      - name: Sprint 6 (défis fantômes)
+        run: node tests/sprint6.test.mjs
       - name: Audit statique (IDs HTML↔JS, imports↔exports, assets SW, manifest)
         run: node tools/audit.mjs

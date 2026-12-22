@@ -2,6 +2,7 @@ import { THEMES, SKINS, WINDOWS, findSkin, findTrail } from './data.js';
 import { buildPattern, judge, pointsFor, maxMissesFor, axleDelta, mulberry32, levelSeed, makeInputBuffer, minPlayableGapPx, peakSpeedFor, piloteTune } from './core.js';
 import { initScenery, recycleScenery, updateAmbient, drawEnrichedBackground, drawRails } from './scenery.js';
 import { createFever, resetFever, applyFeverEvent, tickFever, applyFeverScore, feverMultiplier } from './fever.js';
+import { GHOST_OPACITY, sampleGhostTimeline } from './ghost.js';
 
 function runSeed(level, mode) {
   if (level && Number.isFinite(Number(level.seed))) return Number(level.seed) >>> 0;
@@ -779,6 +780,10 @@ export class Game {
     this.replayPlay = opts.replay || null; // v1.3.79 : mode lecture — les taps du replay sont rejoués automatiquement
     this.replayIdx = 0;
     this.replayMarks = []; // v1.3.95 : marqueurs visuels des taps en mode replay (où/quand)
+    this.ghostTimeline = opts.ghostTimeline || null; // v1.3.110 : défi fantôme (ami)
+    this.ghostSkin = opts.ghostSkin || null;
+    this.ghostName = opts.ghostName || '';
+    this.ghostSample = { t: 0, carX: 0.72, score: 0, done: false };
     this.chunkN = 0;
     this.effects = opts.effects || [];
     this.windows = opts.windows || WINDOWS;
@@ -876,6 +881,7 @@ export class Game {
     this.carXFrac = CAR_LANE;
     this.prevCarX = CAR_LANE;
     this.laneTarget = CAR_LANE;
+    if (this.ghostTimeline) sampleGhostTimeline(this.ghostTimeline, 0, this.ghostSample);
     this.blocker = null;
     this.oncoming = [];
     this.sameDir = [];
@@ -1006,6 +1012,7 @@ export class Game {
       }
       while (this.replayMarks.length && this.replayMarks[0].at < nowMs - 1300) this.replayMarks.shift(); // v1.3.95 : visible 1,3 s
     }
+    if (this.ghostTimeline) sampleGhostTimeline(this.ghostTimeline, this.time * 1000, this.ghostSample);
     if (this.speedrun) this.elapsed += dt; // le chrono ne tourne pas en pause/tuto (return ci-dessus)
     const baseSpeed = this.level.endless
       ? Math.min(this.level.speed + this.distance * 0.02, this.level.speed * 2.4)
@@ -1805,6 +1812,7 @@ export class Game {
     this.drawZones();
     this.drawCosmeticTrail(); // v1.3.107 : derrière la voiture, sous les lignes déjà peintes plus haut
     this.drawCar();
+    this.drawGhostCar();
     this.drawTraffic('behind');
     this.drawWeather();
     this.drawParticles();
@@ -2315,6 +2323,42 @@ export class Game {
       time: this.time,
     }, carStyle);
     this.drawRemainingBadge(cx, baseY, m);
+  }
+
+  drawGhostCar() {
+    if (!this.ghostTimeline || this.replayPlay) return;
+    const sample = this.ghostSample;
+    if (!sample) return;
+    const { ctx, roadX, roadW, wheelY } = this;
+    const skin = this.ghostSkin || this.skin;
+    const m = MODELS[skin && skin.model] || MODELS.berline;
+    const sameLane = Math.abs((sample.carX ?? CAR_LANE) - this.carXFrac) < 0.1;
+    const cx = roadX + roadW * (Number.isFinite(sample.carX) ? sample.carX : CAR_LANE) - (sameLane ? 30 : 0);
+    const baseY = wheelY + m.bodyH * 0.13 + (sameLane ? 36 : 14);
+    ctx.save();
+    ctx.globalAlpha = GHOST_OPACITY;
+    ctx.fillStyle = 'rgba(122, 240, 255, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(cx, baseY + 13, m.w * 0.7, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    paintCar(ctx, cx, baseY, m, {
+      color: '#7af0ff',
+      dark: '#6b4cff',
+      light: '#e8d6ff',
+      shine: true,
+      tier: 1,
+      time: this.time,
+    }, 'holo');
+    ctx.strokeStyle = 'rgba(180, 140, 255, 0.95)';
+    ctx.lineWidth = 2;
+    rr(ctx, cx - m.w / 2 - 3, baseY - m.bodyH - 3, m.w + 6, m.bodyH + 8, 12);
+    ctx.stroke();
+    ctx.globalAlpha = 0.9;
+    ctx.font = 'bold 12px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#efe6ff';
+    ctx.fillText(this.ghostName || 'Fantôme', cx, baseY + 28);
+    ctx.restore();
   }
 
   // v1.3.22 : délimitation visuelle des zones de tap en Permis A / Pilote

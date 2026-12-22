@@ -4,8 +4,9 @@ import { findLevelById, findSkin, DAILY_LEVEL_ID } from './data.js';
 import { dailyLevelMatchingSeed } from './daily.js';
 import { sfx } from './audio.js';
 import { show } from './ui-progress.js';
-import { startLevel } from './session.js';
-import { decodeReplay, readReplayFromLocation, runToSharePayload, buildReplayUrl } from './replay-codec.js';
+import { startLevel, startGhostChallenge } from './session.js';
+import { decodeReplay, readReplayFromLocation, runToSharePayload, buildReplayUrl, buildChallengeUrl } from './replay-codec.js';
+import { challengeShareMessage } from './ghost.js';
 
 export function shareableRunFrom(rep, extras = {}) {
   if (!rep || !Array.isArray(rep.taps) || !rep.taps.length) return null;
@@ -24,12 +25,37 @@ export function shareableRunFrom(rep, extras = {}) {
   };
 }
 
-export function replayUrlFor(run) {
-  const payload = runToSharePayload(run);
-  const origin = (typeof location !== 'undefined' && location.origin && location.origin !== 'null')
+function shareOrigin() {
+  return (typeof location !== 'undefined' && location.origin && location.origin !== 'null')
     ? location.origin
     : 'https://roadtap.uk';
-  return buildReplayUrl(payload, origin);
+}
+
+export function replayUrlFor(run) {
+  const payload = runToSharePayload(run);
+  return buildReplayUrl(payload, shareOrigin());
+}
+
+export function challengeUrlFor(run) {
+  const payload = runToSharePayload(run);
+  return buildChallengeUrl(payload, shareOrigin());
+}
+
+async function shareTextUrl(title, text, url, copiedToast) {
+  try {
+    if (navigator.share) {
+      await navigator.share({ title, text, url });
+      return;
+    }
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    toast(copiedToast);
+  } catch {
+    toast(url);
+  }
 }
 
 export async function shareReplayRun(run) {
@@ -41,20 +67,19 @@ export async function shareReplayRun(run) {
   const url = replayUrlFor(packed);
   const title = 'Road Tap Racer — replay';
   const text = `▶ ${packed.playerName} · ${packed.score} pts — regarde ce replay`;
-  try {
-    if (navigator.share) {
-      await navigator.share({ title, text, url });
-      return;
-    }
-  } catch (err) {
-    if (err && err.name === 'AbortError') return;
+  await shareTextUrl(title, text, url, 'Lien du replay copié !');
+}
+
+export async function shareChallengeRun(run) {
+  const packed = shareableRunFrom(run, run);
+  if (!packed) {
+    toast('⚠️ Pas de fantôme à envoyer');
+    return;
   }
-  try {
-    await navigator.clipboard.writeText(url);
-    toast('Lien du replay copié !');
-  } catch {
-    toast(url);
-  }
+  const url = challengeUrlFor(packed);
+  const title = 'Road Tap Racer — défi fantôme';
+  const text = challengeShareMessage(packed.score);
+  await shareTextUrl(title, text, url, 'Lien du défi copié !');
 }
 
 function setChromeVisible(on) {
@@ -68,6 +93,28 @@ function updateBanner(rep, level) {
   if (banner) {
     banner.textContent = `${rep.playerName || 'Pilote'} · ${level ? level.name : 'Niveau'} · ${skin ? skin.name : 'Voiture'} · ${rep.score || 0} pts`;
   }
+}
+
+export function hideGhostChooser() {
+  const el = $('#ghost-chooser');
+  if (el) el.classList.add('hidden');
+}
+
+export function showGhostChooser(decoded) {
+  const el = $('#ghost-chooser');
+  if (!el || !decoded) return false;
+  const level = decoded.levelId === DAILY_LEVEL_ID
+    ? dailyLevelMatchingSeed(decoded.seed)
+    : findLevelById(decoded.levelId);
+  app.pendingShare = decoded;
+  const title = $('#ghost-chooser-title');
+  const sub = $('#ghost-chooser-sub');
+  if (title) title.textContent = `👻 ${decoded.playerName || 'Pilote'} te défie`;
+  if (sub) {
+    sub.textContent = `${level ? level.name : 'Niveau'} · ${decoded.score || 0} pts · ${decoded.mode || 'auto'}`;
+  }
+  el.classList.remove('hidden');
+  return true;
 }
 
 export function syncReplayChrome() {
@@ -92,9 +139,11 @@ export function startSharedReplay(decoded) {
     show('screen-menu');
     return false;
   }
+  hideGhostChooser();
   app.sharedReplay = decoded;
   app.replayRate = 1;
   app.lastSharedLevel = level;
+  app.ghostChallenge = null;
   const skinOk = Boolean(findSkin(decoded.carId));
   startLevel(level, {
     ...decoded,
@@ -115,7 +164,9 @@ export function clearReplayQuery() {
   if (typeof history === 'undefined' || typeof location === 'undefined') return;
   const url = new URL(location.href);
   url.searchParams.delete('replay');
-  if ((url.hash || '').startsWith('#replay=')) url.hash = '';
+  url.searchParams.delete('challenge');
+  const hash = url.hash || '';
+  if (hash.startsWith('#replay=') || hash.startsWith('#challenge=')) url.hash = '';
   history.replaceState({}, '', url.pathname + url.search + url.hash);
 }
 
@@ -129,7 +180,7 @@ export function bootSharedReplay() {
     show('screen-menu');
     return false;
   }
-  return startSharedReplay(decoded.replay);
+  return showGhostChooser(decoded.replay);
 }
 
 export function hideSharedReplayChrome() {
@@ -143,6 +194,43 @@ export function hideSharedReplayChrome() {
 on('btn-share-replay', 'click', () => {
   sfx.click();
   shareReplayRun(app.lastShareReplay);
+});
+
+on('btn-challenge-friend', 'click', () => {
+  sfx.click();
+  shareChallengeRun(app.lastShareReplay);
+});
+
+on('btn-ghost-send', 'click', () => {
+  sfx.click();
+  shareChallengeRun(app.lastShareReplay);
+});
+
+on('btn-ghost-retry', 'click', () => {
+  sfx.click();
+  if (app.ghostChallenge) startGhostChallenge(app.ghostChallenge);
+});
+
+on('btn-ghost-watch', 'click', () => {
+  sfx.click();
+  if (!app.pendingShare) return;
+  startSharedReplay(app.pendingShare);
+});
+
+on('btn-ghost-fight', 'click', () => {
+  sfx.click();
+  const replay = app.pendingShare;
+  hideGhostChooser();
+  clearReplayQuery();
+  if (replay) startGhostChallenge(replay);
+});
+
+on('btn-ghost-close', 'click', () => {
+  sfx.click();
+  hideGhostChooser();
+  app.pendingShare = null;
+  clearReplayQuery();
+  show('screen-menu');
 });
 
 on('btn-rp-play', 'click', () => {

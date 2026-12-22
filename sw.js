@@ -1,4 +1,4 @@
-const CACHE = 'roadtap-v115';
+const CACHE = 'roadtap-v116';
 
 const ASSETS = [
   './',
@@ -21,6 +21,7 @@ const ASSETS = [
   './js/replays-ui.js',
   './js/replay-codec.js',
   './js/replay-share.js',
+  './js/ghost.js',
   './js/scenery.js',
   './js/input.js',
   './js/pwa.js',

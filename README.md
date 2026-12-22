@@ -2,7 +2,7 @@
 
 Jeu d'arcade de rythme **façon Piano Tiles** : une voiture roule sur une route et le joueur tape au moment où les **roues atteignent une ligne blanche**. Jugement PARFAIT / BIEN / OK, combo sur PARFAIT, score et chrono.
 
-Version courante : **v1.3.109** (`js/config.js`), cache service worker **`roadtap-v115`**, sonde `version.json` = `1.3.109`.
+Version courante : **v1.3.110** (`js/config.js`), cache service worker **`roadtap-v116`**, sonde `version.json` = `1.3.110`.
 
 Le jeu est une **PWA** vanilla (HTML5 Canvas 2D + modules ES, zéro dépendance, zéro build) : jouable dans un navigateur moderne, installable, hors ligne après le premier chargement. Hébergé sur [https://roadtap.uk](https://roadtap.uk). Publiable sur Google Play via TWA une fois les Digital Asset Links finalisés.
 
@@ -26,7 +26,8 @@ On **joue sans compte et sans pseudo**. Le classement en ligne et la sauvegarde 
 - **Économie — 3 monnaies** : 🪙 Pièces (Auto école), 🎓 Badges permis (Permis A), 🏁 Trophées (Pilote). Niveaux 1, 6 et 11 gratuits. Coûts : 2–5 = 150/300/500/800 pièces ; 7–10 = 800/900/1000/1100 badges ; 12–15 = 1100/1200/1300/1400 trophées. Niveau N achetable seulement après avoir **terminé** N−1. Gains week-end ×2 le samedi/dimanche ; les ids 100 et 900 paient comme un niveau 15.
 - **Boutique cosmétique** : 29 skins, 10 effets, 5 thèmes boutique, 2 packs, 3 packs de sons. Voitures en **vue de dessus** : 13 modèles × 7 styles. Garage séparé (Plus → Garage).
 - **27 succès**. Défi du jour (bouton du menu), quêtes hebdo, streak, saison hebdo (`/seasons`), duels asynchrones, classement amis par demandes.
-- **Replays** : 10 dernières parties en local, export `.json`.
+- **Replays** : 10 dernières parties en local, export `.json`. Liens `?replay=` (v1.3.106) toujours valides.
+- **Défi fantôme** (v1.3.110) : un lien `?replay=` ou `?challenge=` propose **Regarder le replay** ou **Affronter ce fantôme**. La voiture de l’ami apparaît en hologramme, le HUD affiche l’écart de score, et la fin de partie permet Revanche / renvoyer son fantôme.
 - **Tic des lignes** optionnel (Paramètres, allumé par défaut, −45 ms). Le couper laisse le classement ouvert.
 - **Accessibilité** : fenêtres élargies, daltonien, zones haut/bas, gros doigts, animations réduites, contraste élevé, marqueur 0 ms, gaucher, calibration latence, touches personnalisables. Plusieurs aides excluent le classement (`canSubmitToLeaderboard`).
 - **Classement** : local par défaut. En ligne via Firebase RTDB si configuré. Envoi seulement avec compte Google + pseudo, sans Continuer, score plausible, et sans aide excluante. Filtres difficulté / niveau / saison / amis. Lecture du classement possible sans compte.

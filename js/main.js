@@ -14,7 +14,7 @@ import { show, refreshCoins, refreshStatus, renderDifficultyPicker, renderLevels
 import { renderShop, showShopPage, renderGarage, restorePurchasesFromUi, refreshSupporterBadges } from './ui-shop.js';
 import { initBilling, onBillingChange } from './billing.js';
 import { renderLeaderboard, renderLbScope, renderLbFilter, renderLbLevelFilter, renderFriends, addFriendFromInput, lbSortLabel, saveLbFilters } from './ui-leaderboard.js';
-import { startTutorial, startLevel, startDailyTrack, openLevel, togglePause, hideContinue, loop } from './session.js';
+import { startTutorial, startLevel, startDailyTrack, startGhostChallenge, openLevel, togglePause, hideContinue, loop } from './session.js';
 import { renderSettings, syncAccessCheckboxes, wireAccessCheckboxes, openTimingHelp, updateServerStatus, applyUiPrefs } from './ui-settings.js';
 import { noteRestoredPseudo, updatePseudoSaveState, updateGoogleStatus } from './ui-auth.js';
 import { renderReplays } from './replays-ui.js';
@@ -279,11 +279,13 @@ on('btn-quit', 'click', () => {
 on('btn-pause-retry', 'click', () => {
   sfx.click();
   togglePause(false);
-  if (app.currentLevel) startLevel(app.currentLevel);
+  if (app.ghostChallenge) startGhostChallenge(app.ghostChallenge);
+  else if (app.currentLevel) startLevel(app.currentLevel);
 });
 on('btn-retry', 'click', () => {
   sfx.click();
-  if (app.currentLevel) startLevel(app.currentLevel);
+  if (app.ghostChallenge) startGhostChallenge(app.ghostChallenge);
+  else if (app.currentLevel) startLevel(app.currentLevel);
 });
 on('btn-over-levels', 'click', () => {
   sfx.click();
@@ -305,7 +307,8 @@ on('btn-continue-restart', 'click', () => {
   sfx.click();
   hideContinue();
   if (app.game) app.game.running = false;
-  if (app.currentLevel) startLevel(app.currentLevel);
+  if (app.ghostChallenge) startGhostChallenge(app.ghostChallenge);
+  else if (app.currentLevel) startLevel(app.currentLevel);
 });
 on('s-opt-linebeat', 'change', (e) => {
   store.setLineBeat(e.target.checked);
