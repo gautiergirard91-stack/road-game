@@ -1,6 +1,7 @@
 import { app } from './state.js';
 import { $, on, toast } from './dom.js';
-import { findLevelById, findSkin } from './data.js';
+import { findLevelById, findSkin, DAILY_LEVEL_ID } from './data.js';
+import { dailyLevelMatchingSeed } from './daily.js';
 import { sfx } from './audio.js';
 import { show } from './ui-progress.js';
 import { startLevel } from './session.js';
@@ -82,7 +83,9 @@ export function syncReplayChrome() {
 }
 
 export function startSharedReplay(decoded) {
-  const level = findLevelById(decoded.levelId);
+  const level = decoded.levelId === DAILY_LEVEL_ID
+    ? dailyLevelMatchingSeed(decoded.seed)
+    : findLevelById(decoded.levelId);
   if (!level) {
     toast('Replay illisible — retour au menu');
     clearReplayQuery();

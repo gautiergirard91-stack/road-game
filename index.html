@@ -81,6 +81,27 @@
     <div id="menu-tier" class="card-sub"></div> <!-- v1.3.81 #23 : tier actuel (médailles) -->
     <div id="menu-supporter" class="supporter-badge hidden">★ Supporter</div>
     <div class="coins-display">🪙 0</div>
+    <div id="daily-track-card" class="daily-track-card">
+      <div class="daily-track-head">
+        <div>
+          <div class="daily-track-kicker">Course du Jour</div>
+          <div id="daily-track-date" class="daily-track-date">—</div>
+        </div>
+        <span id="daily-track-mod" class="daily-track-pill">Classique</span>
+      </div>
+      <div class="daily-track-meta">
+        <span id="daily-track-theme">Autoroute</span>
+        <span id="daily-track-count">00:00:00</span>
+      </div>
+      <div class="daily-track-stats">
+        <span id="daily-track-best">Record : —</span>
+        <span id="daily-track-streak" class="daily-track-streak">🔥 0</span>
+      </div>
+      <div class="daily-track-actions">
+        <button class="btn big" id="btn-daily-play">▶ Jouer</button>
+        <button class="btn secondary" id="btn-daily-lb">Classement</button>
+      </div>
+    </div>
     <button class="btn big" id="btn-play">▶ Jouer</button>
     <button class="btn secondary" id="btn-daily">Défi du jour</button>
     <button class="btn" id="btn-shop">🛒 Boutique</button>
@@ -238,6 +259,19 @@
     <div class="picker-label">Filtrer par niveau</div>
     <div id="lb-level-filter"></div>
     <div id="leaderboard-list" class="cards"></div>
+    <button class="btn secondary" id="btn-lb-daily">📅 Classement du Jour</button>
+  </section>
+
+  <section id="screen-daily-lb" class="screen">
+    <header class="topbar">
+      <button class="btn back" id="btn-daily-lb-back">←</button>
+      <h2>Classement du Jour</h2>
+      <div class="coins-display">🪙 0</div>
+    </header>
+    <p id="daily-lb-source" class="lb-source"></p>
+    <p id="daily-lb-meta" class="card-sub"></p>
+    <div id="daily-lb-list" class="cards"></div>
+    <button class="btn big" id="btn-daily-lb-play">▶ Jouer la Course du Jour</button>
   </section>
 
   <section id="screen-replays" class="screen">

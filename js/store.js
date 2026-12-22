@@ -1,5 +1,6 @@
 import { dayKey, weekKey, weeklyQuests, DEFAULT_KEYS, sanitizeKeys, bindKey } from './core.js';
 import { IAP_SKU_IDS, IAP_SKINS, TRAILS, findIapSku, findSkin, findTrail } from './data.js';
+import { emptyDailyState, sanitizeDailyState, recordDailyScore, completeDailyTrack, mergeDailyState, utcDayKey } from './daily.js';
 
 const KEY = 'roadtap_save_v1';
 
@@ -69,6 +70,7 @@ const defaults = () => ({
   easterLogo: false, // v1.3.106 : secret logo 7 taps, bonus unique
   iapSkus: [], // v1.3.107 : SKU Play Billing possédés (cosmétiques uniquement)
   trail: 'none', // v1.3.107 : traînée cosmétique équipée ('none' = Aucune)
+  daily: emptyDailyState(), // v1.3.109 : Course du Jour (série, record du jour, récompense)
 });
 
 let save;
@@ -243,6 +245,7 @@ function sanitize(s) {
   s.totals.perfects = num(s.totals.perfects);
   s.totals.overtakes = num(s.totals.overtakes);
   s.easterLogo = bool(s.easterLogo);
+  s.daily = sanitizeDailyState(s.daily); // v1.3.109
   return s;
 }
 
@@ -421,6 +424,7 @@ export function pushReplay(rep) { // ajoute en tête, garde 10 max
     playerName: String(rep.playerName || 'Pilote').slice(0, 16),
     perfectCount: rep.perfectCount | 0,
     comboMax: rep.comboMax | 0,
+    dailyDate: typeof rep.dailyDate === 'string' ? rep.dailyDate : undefined,
   };
   a.unshift(entry);
   while (a.length > 10) a.pop(); // v1.3.90 : 10 dernières parties max
@@ -772,6 +776,25 @@ export function isChallengeDone(dayId) {
   return !!save.challengeDone[dayId];
 }
 
+export function getDaily() {
+  save.daily = sanitizeDailyState(save.daily);
+  return save.daily;
+}
+
+export function noteDailyScore(score) {
+  save.daily = recordDailyScore(save.daily, utcDayKey(), score);
+  persist();
+  return save.daily;
+}
+
+export function finishDailyTrack(score) {
+  const result = completeDailyTrack(save.daily, utcDayKey(), score);
+  save.daily = result.state;
+  if (result.reward > 0) save.wallets.auto = (save.wallets.auto || 0) + result.reward;
+  persist();
+  return result;
+}
+
 // --- compte Google (uid) : la sauvegarde cloud est keyed par uid quand lié ---
 export function setGoogleAccount(uid, email, refreshToken) {
   save.uid = uid || '';
@@ -898,6 +921,7 @@ export function snapshot() {
     deletedFriends: save.deletedFriends, // v1.3.75 : tombstones synchronisées avec le cloud
     iapSkus: save.iapSkus, // v1.3.107 : entitlements cosmétiques Play (players/<uid> déjà auth-only)
     trail: save.trail,
+    daily: save.daily, // v1.3.109 : série / record Course du Jour
     // googleRefresh volontairement EXCLU du snapshot cloud (credential)
   };
 }
@@ -988,6 +1012,7 @@ function mergeRemoteBody(remote) {
     perfects: Math.max(save.totals.perfects, remote.totals?.perfects || 0),
     overtakes: Math.max(save.totals.overtakes, remote.totals?.overtakes || 0),
   };
+  save.daily = mergeDailyState(save.daily, remote.daily); // v1.3.109
   persist();
   return true;
 }

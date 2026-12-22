@@ -33,5 +33,7 @@ jobs:
         run: node tests/sprint3.test.mjs
       - name: Sprint 4 (Mode Fever, juice, accessibilité)
         run: node tests/sprint4.test.mjs
+      - name: Sprint 5 (Course du Jour mondiale)
+        run: node tests/sprint5.test.mjs
       - name: Audit statique (IDs HTML↔JS, imports↔exports, assets SW, manifest)
         run: node tools/audit.mjs

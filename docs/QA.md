@@ -1,6 +1,6 @@
 # ✅ Assurance qualité
 
-> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.108** (`CACHE` `roadtap-v114`, `version.json` `1.3.108`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.108 restent décochées tant que la QA appareil n’a pas été faite.
+> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.109** (`CACHE` `roadtap-v115`, `version.json` `1.3.109`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.108 restent décochées tant que la QA appareil n’a pas été faite.
 
 ## Processus de test
 
@@ -15,6 +15,7 @@
    - `node tests/sprint2.test.mjs` — Sprint 2 replays partageables / décor / easter eggs
    - `node tests/sprint3.test.mjs` — Sprint 3 Play Billing / cosmétiques / zéro pay-to-win
    - `node tests/sprint4.test.mjs` — Sprint 4 Mode Fever / juice / accessibilité
+   - `node tests/sprint5.test.mjs` — Sprint 5 Course du Jour mondiale
    - `node tools/audit.mjs` — IDs HTML↔JS, imports, assets SW, manifest, secrets, `version.json` == `VERSION`
 2. **Checklist manuelle** : `TESTING.md` (bloc de rappel après chaque mise à jour).
 3. **Tests appareils** : au minimum 1 Android (Chrome) + 1 iPhone (Safari) + 1 desktop, en portrait, avec et sans service worker (hors ligne).
@@ -976,3 +977,16 @@ Ouvrir une issue GitHub avec : comportement attendu / observé, appareil + navig
 - [ ] Fin de partie : pièces comparables à un run sans Fever (pas d’inflation ×1.5).
 - [ ] Avancé → Effets visuels réduits : plus de secousse. OS « réduire les animations » : idem.
 - [ ] CI : sprint4 + audit.
+
+## v1.3.109 — Sprint 5 Course du Jour mondiale
+
+- Piste unique seedée par la date UTC (`js/daily.js`) : thème, longueur, vitesse, lignes, modificateur `Classique` / `Sans repère` / `Rythme+`.
+- Carte d’accueil : date, pastille, compte à rebours UTC, record du jour, série 🔥, **Jouer**.
+- Classement `/dailyLeaderboard/<YYYY-MM-DD>` + repli local hors ligne. +120 🪙 une fois par jour UTC à la complétion.
+- Compatible Mode Fever et partage de replay. SW `roadtap-v115`.
+- [ ] Deux appareils, même date UTC : même thème, même modificateur, mêmes lignes.
+- [ ] Terminer la Course du Jour : +120 🪙 une seule fois ; rejouer le même jour n’en redonne pas.
+- [ ] Série 🔥 : +1 si la veille UTC a été terminée, sinon retour à 1.
+- [ ] Classement du Jour : scores en ligne si règles publiées ; hors ligne, record local visible.
+- [ ] Viewport 390×844 : carte lisible, pas de débordement, menu scrollable.
+- [ ] CI : sprint5 + audit.

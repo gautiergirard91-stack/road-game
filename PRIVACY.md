@@ -1,6 +1,6 @@
 # Politique de confidentialité — Road Tap Racer
 
-**Dernière mise à jour : v1.3.108**
+**Dernière mise à jour : v1.3.109**
 
 ## Données de jeu (restent sur l'appareil)
 
@@ -15,6 +15,7 @@ Le classement en ligne et la sauvegarde cloud demandent une connexion Google et 
 - `/speedrun/<niveau>` : temps en ms, lecture publique, écriture validée.
 - `/seasons/<semaine>/<mode>` : saison hebdomadaire, lecture publique.
 - `/challenges/<jour>` : classement du défi du jour, lecture publique.
+- `/dailyLeaderboard/<YYYY-MM-DD>` : classement de la Course du Jour, lecture publique.
 - `/analytics/<event>` : événements agrégés (démarrage de partie, fin de partie, achat cosmétique, tutoriel, erreur JS, Continuer…) — écriture seule, lecture fermée. Pas d’authentification exigée par les règles ; un jeton App Check peut être requis si Enforce est actif.
 
 Les appels à la base envoient un jeton **App Check** (`X-Firebase-AppCheck`, reCAPTCHA Enterprise) lorsque le navigateur peut l’obtenir.

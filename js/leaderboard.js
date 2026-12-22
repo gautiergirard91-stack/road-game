@@ -259,6 +259,7 @@ export async function flushQueue(idToken, uid, pseudo = '') { // v1.3.85 : pseud
       lastLbWriteError = null;
       if (item.kind === 'speedrun') await submitSpeedrun(pl.levelId, pl.entry, idToken);
       else if (item.kind === 'challenge') await submitChallengeScore(pl.dayId, pl.entry, idToken);
+      else if (item.kind === 'daily') await submitDailyScore(pl.dayId, pl.entry, idToken);
       else await submitScore(pl, idToken);
       if (lastLbWriteError) {
         // v1.3.78 : refus DÉFINITIF des règles (HTTP 401/403, ex. entrée pré-MAJ sans 'lines') -> entrée abandonnée pour ne pas bloquer la file
@@ -299,7 +300,7 @@ function filterMode(arr, mode) {
   return mode === 'all' ? arr : arr.filter((e) => modeOf(e) === mode);
 }
 
-const LEVEL_NAMES = { ...Object.fromEntries(LEVELS.map((l) => [l.id, l.name])), ...Object.fromEntries(SPECIAL_LEVELS.map((l) => [l.id, l.name])), [ENDLESS_LEVEL.id]: ENDLESS_LEVEL.name, [WEEKEND_LEVEL.id]: WEEKEND_LEVEL.name, [WEEKLY_LEVEL.id]: WEEKLY_LEVEL.name };
+const LEVEL_NAMES = { ...Object.fromEntries(LEVELS.map((l) => [l.id, l.name])), ...Object.fromEntries(SPECIAL_LEVELS.map((l) => [l.id, l.name])), [ENDLESS_LEVEL.id]: ENDLESS_LEVEL.name, [WEEKEND_LEVEL.id]: WEEKEND_LEVEL.name, [WEEKLY_LEVEL.id]: WEEKLY_LEVEL.name, 800: 'Course du Jour' };
 
 // filtre par niveau : levelId (nouveaux scores) ou nom de niveau (anciens scores)
 // v1.3.36 : exporté pour le classement « amis » (filtrage client après getAll)
@@ -567,6 +568,95 @@ export async function submitChallengeScore(dayId, entry, idToken) {
   } catch {
     return false;
   }
+}
+
+// --- v1.3.109 : Classement de la Course du Jour (nœud /dailyLeaderboard/<YYYY-MM-DD>) ---
+const LOCAL_DAILY_KEY = 'roadtap_daily_lb_local_v1';
+
+function localDailyMap() {
+  try {
+    const raw = localStorage.getItem(LOCAL_DAILY_KEY);
+    const obj = raw ? JSON.parse(raw) : {};
+    return obj && typeof obj === 'object' && !Array.isArray(obj) ? obj : {};
+  } catch {
+    return {};
+  }
+}
+
+function submitDailyLocal(dayId, entry) {
+  const map = localDailyMap();
+  const arr = Array.isArray(map[dayId]) ? map[dayId] : [];
+  arr.push(entry);
+  map[dayId] = arr.sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 50);
+  try { localStorage.setItem(LOCAL_DAILY_KEY, JSON.stringify(map)); } catch { /* ignore */ }
+  return sortDesc(map[dayId]);
+}
+
+export function getDailyLocal(dayId) {
+  const map = localDailyMap();
+  return sortDesc(Array.isArray(map[dayId]) ? map[dayId] : []);
+}
+
+export async function submitDailyScore(dayId, entry, idToken) {
+  const day = String(dayId || '');
+  const body = { ...entry, uid: entry.uid || '', day, levelId: 800 };
+  if (!isOnline()) { enqueue('daily', { dayId: day, entry: body }); return submitDailyLocal(day, body); }
+  if (!hasAuth(idToken)) {
+    lastLbWriteError = ANON_WRITE_MSG;
+    enqueue('daily', { dayId: day, entry: body });
+    return submitDailyLocal(day, body);
+  }
+  if (Date.now() - lastOnlineWriteAt < MIN_WRITE_GAP_MS) { enqueue('daily', { dayId: day, entry: body }); return submitDailyLocal(day, body); }
+  try {
+    const base = FIREBASE_DB_URL.replace(/\/$/, '');
+    const res = await fetch(`${base}/dailyLeaderboard/${encodeURIComponent(day)}.json${authQuery(idToken)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      lastLbWriteError = `écriture HTTP ${res.status} sur dailyLeaderboard/${day} (règles RTDB ?) — score gardé en local`;
+      throw new Error(lastLbWriteError);
+    }
+    lastLbWriteError = null;
+    lastOnlineWriteAt = Date.now();
+    submitDailyLocal(day, body);
+  } catch (e) {
+    if (!lastLbWriteError) lastLbWriteError = String((e && e.message) || e);
+    if (!/HTTP \d+/.test(String(lastLbWriteError))) enqueue('daily', { dayId: day, entry: body });
+    return submitDailyLocal(day, body);
+  }
+  return getDailyTop(day);
+}
+
+export async function getDailyTop(dayId) {
+  const day = String(dayId || '');
+  const local = getDailyLocal(day);
+  if (!isOnline()) {
+    setLbStatus('local', local.length, 'hors ligne — record local de la Course du Jour');
+    return local;
+  }
+  try {
+    const base = FIREBASE_DB_URL.replace(/\/$/, '');
+    const auth = FIREBASE_DB_SECRET ? `?auth=${FIREBASE_DB_SECRET}` : '';
+    const res = await fetch(`${base}/dailyLeaderboard/${encodeURIComponent(day)}.json${auth}`, { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && typeof data === 'object') {
+        const all = sortDesc(Object.values(data));
+        if (all.length) {
+          setLbStatus('firebase', all.length, null);
+          return all;
+        }
+      }
+      setLbStatus(local.length ? 'local' : 'firebase', local.length, local.length ? 'aucun score en ligne — affichage local' : null);
+      return local;
+    }
+    setLbStatus('local', local.length, `HTTP ${res.status} sur dailyLeaderboard/${day}`);
+  } catch (e) {
+    setLbStatus('local', local.length, `dailyLeaderboard: réseau indisponible (${(e && e.message) ? e.message : 'fetch failed'})`);
+  }
+  return local;
 }
 
 export async function getChallengeTop(dayId) {

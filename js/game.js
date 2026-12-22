@@ -3,6 +3,11 @@ import { buildPattern, judge, pointsFor, maxMissesFor, axleDelta, mulberry32, le
 import { initScenery, recycleScenery, updateAmbient, drawEnrichedBackground, drawRails } from './scenery.js';
 import { createFever, resetFever, applyFeverEvent, tickFever, applyFeverScore, feverMultiplier } from './fever.js';
 
+function runSeed(level, mode) {
+  if (level && Number.isFinite(Number(level.seed))) return Number(level.seed) >>> 0;
+  return levelSeed(level ? level.id : 0, mode);
+}
+
 const RESULT_STYLE = {
   perfect: { label: 'PARFAIT', color: '#ffd54a' },
   good: { label: 'BIEN', color: '#7ee081' },
@@ -768,8 +773,9 @@ export class Game {
     // v1.3.54 : le speedrun n'a QU'UNE SEULE difficulté : Permis A (fixée côté UI aussi)
     this.mode = opts.mode || 'auto'; // v1.3.68 : le speedrun se joue dans la difficulté choisie (plus de verrou Permis A)
     // v1.3.51 : niveaux déterministes — rand seedé (seed fixe par niveau+mode), reset dans start()
-    this.rand = mulberry32(levelSeed(this.level ? this.level.id : 0, this.mode));
-    this.replay = { seed: levelSeed(this.level ? this.level.id : 0, this.mode), mode: this.mode, taps: [], carId: (this.skin && this.skin.id) || 'default' }; // v1.3.79 : enregistrement du run (replay vérifiable #30)
+    // v1.3.109 : Course du Jour — seed UTC fourni par le niveau (level.seed)
+    this.rand = mulberry32(runSeed(this.level, this.mode));
+    this.replay = { seed: runSeed(this.level, this.mode), mode: this.mode, taps: [], carId: (this.skin && this.skin.id) || 'default' }; // v1.3.79 : enregistrement du run (replay vérifiable #30)
     this.replayPlay = opts.replay || null; // v1.3.79 : mode lecture — les taps du replay sont rejoués automatiquement
     this.replayIdx = 0;
     this.replayMarks = []; // v1.3.95 : marqueurs visuels des taps en mode replay (où/quand)
@@ -819,7 +825,7 @@ export class Game {
   start() {
     // v1.3.51 : seed FIXE par (niveau, mode) -> le même niveau est identique à chaque partie
     // (speedrun-friendly). Le trafic/les piétons utilisent le même rand seedé (reset ici).
-    const seed = levelSeed(this.level.id, this.mode);
+    const seed = runSeed(this.level, this.mode);
     this.rand = mulberry32(seed);
     this.chunkN = 0;
     if (!this.replayPlay) this.replay.taps = []; // v1.3.79 : nouveau run -> nouvel enregistrement de taps
@@ -1147,7 +1153,9 @@ export class Game {
         gapMin: Math.max(230, this.level.gapMin - this.distance * 0.004),
         gapMax: Math.max(320, this.level.gapMax - this.distance * 0.004),
       },
-      levelSeed(`${this.level.id}#${++this.chunkN}`, this.mode), // v1.3.51 : tronçons déterministes aussi
+      this.level && Number.isFinite(Number(this.level.seed))
+        ? ((Number(this.level.seed) >>> 0) + (++this.chunkN) * 9973) >>> 0
+        : levelSeed(`${this.level.id}#${++this.chunkN}`, this.mode), // v1.3.51 : tronçons déterministes aussi
       this.mode
     );
     const peakGap = minPlayableGapPx(peakSpeedFor({ ...this.level, speed: Math.max(this.level.speed, this.effSpeed || this.level.speed) }));
