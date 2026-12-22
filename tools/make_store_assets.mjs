@@ -30,11 +30,11 @@ const SHORT_DESC = 'Tape quand les roues touchent la ligne ! 15 niveaux, hors li
 const TAGLINE = 'Arcade de rythme • Sans pub';
 
 const SHOT_SPECS = [
-  { file: '01-gameplay-autoroute.png', raw: '01-gameplay-autoroute.png', headline: 'Tape au bon moment' },
-  { file: '02-gameplay-ville.png', raw: '02-gameplay-ville.png', headline: 'La ville et ses piétons' },
-  { file: '03-niveaux-survie.png', raw: '03-niveaux-survie.png', headline: '15 niveaux, puis Survie' },
-  { file: '04-boutique-garage.png', raw: '04-boutique-garage.png', headline: '29 voitures à collectionner' },
-  { file: '05-defis-classement.png', raw: '05-defis-classement.png', headline: 'Défis et classement' },
+  { file: '01-gameplay-autoroute.png', raw: '01-gameplay-autoroute.png', headline: 'Tape au bon moment', framed: true },
+  { file: '02-gameplay-ville.png', raw: '02-gameplay-ville.png', headline: 'La ville et ses piétons', framed: true },
+  { file: '03-niveaux-survie.png', raw: '03-niveaux-survie.png', headline: '3 niveaux de difficulté', framed: false },
+  { file: '04-boutique-garage.png', raw: '04-boutique-garage.png', headline: '29 voitures à collectionner', framed: false },
+  { file: '05-defis-classement.png', raw: '05-defis-classement.png', headline: 'Défis et classement', framed: true },
 ];
 
 function mime(file) {
@@ -46,6 +46,8 @@ function mime(file) {
     '.css': 'text/css; charset=utf-8',
     '.json': 'application/json; charset=utf-8',
     '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
     '.svg': 'image/svg+xml',
     '.webmanifest': 'application/manifest+json',
     '.ico': 'image/x-icon',
@@ -284,108 +286,37 @@ async function renderHtmlPng(page, html, width, height, outFile) {
           img.onerror = () => reject(new Error('image: ' + img.src));
         })))
   `);
+  await page.evaluate(`
+    new Promise((resolve) => {
+      const t0 = Date.now();
+      const tick = () => {
+        if (!document.querySelector('canvas') || document.body.dataset.ready === '1' || Date.now() - t0 > 4000) return resolve(true);
+        requestAnimationFrame(tick);
+      };
+      tick();
+    })
+  `);
   await sleep(80);
   const buf = await page.screenshot();
   fs.writeFileSync(outFile, buf);
   fs.unlinkSync(tmp);
 }
 
-function iconHtml() {
+function iconHtml(origin) {
   return `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><style>
-  html,body{margin:0;width:512px;height:512px;overflow:hidden;background:#0a0f24}
-  canvas{display:block}
+  html,body{margin:0;width:512px;height:512px;overflow:hidden;background:#050814}
+  img{display:block;width:512px;height:512px;object-fit:cover}
 </style></head>
 <body>
-<canvas id="c" width="512" height="512"></canvas>
-<script>
-const c = document.getElementById('c');
-const ctx = c.getContext('2d');
-const W = 512, H = 512;
-const g = ctx.createLinearGradient(0, 0, 0, H);
-g.addColorStop(0, '#1b2a5e');
-g.addColorStop(1, '#0a0f24');
-ctx.fillStyle = g;
-ctx.fillRect(0, 0, W, H);
-
-const cx = W / 2;
-const y0 = 92, y1 = 500;
-const hw0 = 48, hw1 = 188;
-ctx.beginPath();
-ctx.moveTo(cx - hw0, y0);
-ctx.lineTo(cx + hw0, y0);
-ctx.lineTo(cx + hw1, y1);
-ctx.lineTo(cx - hw1, y1);
-ctx.closePath();
-ctx.fillStyle = '#3d4250';
-ctx.fill();
-
-function edge(side) {
-  ctx.beginPath();
-  ctx.moveTo(cx + side * hw0, y0);
-  ctx.lineTo(cx + side * (hw0 + 8), y0);
-  ctx.lineTo(cx + side * (hw1 + 8), y1);
-  ctx.lineTo(cx + side * hw1, y1);
-  ctx.closePath();
-  ctx.fillStyle = '#f2f2f2';
-  ctx.fill();
-}
-edge(-1); edge(1);
-
-for (let y = y0 + 16; y < y1; y += 58) {
-  const t = (y - y0) / (y1 - y0);
-  const dw = 13 * (0.6 + 0.4 * t);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(cx - dw / 2, y, dw, 32);
-}
-
-const ty = H * 0.58;
-const t = (ty - y0) / (y1 - y0);
-const hw = hw0 + (hw1 - hw0) * t;
-const seg = (hw - 10) / 3;
-ctx.fillStyle = '#ffd54a';
-for (let i = 0; i < 3; i++) {
-  ctx.fillRect(cx - hw + 8 + i * seg, ty - 12, seg * 0.72, 24);
-}
-
-const carY = H * 0.84;
-const cw = 118, ch = 64;
-ctx.fillStyle = '#14161f';
-ctx.beginPath(); ctx.arc(cx - 44, carY, 15, 0, Math.PI * 2); ctx.fill();
-ctx.beginPath(); ctx.arc(cx + 44, carY, 15, 0, Math.PI * 2); ctx.fill();
-ctx.fillStyle = '#8a93a6';
-ctx.beginPath(); ctx.arc(cx - 44, carY, 6, 0, Math.PI * 2); ctx.fill();
-ctx.beginPath(); ctx.arc(cx + 44, carY, 6, 0, Math.PI * 2); ctx.fill();
-
-function roundRect(x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-ctx.fillStyle = '#e0393e';
-roundRect(cx - cw / 2, carY - ch - 28, cw, ch + 28, 16);
-ctx.fill();
-ctx.fillStyle = '#b02a30';
-roundRect(cx - cw * 0.36, carY - ch - 54, cw * 0.72, 36, 10);
-ctx.fill();
-ctx.fillStyle = '#bfe6ff';
-roundRect(cx - cw * 0.28, carY - ch - 48, cw * 0.56, 22, 6);
-ctx.fill();
-ctx.fillStyle = '#ffe9a8';
-ctx.beginPath(); ctx.arc(cx - cw * 0.3, carY - ch - 20, 6.5, 0, Math.PI * 2); ctx.fill();
-ctx.beginPath(); ctx.arc(cx + cw * 0.3, carY - ch - 20, 6.5, 0, Math.PI * 2); ctx.fill();
-</script>
+  <img src="${origin}/store/sources/icon-photo.jpg" width="512" height="512" alt="">
 </body></html>`;
 }
 
-function featureHtml() {
+function featureHtml(origin) {
   return `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><style>
-  html,body{margin:0;width:1024px;height:500px;overflow:hidden;background:#0a0f24}
+  html,body{margin:0;width:1024px;height:500px;overflow:hidden;background:#070b14}
   canvas{display:block}
 </style></head>
 <body>
@@ -393,103 +324,140 @@ function featureHtml() {
 <script>
 const c = document.getElementById('c');
 const ctx = c.getContext('2d');
-const W = 1024, H = 500;
-const g = ctx.createLinearGradient(0, 0, 0, H);
-g.addColorStop(0, '#1b2a5e');
-g.addColorStop(1, '#0a0f24');
-ctx.fillStyle = g;
-ctx.fillRect(0, 0, W, H);
-
-for (let i = 0; i < 70; i++) {
-  const x = (i * 137) % W;
-  const y = (i * 89) % Math.floor(H * 0.55);
-  ctx.fillStyle = 'rgba(232,236,255,' + (0.35 + (i % 3) * 0.15) + ')';
-  ctx.beginPath();
-  ctx.arc(x, y, 1 + (i % 3) * 0.6, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-const cx = 690;
-const y0 = 86, y1 = 540;
-const hw0 = 58, hw1 = 268;
-ctx.beginPath();
-ctx.moveTo(cx - hw0, y0);
-ctx.lineTo(cx + hw0, y0);
-ctx.lineTo(cx + hw1, y1);
-ctx.lineTo(cx - hw1, y1);
-ctx.closePath();
-ctx.fillStyle = '#3d4250';
-ctx.fill();
-function edge(side) {
-  ctx.beginPath();
-  ctx.moveTo(cx + side * hw0, y0);
-  ctx.lineTo(cx + side * (hw0 + 8), y0);
-  ctx.lineTo(cx + side * (hw1 + 8), y1);
-  ctx.lineTo(cx + side * hw1, y1);
-  ctx.closePath();
-  ctx.fillStyle = '#f2f2f2';
-  ctx.fill();
-}
-edge(-1); edge(1);
-for (let y = y0 + 18; y < H + 20; y += 52) {
-  const t = (y - y0) / (y1 - y0);
-  const dw = 12 * (0.55 + 0.45 * t);
-  ctx.fillStyle = '#f7d154';
-  ctx.fillRect(cx - dw / 2, y, dw, 28);
-}
-const ty = 318;
-const tt = (ty - y0) / (y1 - y0);
-const hw = hw0 + (hw1 - hw0) * tt;
-const seg = (hw - 16) / 3;
-ctx.fillStyle = '#ffd54a';
-for (let i = 0; i < 3; i++) {
-  ctx.fillRect(cx - hw + 12 + i * seg, ty - 14, seg * 0.7, 28);
-}
-
-function roundRect(x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-const carX = 786, carY = 438, bw = 128;
-ctx.fillStyle = '#14161f';
-ctx.beginPath(); ctx.arc(carX - 48, carY, 17, 0, Math.PI * 2); ctx.fill();
-ctx.beginPath(); ctx.arc(carX + 48, carY, 17, 0, Math.PI * 2); ctx.fill();
-ctx.fillStyle = '#e0393e';
-roundRect(carX - bw / 2, carY - 118, bw, 108, 18);
-ctx.fill();
-ctx.fillStyle = '#b02a30';
-roundRect(carX - 42, carY - 148, 84, 40, 12);
-ctx.fill();
-ctx.fillStyle = '#bfe6ff';
-roundRect(carX - 32, carY - 140, 64, 24, 7);
-ctx.fill();
-ctx.fillStyle = '#ffe9a8';
-ctx.beginPath(); ctx.arc(carX - 36, carY - 108, 7, 0, Math.PI * 2); ctx.fill();
-ctx.beginPath(); ctx.arc(carX + 36, carY - 108, 7, 0, Math.PI * 2); ctx.fill();
-
-ctx.textAlign = 'left';
-ctx.textBaseline = 'top';
-const titleGrad = ctx.createLinearGradient(64, 118, 64, 250);
-titleGrad.addColorStop(0, '#ffd54a');
-titleGrad.addColorStop(1, '#ff8a3c');
-ctx.fillStyle = titleGrad;
-ctx.font = '800 64px Inter, "Noto Sans", sans-serif';
-ctx.fillText('ROAD TAP', 64, 128);
-ctx.fillText('RACER', 64, 198);
-
-ctx.fillStyle = '#dfe6ff';
-ctx.font = '600 26px Inter, "Noto Sans", sans-serif';
-ctx.fillText(${JSON.stringify(TAGLINE)}, 66, 286);
-
-ctx.fillStyle = '#9aa6cc';
-ctx.font = '500 20px Inter, "Noto Sans", sans-serif';
-ctx.fillText('Tape quand les roues touchent la ligne', 66, 328);
+const img = new Image();
+img.onload = () => {
+  ctx.drawImage(img, 0, 0, 1024, 500);
+  const veil = ctx.createLinearGradient(0, 0, 520, 0);
+  veil.addColorStop(0, 'rgba(4,7,16,0.82)');
+  veil.addColorStop(0.55, 'rgba(4,7,16,0.48)');
+  veil.addColorStop(1, 'rgba(4,7,16,0)');
+  ctx.fillStyle = veil;
+  ctx.fillRect(0, 0, 540, 500);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.shadowColor = 'rgba(0,0,0,0.55)';
+  ctx.shadowBlur = 16;
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 68px Inter, "Noto Sans", sans-serif';
+  ctx.fillText('ROAD TAP', 56, 148);
+  ctx.fillStyle = '#fbbf24';
+  ctx.fillText('RACER', 56, 224);
+  ctx.shadowBlur = 10;
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '600 26px Inter, "Noto Sans", sans-serif';
+  ctx.fillText(${JSON.stringify(TAGLINE)}, 58, 318);
+  document.body.dataset.ready = '1';
+};
+img.src = ${JSON.stringify(origin + '/store/sources/banner-photo.jpg')};
 </script>
+</body></html>`;
+}
+
+function tiersHtml(origin) {
+  const slices = [
+    { img: origin + '/store/screenshots/raw/tier-auto.png', badge: 'Auto école', range: 'Niveaux 1 à 5', mech: 'Tap partout' },
+    { img: origin + '/store/screenshots/raw/tier-permis.png', badge: 'Permis A', range: 'Niveaux 6 à 10', mech: 'Doubles lignes AV / AR' },
+    { img: origin + '/store/screenshots/raw/tier-pilote.png', badge: 'Pilote', range: 'Niveaux 11 à 15', mech: 'Voies, trafic, dépassements' },
+  ];
+  const cards = slices.map((s) => `
+    <article class="tier">
+      <img src="${s.img}" alt="">
+      <div class="meta">
+        <div class="badge">${s.badge}</div>
+        <div class="range">${s.range}</div>
+        <div class="mech">${s.mech}</div>
+      </div>
+    </article>`).join('');
+  return `<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+  html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0d1226;
+    font-family:Inter,"Noto Sans",sans-serif;color:#fff}
+  .page{width:1080px;height:1920px;box-sizing:border-box;padding:56px 48px 40px;
+    background:radial-gradient(ellipse at top,#1b2450 0%,#0d1226 62%);
+    display:flex;flex-direction:column;gap:22px}
+  h1{margin:0;text-align:center;font-size:58px;line-height:1.1;font-weight:800;
+    background:linear-gradient(180deg,#ffd54a,#ff8a3c);-webkit-background-clip:text;
+    background-clip:text;color:transparent}
+  .sub{margin:0 0 8px;text-align:center;color:#dfe6ff;font-size:26px;font-weight:600}
+  .tier{position:relative;flex:1;border-radius:28px;overflow:hidden;border:3px solid #2c3560;
+    box-shadow:0 14px 36px rgba(0,0,0,.4);min-height:0}
+  .tier img{width:100%;height:100%;object-fit:cover;object-position:center 78%;display:block}
+  .meta{position:absolute;left:0;right:0;top:0;padding:20px 28px 36px;
+    background:linear-gradient(180deg,rgba(8,12,28,.94),rgba(8,12,28,.55) 62%,rgba(8,12,28,0))}
+  .badge{display:inline-block;background:#ffd54a;color:#0d1226;font-weight:800;font-size:28px;
+    padding:6px 16px;border-radius:999px}
+  .range{margin-top:10px;font-size:30px;font-weight:800;text-shadow:0 2px 8px rgba(0,0,0,.7)}
+  .mech{margin-top:4px;font-size:22px;color:#f8fafc;text-shadow:0 2px 8px rgba(0,0,0,.7)}
+</style></head>
+<body>
+  <div class="page">
+    <h1>3 niveaux de difficulté</h1>
+    <p class="sub">De l'Auto-école au mode Pilote • + Survie ∞</p>
+    ${cards}
+  </div>
+</body></html>`;
+}
+
+function mosaicHtml(origin) {
+  return `<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+  html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0d1226;
+    font-family:Inter,"Noto Sans",sans-serif;color:#fff}
+  .page{width:1080px;height:1920px;box-sizing:border-box;padding:52px 40px 36px;
+    background:radial-gradient(ellipse at top,#1b2450 0%,#0d1226 62%);
+    display:flex;flex-direction:column}
+  h1{margin:0;text-align:center;font-size:54px;line-height:1.1;font-weight:800;
+    background:linear-gradient(180deg,#ffd54a,#ff8a3c);-webkit-background-clip:text;
+    background-clip:text;color:transparent}
+  .sub{margin:10px 0 28px;text-align:center;color:#dfe6ff;font-size:26px;font-weight:600}
+  .grid{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:18px}
+  .tile{position:relative;border-radius:24px;overflow:hidden;border:3px solid #2c3560;
+    box-shadow:0 10px 28px rgba(0,0,0,.38);background:#11182f}
+  .tile canvas.bg{position:absolute;inset:0;width:100%;height:100%}
+  .tile canvas.car{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%)}
+  .name{position:absolute;left:12px;right:12px;bottom:12px;text-align:center;
+    background:rgba(8,12,28,.78);border-radius:12px;padding:8px 10px;
+    font-size:22px;font-weight:800}
+</style></head>
+<body>
+  <div class="page">
+    <h1>29 voitures à collectionner</h1>
+    <p class="sub">Débloque tout le garage en jouant</p>
+    <div class="grid" id="grid"></div>
+  </div>
+  <script type="module">
+    import { SKINS } from '${origin}/js/data.js';
+    import { renderCarPreview, renderThemePreview } from '${origin}/js/game.js';
+    const picks = [
+      ['rouge', 'autoroute'],
+      ['sport', 'ville'],
+      ['f1rouge', 'nuit'],
+      ['supercar', 'neon'],
+      ['taxi', 'desert'],
+      ['deuxcv', 'sunset'],
+      ['monster', 'neige'],
+      ['police', 'halloween'],
+      ['limo', 'ete'],
+    ];
+    const grid = document.getElementById('grid');
+    for (const [id, theme] of picks) {
+      const skin = SKINS.find((s) => s.id === id);
+      const tile = document.createElement('article');
+      tile.className = 'tile';
+      tile.innerHTML = '<canvas class="bg"></canvas><canvas class="car"></canvas><div class="name"></div>';
+      tile.querySelector('.name').textContent = skin.name;
+      grid.appendChild(tile);
+      tile.dataset.theme = theme;
+      renderCarPreview(tile.querySelector('canvas.car'), skin, 0, 168, 196);
+    }
+    requestAnimationFrame(() => {
+      for (const tile of grid.children) {
+        const r = tile.getBoundingClientRect();
+        renderThemePreview(tile.querySelector('canvas.bg'), tile.dataset.theme, Math.round(r.width), Math.round(r.height), 0);
+      }
+      document.body.dataset.ready = '1';
+    });
+  </script>
 </body></html>`;
 }
 
@@ -667,34 +635,36 @@ async function captureGameplay(page, origin, levelId, rawName) {
     page,
     `(() => {
       const g = window.__rtr && window.__rtr.game;
+      if (!g || !g.running) return false;
+      const popup = (g.popups || []).find((p) => /PARFAIT/.test(p.text) && p.life > 0.5);
+      if (!popup) return false;
       const combo = document.getElementById('hud-combo')?.textContent || '';
-      const score = Number(document.getElementById('hud-score')?.textContent || 0);
-      const action = !!(g && g.running && score >= 200 && combo.includes('COMBO') && g.popups && g.popups.length);
-      if (!action) return false;
+      if (!combo.includes('COMBO')) return false;
+      const aligned = (g.lines || []).some((l) => Math.abs(g.lineY(l) - g.wheelY) <= 12);
+      if (!aligned) return false;
       const trafficNear = [...(g.oncoming || []), ...(g.sameDir || [])].some((c) => {
         const y = g.wheelY + g.distance - c.p;
-        return Math.abs(y - g.wheelY) < 240;
+        return Math.abs(y - g.wheelY) < 200;
       });
       if (trafficNear) return false;
-      if (${city ? 'true' : 'false'}) return !!(g.ped || (g.lines || []).some((l) => l.type === 'crosswalk' && Math.abs((g.distance - l.dist)) < 420));
+      if (${city ? 'true' : 'false'}) {
+        const cityCue = !!(g.ped || (g.lines || []).some((l) => l.type === 'crosswalk' && Math.abs(g.lineY(l) - g.wheelY) < 360));
+        if (!cityCue) return false;
+      }
       return true;
     })()`,
-    city ? 22000 : 15000
-  ).catch(async () => {
-    if (!city) throw new Error('gameplay autoroute: combo/PARFAIT introuvable');
-    await waitFor(
-      page,
-      `(() => {
-        const g = window.__rtr && window.__rtr.game;
-        const combo = document.getElementById('hud-combo')?.textContent || '';
-        const score = Number(document.getElementById('hud-score')?.textContent || 0);
-        const trafficNear = [...(g.oncoming || []), ...(g.sameDir || [])].some((c) => Math.abs((g.wheelY + g.distance - c.p) - g.wheelY) < 240);
-        return !!(g && g.running && score >= 200 && combo.includes('COMBO') && g.popups && g.popups.length && !trafficNear);
-      })()`,
-      8000
-    );
-  });
-  await sleep(40);
+    city ? 24000 : 18000
+  );
+  await setViewport(page, 765, 1360, 1080 / 765);
+  await page.evaluate(`
+    (() => {
+      const g = window.__rtr && window.__rtr.game;
+      if (!g) return;
+      g.paused = true;
+      if (typeof g.render === 'function') g.render();
+    })()
+  `);
+  await sleep(60);
   const buf = await page.screenshot();
   fs.writeFileSync(path.join(RAW, rawName), buf);
   await stopAutoTap(page);
@@ -840,10 +810,10 @@ async function main() {
   page._origin = origin;
   try {
     console.log('→ icône 512');
-    await renderHtmlPng(page, iconHtml(), 512, 512, path.join(STORE, 'icon-512.png'));
+    await renderHtmlPng(page, iconHtml(origin), 512, 512, path.join(STORE, 'icon-512.png'));
 
     console.log('→ bannière 1024×500');
-    await renderHtmlPng(page, featureHtml(), 1024, 500, path.join(STORE, 'feature-graphic-1024x500.png'));
+    await renderHtmlPng(page, featureHtml(origin), 1024, 500, path.join(STORE, 'feature-graphic-1024x500.png'));
 
     console.log('→ capture gameplay autoroute');
     await captureGameplay(page, origin, 1, SHOT_SPECS[0].raw);
@@ -851,23 +821,10 @@ async function main() {
     console.log('→ capture gameplay ville');
     await captureGameplay(page, origin, 4, SHOT_SPECS[1].raw);
 
-    console.log('→ capture niveaux');
-    await captureUi(
-      page,
-      origin,
-      SHOT_SPECS[2].raw,
-      `document.getElementById('btn-play').click()`,
-      `document.getElementById('screen-levels')?.classList.contains('active') && document.querySelectorAll('#levels-list .card').length >= 16`
-    );
-
-    console.log('→ capture boutique');
-    await captureUi(
-      page,
-      origin,
-      SHOT_SPECS[3].raw,
-      `document.getElementById('btn-shop').click()`,
-      `document.getElementById('screen-shop')?.classList.contains('active') && document.querySelectorAll('#shop-skins .shop-card').length === 29`
-    );
+    console.log('→ tranches de difficulté');
+    await captureGameplay(page, origin, 1, 'tier-auto.png');
+    await captureGameplay(page, origin, 6, 'tier-permis.png');
+    await captureGameplay(page, origin, 11, 'tier-pilote.png');
 
     console.log('→ capture défis');
     await captureUi(
@@ -880,10 +837,14 @@ async function main() {
 
     console.log('→ cartes Play 1080×1920');
     page._origin = origin;
-    for (const spec of SHOT_SPECS) {
+    for (const spec of SHOT_SPECS.filter((s) => s.framed)) {
       const html = frameHtml(spec.headline, origin + '/store/screenshots/raw/' + spec.raw);
       await renderHtmlPng(page, html, 1080, 1920, path.join(SHOTS, spec.file));
     }
+    await renderHtmlPng(page, tiersHtml(origin), 1080, 1920, path.join(SHOTS, '03-niveaux-survie.png'));
+    fs.copyFileSync(path.join(SHOTS, '03-niveaux-survie.png'), path.join(RAW, '03-niveaux-survie.png'));
+    await renderHtmlPng(page, mosaicHtml(origin), 1080, 1920, path.join(SHOTS, '04-boutique-garage.png'));
+    fs.copyFileSync(path.join(SHOTS, '04-boutique-garage.png'), path.join(RAW, '04-boutique-garage.png'));
 
     fs.writeFileSync(path.join(STORE, 'PLAY_LISTING_FR.md'), listingMarkdown());
     for (const stale of ['screenshot-menu-1080x1920.png', 'screenshot-gameplay-1080x1920.png', '_render.html']) {

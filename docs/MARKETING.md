@@ -28,9 +28,9 @@ La fiche store ne peut pas être publiée tant que les captures réelles et l’
 
 ## Assets Play (`store/`, régénérés via `node tools/make_store_assets.mjs`)
 
-- `icon-512.png` — icône 512×512, fond opaque, sans coins transparents
-- `feature-graphic-1024x500.png` — bannière Play 1024×500
-- `screenshots/01-*.png` … `05-*.png` — 5 captures 1080×1920 du jeu réel, titrées en français
+- `icon-512.png` — icône 512×512 photoréaliste, fond opaque, sans coins transparents
+- `feature-graphic-1024x500.png` — bannière Play 1024×500 photoréaliste + titre
+- `screenshots/01-*.png` … `05-*.png` — 5 visuels 1080×1920 (gameplay réel, 3 paliers, mosaïque garage, défis)
 - `screenshots/raw/` — captures non cadrées
 - `PLAY_LISTING_FR.md` — fiche Console (titre, descriptions, URLs, IARC, Data safety)
 
