@@ -1,4 +1,4 @@
-import { THEMES, SKINS, WINDOWS } from './data.js';
+import { THEMES, SKINS, WINDOWS, findSkin, findTrail } from './data.js';
 import { buildPattern, judge, pointsFor, maxMissesFor, axleDelta, mulberry32, levelSeed, makeInputBuffer, minPlayableGapPx, peakSpeedFor, piloteTune } from './core.js';
 import { initScenery, recycleScenery, updateAmbient, drawEnrichedBackground, drawRails } from './scenery.js';
 
@@ -748,7 +748,14 @@ export class Game {
     this.ctx = canvas.getContext('2d');
     this.level = opts.level;
     this.theme = THEMES[opts.themeOverride] || THEMES[opts.level.theme];
-    this.skin = SKINS.find((s) => s.id === opts.skinId) || SKINS[0];
+    this.skin = findSkin(opts.skinId) || SKINS[0];
+    this.trailId = (findTrail(opts.trail) || findTrail('none')).id;
+    this.trailPool = [];
+    for (let i = 0; i < 48; i++) this.trailPool.push({ alive: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 3, hue: 0 });
+    this.trailRibbon = [];
+    for (let i = 0; i < 18; i++) this.trailRibbon.push({ x: 0, y: 0 });
+    this.trailRibbonN = 0;
+    this.trailTick = 0;
     this.speedrun = !!opts.speedrun;
     this.training = !!opts.training; // v1.3.82 #1 : entraînement = vies infinies
     this.inputBuffer = makeInputBuffer(120); // v1.3.82 #2 : buffer d'input (coyote 120 ms)
@@ -833,6 +840,9 @@ export class Game {
     this.popups = [];
     this.particles = [];
     this.confetti = [];
+    for (const p of this.trailPool) p.alive = false;
+    this.trailRibbonN = 0;
+    this.trailTick = 0;
     this.shake = 0;
     this.time = 0;
     this.running = true;
@@ -1039,6 +1049,7 @@ export class Game {
     recycleScenery(this);
     updateAmbient(this, dt);
     if (this.hasEffect('trail')) this.spawnTrail();
+    this.updateCosmeticTrail(dt);
     this.updateWeather(dt);
     this.updatePedestrian(dt);
     this.updateTraffic(dt);
@@ -1406,6 +1417,94 @@ export class Game {
     this.onMiss(0);
   }
 
+  trailColor(i = 0) {
+    const tr = findTrail(this.trailId);
+    if (!tr || tr.id === 'none') return '#ffffff';
+    if (tr.rainbow) return `hsl(${Math.round((this.time * 220 + i * 28) % 360)},90%,60%)`;
+    if (tr.id === 'flame') return i % 2 ? '#ffd54a' : '#ff7b2f';
+    return tr.color || '#ffffff';
+  }
+
+  updateCosmeticTrail(dt) {
+    if (!this.trailId || this.trailId === 'none') return;
+    if (this.access && this.access.reduceAnims) return;
+    const cx = this.roadX + this.roadW * this.carXFrac;
+    const m = MODELS[this.skin.model] || MODELS.berline;
+    this.trailTick += dt;
+    if (this.trailRibbonN < this.trailRibbon.length) this.trailRibbonN++;
+    for (let i = this.trailRibbonN - 1; i > 0; i--) {
+      this.trailRibbon[i].x = this.trailRibbon[i - 1].x;
+      this.trailRibbon[i].y = this.trailRibbon[i - 1].y;
+    }
+    this.trailRibbon[0].x = cx;
+    this.trailRibbon[0].y = this.wheelY + 16;
+    if (this.trailTick < 0.03) {
+      for (const p of this.trailPool) {
+        if (!p.alive) continue;
+        p.y += p.vy * dt;
+        p.x += p.vx * dt;
+        p.life -= dt;
+        if (p.life <= 0) p.alive = false;
+      }
+      return;
+    }
+    this.trailTick = 0;
+    let spawned = 0;
+    for (const p of this.trailPool) {
+      if (p.alive) {
+        p.y += p.vy * dt;
+        p.x += p.vx * dt;
+        p.life -= dt;
+        if (p.life <= 0) p.alive = false;
+        continue;
+      }
+      if (spawned >= 2) continue;
+      p.alive = true;
+      p.x = cx + (Math.random() - 0.5) * m.w * 0.55;
+      p.y = this.wheelY + 18 + Math.random() * 6;
+      p.vx = (Math.random() - 0.5) * 24;
+      p.vy = 70 + Math.random() * 70;
+      p.life = 0.35 + Math.random() * 0.28;
+      p.max = 0.7;
+      p.size = 2.4 + Math.random() * 2.6;
+      p.hue = spawned;
+      spawned++;
+    }
+  }
+
+  drawCosmeticTrail() {
+    if (!this.trailId || this.trailId === 'none') return;
+    const { ctx } = this;
+    const n = this.trailRibbonN;
+    if (n > 1) {
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (let i = 1; i < n; i++) {
+        const a = this.trailRibbon[i - 1];
+        const b = this.trailRibbon[i];
+        ctx.globalAlpha = Math.max(0.08, 0.42 * (1 - i / n));
+        ctx.strokeStyle = this.trailColor(i);
+        ctx.lineWidth = Math.max(2, 10 * (1 - i / n));
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    for (let i = 0; i < this.trailPool.length; i++) {
+      const p = this.trailPool[i];
+      if (!p.alive) continue;
+      ctx.globalAlpha = Math.max(0, p.life / p.max) * 0.85;
+      ctx.fillStyle = this.trailColor(p.hue + i);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * (p.life / p.max), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
   spawnTrail() {
     if (this.particles.length > 220) return;
     const cx = this.roadX + this.roadW * this.carXFrac;
@@ -1600,6 +1699,7 @@ export class Game {
     this.drawTraffic('ahead');
     this.drawPedestrian();
     this.drawZones();
+    this.drawCosmeticTrail(); // v1.3.107 : derrière la voiture, sous les lignes déjà peintes plus haut
     this.drawCar();
     this.drawTraffic('behind');
     this.drawWeather();

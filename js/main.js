@@ -11,7 +11,8 @@ import { initAppCheck, installAppCheckFetch, warmAppCheck } from './appcheck.js'
 import { logEvent } from './analytics.js';
 import { pushCloud, accountKey } from './cloud-sync.js';
 import { show, refreshCoins, refreshStatus, renderDifficultyPicker, renderLevels, renderAchievements, renderChallenges, updateSoundBtn, updateMusicBtn, applySeasonIcon } from './ui-progress.js';
-import { renderShop, showShopPage, renderGarage } from './ui-shop.js';
+import { renderShop, showShopPage, renderGarage, restorePurchasesFromUi, refreshSupporterBadges } from './ui-shop.js';
+import { initBilling, onBillingChange } from './billing.js';
 import { renderLeaderboard, renderLbScope, renderLbFilter, renderLbLevelFilter, renderFriends, addFriendFromInput, lbSortLabel, saveLbFilters } from './ui-leaderboard.js';
 import { startTutorial, startLevel, openLevel, togglePause, hideContinue, loop } from './session.js';
 import { renderSettings, syncAccessCheckboxes, wireAccessCheckboxes, openTimingHelp, updateServerStatus, applyUiPrefs } from './ui-settings.js';
@@ -222,6 +223,10 @@ document.querySelectorAll('#shop-tabs .shop-tab').forEach((b) => {
     showShopPage(b.dataset.cat);
   });
 });
+on('btn-restore-purchases', 'click', async () => {
+  sfx.click();
+  await restorePurchasesFromUi();
+});
 
 on('btn-pause', 'click', () => togglePause());
 on('btn-resume', 'click', () => togglePause(false));
@@ -338,6 +343,15 @@ if ('serviceWorker' in navigator) {
 
 applySeasonIcon();
 refreshCoins();
+refreshSupporterBadges();
+onBillingChange(() => {
+  refreshSupporterBadges();
+  if (app.currentScreen === 'screen-shop') renderShop();
+  if (app.currentScreen === 'screen-garage') renderGarage();
+});
+initBilling().then(() => {
+  refreshSupporterBadges();
+}).catch(() => { /* repli web : Digital Goods absent */ });
 updateSoundBtn();
 updateMusicBtn();
 setMusicEnabled(app.save.music && app.save.sound);

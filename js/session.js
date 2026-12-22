@@ -96,6 +96,7 @@ export function startTutorial(kind = 'intro', thenLevel = null) {
   app.game = new Game($('#game'), {
     level: TUT_LEVEL,
     skinId: app.save.skin,
+    trail: app.save.trail || 'none',
     mode: tutMode,
     tutorial: true,
     windows: effWindows(),
@@ -236,6 +237,7 @@ export function startLevel(level, replayRep = null) {
     level: lvl, // v1.3.82 #1
     training: !!app.save.training, // v1.3.82 #1 : vies infinies
     skinId: (replayRep && replayRep.skinId) || (replayRep && replayRep.carId) || app.save.skin,
+    trail: app.save.trail || 'none',
     mode: replayRep && replayRep.mode ? replayRep.mode : app.save.difficulty, // v1.3.68 + v1.3.90 : un replay rejoue le mode d'origine
     speedrun: true, // v1.3.77 : mode unique — chrono + pénalités + vitesse bonus TOUJOURS actifs
     replay: replayRep || undefined, // v1.3.79 : mode lecture d'un replay enregistré (hors classement)
@@ -469,6 +471,8 @@ export async function onGameEnd(stats, level) {
     toast(`✅ Quête terminée : « ${q.label} » → +${q.reward} 🪙`);
   }
   const reason = stats.reason;
+  const overBadge = $('#over-supporter');
+  if (overBadge) overBadge.classList.toggle('hidden', !store.isSupporter());
   $('#over-title').textContent = stats.completed
     ? `⏱ ${fmtTime((stats.timeMs || 0) / 1000)} — Niveau terminé !`
     : reason === 'traffic'

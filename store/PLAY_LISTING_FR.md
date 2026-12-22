@@ -43,7 +43,7 @@ CONTENU
 • Classement local, et classement en ligne si tu te connectes
 
 BOUTIQUE 100 % COSMÉTIQUE
-29 voitures, effets visuels, thèmes et packs de sons. Rien n'achète de vies, de points ni de niveaux. Cette version n'a ni publicité ni achat intégré.
+29 voitures, effets visuels, thèmes et packs de sons. Rien n'achète de vies, de points ni de niveaux. Aucune publicité. Des packs cosmétiques optionnels (Supporter, Traînées, Collector) sont disponibles via Google Play, sans avantage en jeu.
 
 HORS LIGNE ET COMPTE
 Le jeu est gratuit. On joue sans compte et sans pseudo. Après le premier chargement, les parties restent jouables hors ligne. La connexion Google est optionnelle : elle sert uniquement au classement en ligne et à la sauvegarde cloud.

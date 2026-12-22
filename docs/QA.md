@@ -1,6 +1,6 @@
 # ✅ Assurance qualité
 
-> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.106** (`CACHE` `roadtap-v112`, `version.json` `1.3.106`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.106 restent décochées tant que la QA appareil n’a pas été faite.
+> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.107** (`CACHE` `roadtap-v113`, `version.json` `1.3.107`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.107 restent décochées tant que la QA appareil n’a pas été faite.
 
 ## Processus de test
 
@@ -13,6 +13,7 @@
    - `node tests/appcheck.test.mjs` — header `X-Firebase-AppCheck` sur RTDB uniquement
    - `node tests/sprint1.test.mjs` — Sprint 1 économie / Pilote / Sans repère
    - `node tests/sprint2.test.mjs` — Sprint 2 replays partageables / décor / easter eggs
+   - `node tests/sprint3.test.mjs` — Sprint 3 Play Billing / cosmétiques / zéro pay-to-win
    - `node tools/audit.mjs` — IDs HTML↔JS, imports, assets SW, manifest, secrets, `version.json` == `VERSION`
 2. **Checklist manuelle** : `TESTING.md` (bloc de rappel après chaque mise à jour).
 3. **Tests appareils** : au minimum 1 Android (Chrome) + 1 iPhone (Safari) + 1 desktop, en portrait, avec et sans service worker (hors ligne).
@@ -948,3 +949,15 @@ Ouvrir une issue GitHub avec : comportement attendu / observé, appareil + navig
 - [ ] Fin de partie : **Partager le replay** copie ou ouvre la feuille de partage.
 - [ ] Niveaux Ville et Nuit : décor plus dense, lignes toujours lisibles.
 - [ ] 7 taps sur le logo : toast secret, bonus une seule fois.
+
+## v1.3.107 — Sprint 3 monétisation cosmétique Play Billing
+
+- Boutique → onglet **Soutenir** : Pack Supporter, Pack Traînées, Pack Collector. 100 % cosmétique, sans pub.
+- Digital Goods + Payment Request dans la TWA Android ; hors Play, prix indicatifs et note « Achats disponibles via l'app Google Play — toujours 100 % sans pub ».
+- 29 voitures pièces inchangées. Traînée « Aucune » par défaut. Badge ★ Supporter (menu, fin de partie, classement perso).
+- SW `roadtap-v113`. Guide : `android/PLAY_BILLING_SETUP.md`.
+- [ ] Navigateur : onglet Soutenir visible, 3 packs, bouton Restaurer, aucun dialogue d’erreur.
+- [ ] Sauvegarde existante : pièces et 29 voitures inchangées.
+- [ ] TWA + testeur de licence : achat test, restauration, badge Supporter.
+- [ ] Traînée équipée : lignes de jugement toujours nettes.
+- [ ] CI : sprint3 + audit.

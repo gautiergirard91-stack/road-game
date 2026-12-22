@@ -1,4 +1,5 @@
 import { dayKey, weekKey, weeklyQuests, DEFAULT_KEYS, sanitizeKeys, bindKey } from './core.js';
+import { IAP_SKU_IDS, IAP_SKINS, TRAILS, findIapSku, findSkin, findTrail } from './data.js';
 
 const KEY = 'roadtap_save_v1';
 
@@ -65,6 +66,8 @@ const defaults = () => ({
   textSize: 'medium', // v1.3.80 : #17 'small' | 'medium' | 'large'
   hitMarker: false, // v1.3.80 : #27 flash de la ligne au moment 0 ms — HORS classement (aids)
   easterLogo: false, // v1.3.106 : secret logo 7 taps, bonus unique
+  iapSkus: [], // v1.3.107 : SKU Play Billing possédés (cosmétiques uniquement)
+  trail: 'none', // v1.3.107 : traînée cosmétique équipée ('none' = Aucune)
 });
 
 let save;
@@ -163,6 +166,22 @@ function sanitize(s) {
   s.skins = arrStr(s.skins);
   if (!s.skins.includes('default')) s.skins.push('default');
   s.skin = str(s.skin, 'default');
+  s.iapSkus = [...new Set(arrStr(s.iapSkus).filter((id) => IAP_SKU_IDS.includes(id)))];
+  for (const skuId of s.iapSkus) {
+    const sku = findIapSku(skuId);
+    for (const skinId of (sku && sku.skins) || []) {
+      if (!s.skins.includes(skinId)) s.skins.push(skinId);
+    }
+  }
+  const equipped = findSkin(s.skin);
+  if (equipped && equipped.iapSku && !s.iapSkus.includes(equipped.iapSku)) s.skin = 'default';
+  if (!findSkin(s.skin)) s.skin = 'default';
+  s.trail = str(s.trail, 'none');
+  if (!TRAILS.some((t) => t.id === s.trail)) s.trail = 'none';
+  {
+    const tr = findTrail(s.trail);
+    if (tr.sku && !s.iapSkus.includes(tr.sku)) s.trail = 'none';
+  }
   s.effects = arrStr(s.effects);
   s.selectedEffects = arrStr(s.selectedEffects);
   s.themes = arrStr(s.themes);
@@ -439,6 +458,8 @@ export function setBestTime(mode, levelId, ms) {
 
 export function buySkin(id, cost, currency = 'auto') {
   // v1.3.35 : les skins "récompense" (coût 0, ex. Survie d'or) ne s'achètent pas
+  const meta = findSkin(id);
+  if (meta && meta.iapSku) return false; // v1.3.107 : voitures IAP jamais vendues en pièces
   if ((num(cost)) <= 0 && id !== 'default') return false;
   if (save.skins.includes(id) || !spend(currency, cost)) return false;
   save.skins.push(id);
@@ -456,7 +477,41 @@ export function buyEffect(id, cost, currency = 'auto') {
 
 export function selectSkin(id) {
   if (!save.skins.includes(id)) return false;
+  const meta = findSkin(id);
+  if (meta && meta.iapSku && !save.iapSkus.includes(meta.iapSku)) return false;
   save.skin = id;
+  persist();
+  return true;
+}
+
+export function ownsIap(skuId) {
+  return Array.isArray(save.iapSkus) && save.iapSkus.includes(skuId);
+}
+
+export function isSupporter() {
+  return ownsIap('supporter_pack');
+}
+
+export function grantIapSku(skuId) {
+  const sku = findIapSku(skuId);
+  if (!sku) return false;
+  if (!save.iapSkus.includes(skuId)) save.iapSkus.push(skuId);
+  for (const skinId of sku.skins || []) {
+    if (!save.skins.includes(skinId)) save.skins.push(skinId);
+  }
+  persist();
+  return true;
+}
+
+export function unlockedTrails() {
+  return TRAILS.filter((t) => !t.sku || ownsIap(t.sku));
+}
+
+export function selectTrail(id) {
+  const tr = findTrail(id);
+  if (!tr) return false;
+  if (tr.sku && !ownsIap(tr.sku)) return false;
+  save.trail = tr.id;
   persist();
   return true;
 }
@@ -742,6 +797,10 @@ export function resetProgress() {
     colorblind: save.colorblind,
     verticalZones: save.verticalZones, // v1.3.76 : zones haut/bas = config, pas progression
     keys: save.keys, // v1.3.57 : les touches sont la config du joueur — JAMAIS effacées par une déconnexion
+    iapSkus: Array.isArray(save.iapSkus) ? save.iapSkus.slice() : [], // v1.3.107 : achats Play liés au compte Play, pas à Google cloud
+    trail: save.trail,
+    skins: (save.skins || []).filter((id) => IAP_SKINS.some((s) => s.id === id)),
+    skin: IAP_SKINS.some((s) => s.id === save.skin) ? save.skin : 'default',
   };
   save = sanitize({ ...defaults(), ...keepDevicePrefs });
   persist();
@@ -834,6 +893,8 @@ export function snapshot() {
     friends: save.friends, // v1.3.36 : liste d'amis synchronisée avec le cloud
     friendRequestsOut: save.friendRequestsOut, // v1.3.86
     deletedFriends: save.deletedFriends, // v1.3.75 : tombstones synchronisées avec le cloud
+    iapSkus: save.iapSkus, // v1.3.107 : entitlements cosmétiques Play (players/<uid> déjà auth-only)
+    trail: save.trail,
     // googleRefresh volontairement EXCLU du snapshot cloud (credential)
   };
 }
@@ -893,6 +954,17 @@ function mergeRemoteBody(remote) {
   }
   save.cleared = { ...(remote.cleared || {}), ...save.cleared };
   save.skins = [...new Set([...save.skins, ...arr(remote.skins)])];
+  save.iapSkus = [...new Set([...(save.iapSkus || []), ...arr(remote.iapSkus).filter((id) => IAP_SKU_IDS.includes(id))])];
+  for (const skuId of save.iapSkus) {
+    const sku = findIapSku(skuId);
+    for (const skinId of (sku && sku.skins) || []) {
+      if (!save.skins.includes(skinId)) save.skins.push(skinId);
+    }
+  }
+  if ((!save.trail || save.trail === 'none') && typeof remote.trail === 'string') {
+    const tr = findTrail(remote.trail);
+    if (tr && (!tr.sku || save.iapSkus.includes(tr.sku))) save.trail = tr.id;
+  }
   save.effects = [...new Set([...save.effects, ...arr(remote.effects)])];
   save.themes = [...new Set([...save.themes, ...arr(remote.themes)])];
   save.achievements = [...new Set([...save.achievements, ...arr(remote.achievements)])];

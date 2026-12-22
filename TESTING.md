@@ -1,6 +1,6 @@
 # 🔔 BLOC DE RAPPEL — checklist de test après CHAQUE mise à jour
 
-> Version de référence : **v1.3.106**, cache **`roadtap-v112`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
+> Version de référence : **v1.3.107**, cache **`roadtap-v113`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
 
 ## 1. Arrêter l'ancien serveur
 
@@ -19,7 +19,16 @@ python3 -m http.server 8080
 
 `http://localhost:8080` puis **Ctrl+Shift+R** (obligatoire après un bump de `CACHE`). Téléphone (même Wi-Fi) : `http://<IP-du-PC>:8080`.
 
-## 4. Checklist v1.3.106 (~10 min)
+## 4. Checklist v1.3.107 (~10 min)
+
+### Sprint 3 — Soutenir & cosmétiques
+- [ ] Boutique → **Soutenir** : 3 packs, badge « 100 % cosmétique • Sans pub », prix indicatifs hors Play
+- [ ] Note : « Achats disponibles via l'app Google Play — toujours 100 % sans pub » — pas de dialogue d’erreur
+- [ ] **Restaurer mes achats** : toast clair
+- [ ] Les 29 voitures pièces restent achetables comme avant
+- [ ] Ctrl+Shift+R après bump `roadtap-v113`
+
+## 4bis. Checklist v1.3.106 (~10 min)
 
 ### Sprint 2 — replays, décor, easter eggs
 - [ ] Fin de partie : **🔗 Partager le replay** ouvre le partage natif, sinon toast « Lien du replay copié ! »

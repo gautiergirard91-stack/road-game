@@ -73,6 +73,7 @@
     <h1 class="logo">ROAD<br>TAP</h1>
     <div id="weekend-banner" class="hidden"><span id="weekend-banner-text"></span></div>
     <div id="menu-tier" class="card-sub"></div> <!-- v1.3.81 #23 : tier actuel (médailles) -->
+    <div id="menu-supporter" class="supporter-badge hidden">★ Supporter</div>
     <div class="coins-display">🪙 0</div>
     <button class="btn big" id="btn-play">▶ Jouer</button>
     <button class="btn secondary" id="btn-daily">Défi du jour</button>
@@ -194,6 +195,10 @@
     <div id="garage-effects" class="cards garage-grid"></div>
     <p class="card-sub garage-sub">Thèmes achetés — touche une carte pour l'activer (sinon le thème du niveau).</p>
     <div id="garage-themes" class="cards garage-grid"></div>
+    <div class="trail-picker-wrap hidden">
+      <p class="card-sub garage-sub">Traînée cosmétique — aucun effet sur le timing.</p>
+      <div id="garage-trails" class="trail-picker"></div>
+    </div>
   </section>
 
   <section id="screen-leaderboard" class="screen">
@@ -268,6 +273,7 @@
         <button class="shop-tab" data-cat="themes">🎨 Thèmes</button>
         <button class="shop-tab" data-cat="packs">🎁 Packs</button>
         <button class="shop-tab" data-cat="sounds">🔊 Sons</button>
+        <button class="shop-tab" data-cat="support">💛 Soutenir</button>
       </div>
     </nav>
     <div class="shop-page active" data-cat="skins">
@@ -290,11 +296,23 @@
       <h3 class="shop-section-title">🔊 Packs de sons</h3>
       <div id="shop-sounds" class="cards"></div>
     </div>
+    <div class="shop-page" data-cat="support">
+      <h3 class="shop-section-title">💛 Soutenir &amp; Cosmétiques</h3>
+      <div id="shop-supporter" class="supporter-badge hidden">★ Supporter</div>
+      <p id="iap-web-note" class="card-sub iap-note">Achats disponibles via l'app Google Play — toujours 100 % sans pub</p>
+      <div id="shop-support" class="cards"></div>
+      <div class="trail-picker-wrap hidden">
+        <p class="card-sub">Traînée derrière la voiture — « Aucune » par défaut.</p>
+        <div id="shop-trails" class="trail-picker"></div>
+      </div>
+      <button class="btn secondary" id="btn-restore-purchases">Restaurer mes achats</button>
+    </div>
   </section>
 
   <section id="screen-over" class="screen">
     <div class="panel">
       <h2 id="over-title">Partie terminée</h2>
+      <div id="over-supporter" class="supporter-badge hidden">★ Supporter</div>
       <div id="over-record" class="record hidden">🏆 Nouveau record !</div>
       <div id="over-trophy" class="record hidden">🥇 FULL PARFAIT ! Médaille du niveau remportée</div>
       <div id="over-score">0</div>

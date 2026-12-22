@@ -131,6 +131,77 @@ export const SKINS = [
   { id: 'supercar', name: 'Supercar', color: '#00c2ff', cost: 36000, currency: 'pilote', model: 'supercar' },
 ];
 
+// v1.3.107 : voitures IAP — hors SKINS pour garder les 29 voitures gagnables en pièces.
+// Même modèles / hitboxes / physique que les voitures gratuites (paintCar + MODELS).
+export const IAP_SKINS = [
+  { id: 'supporter_gt', name: 'Supporter GT', color: '#f5c542', cost: 0, currency: 'auto', model: 'supercar', shine: true, iapSku: 'supporter_pack' },
+  { id: 'proto_or', name: 'Prototype Or', color: '#e8c547', cost: 0, currency: 'auto', model: 'sport', shine: true, iapSku: 'pack_collector_cars' },
+  { id: 'cyber_neon', name: 'Cyber Neon', color: '#54f0ff', cost: 0, currency: 'auto', model: 'sport', style: 'neon', iapSku: 'pack_collector_cars' },
+  { id: 'rallye_91', name: 'Rallye 91', color: '#e0393e', cost: 0, currency: 'auto', model: 'citadine', style: 'retro', iapSku: 'pack_collector_cars' },
+];
+
+export const ALL_SKINS = SKINS.concat(IAP_SKINS);
+
+export function findSkin(id) {
+  return ALL_SKINS.find((s) => s.id === id) || null;
+}
+
+// Traînées cosmétiques IAP — « Aucune » par défaut, aucun effet de gameplay.
+export const TRAILS = [
+  { id: 'none', name: 'Aucune', sku: null, color: '' },
+  { id: 'gold', name: 'Or Supporter', sku: 'supporter_pack', color: '#f5c542' },
+  { id: 'neon_cyan', name: 'Néon Cyan', sku: 'pack_trails_neon', color: '#54f0ff' },
+  { id: 'flame', name: 'Flamme', sku: 'pack_trails_neon', color: '#ff7b2f' },
+  { id: 'plasma', name: 'Plasma Violet', sku: 'pack_trails_neon', color: '#c792ff' },
+  { id: 'rainbow', name: 'Arc-en-ciel', sku: 'pack_trails_neon', color: '#ff5c8a', rainbow: true },
+];
+
+export const IAP_SKUS = [
+  {
+    id: 'supporter_pack',
+    name: 'Pack Supporter',
+    priceLabel: '2,99 €',
+    priceValue: '2.99',
+    currency: 'EUR',
+    desc: 'Badge doré ★ Supporter, traînée Or Supporter et voiture exclusive Supporter GT. 100 % cosmétique.',
+    skins: ['supporter_gt'],
+    trails: ['gold'],
+    badge: true,
+  },
+  {
+    id: 'pack_trails_neon',
+    name: 'Pack Traînées',
+    priceLabel: '1,99 €',
+    priceValue: '1.99',
+    currency: 'EUR',
+    desc: '4 traînées derrière la voiture : Néon Cyan, Flamme, Plasma Violet, Arc-en-ciel.',
+    skins: [],
+    trails: ['neon_cyan', 'flame', 'plasma', 'rainbow'],
+    badge: false,
+  },
+  {
+    id: 'pack_collector_cars',
+    name: 'Pack Collector',
+    priceLabel: '3,99 €',
+    priceValue: '3.99',
+    currency: 'EUR',
+    desc: '3 carrosseries exclusives : Prototype Or, Cyber Neon, Rallye 91. Mêmes hitboxes et physique.',
+    skins: ['proto_or', 'cyber_neon', 'rallye_91'],
+    trails: [],
+    badge: false,
+  },
+];
+
+export const IAP_SKU_IDS = IAP_SKUS.map((s) => s.id);
+
+export function findIapSku(id) {
+  return IAP_SKUS.find((s) => s.id === id) || null;
+}
+
+export function findTrail(id) {
+  return TRAILS.find((t) => t.id === id) || TRAILS[0];
+}
+
 export const EFFECTS = [
   { id: 'trail', name: 'Traînée de particules', desc: 'La voiture laisse une traînée derrière elle.', cost: 1200, currency: 'auto' },
   { id: 'glow', name: 'Lignes lumineuses', desc: 'Les lignes brillent quand tu les réussis.', cost: 1200, currency: 'auto' },

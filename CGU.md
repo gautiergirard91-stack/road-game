@@ -1,6 +1,6 @@
 # Conditions d’utilisation — Road Tap Racer
 
-**Dernière mise à jour : v1.3.104**
+**Dernière mise à jour : v1.3.107**
 
 Ces conditions s’appliquent au jeu **Road Tap Racer**, jouable sur [https://roadtap.uk](https://roadtap.uk) et, le cas échéant, via l’application Android `uk.roadtap.game`.
 
@@ -46,9 +46,7 @@ Une partie où **Continuer** a été utilisé, ou jouée avec une aide exclue du
 
 ## 6. Monétisation
 
-Aujourd’hui le jeu n’affiche **aucune publicité** et ne propose **aucun achat in-app**. La boutique n’utilise que des monnaies gagnées en jouant. Tout cosmétique est sans effet sur le timing, les vies, le score ou le classement.
-
-Si des achats Android sont ajoutés plus tard, ils passeront par Google Play Billing, resteront **100 % cosmétiques**, et ces CGU seront mises à jour avant activation.
+Le jeu n’affiche **aucune publicité**. La boutique de pièces utilise uniquement des monnaies gagnées en jouant. Sur l’application Android, trois packs cosmétiques optionnels (Supporter, Traînées, Collector) sont vendus via **Google Play Billing**. Ils n’ont **aucun** effet sur le timing, les vies, le score ou le classement. Hors application Play, ces packs sont présentés sans paiement.
 
 ## 7. Disponibilité
 
