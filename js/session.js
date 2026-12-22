@@ -2,6 +2,7 @@ import { app } from './state.js';
 import { $, $$, on, escapeHtml, toast } from './dom.js';
 import { LEVELS, THEMES, SKINS, EFFECTS, DIFFICULTIES, CURRENCIES, WINDOWS, ACHIEVEMENTS, THEME_SHOP, ENDLESS_LEVEL, WEEKEND_LEVEL, WEEKLY_LEVEL, SPECIAL_LEVELS, PACKS, SOUND_PACKS, DAILY_LEVEL_ID, findSkin, findLevelById } from './data.js';
 import { dailyLevelForDate, dailyLevelMatchingSeed, utcDayKey, dailyHudLabel, generateDailyTrack } from './daily.js';
+import { xpForRun } from './season.js';
 import { Game, CAR_STYLE_LABEL, renderCarPreview, renderEffectPreview, renderThemePreview, renderPackPreview, renderSoundPreview } from './game.js';
 import * as store from './store.js';
 import { sfx, setEnabled, setMusicEnabled, unlockAudio, pauseAudio, resumeAudio, applySoundPack, setMusicCombo, musicComboForJudge, musicSting, musicVictory, scheduleLineBeat, clearLineBeats, musicKick, musicLineAnchor, playPerfectCombo, feverChime, startRhythmGroove, stopRhythmGroove, setRhythmBpm, setRhythmFever, setAudioOffsetMs } from './audio.js';
@@ -632,6 +633,17 @@ export async function onGameEnd(stats, level) {
       refreshCoins();
       if (dailyRes.reward > 0) toast(`📅 Course du Jour terminée : +${dailyRes.reward} 🪙 · série 🔥 ${dailyRes.streak}`);
       else toast(`📅 Course du Jour · série 🔥 ${dailyRes.streak}`);
+    }
+  }
+  if (!isReplay) {
+    const seasonXp = xpForRun(stats, {
+      feverTriggered: !!stats.feverTriggered,
+      dailyCompleted: !!(level.daily && stats.completed && !usedContinue),
+      ghost: !!(app.ghostChallenge && !isReplay),
+    });
+    if (seasonXp > 0) {
+      store.addSeasonRunXp(seasonXp);
+      toast(`🎫 Passe de Route : +${seasonXp} XP`);
     }
   }
   $('#hud-coins').textContent = `${cur(app.save.difficulty).icon} ${store.getWallet(app.save.difficulty)}`;

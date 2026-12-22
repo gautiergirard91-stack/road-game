@@ -1,3 +1,5 @@
+import { seasonTrailCatalog } from './season.js';
+
 export const WINDOWS = { perfect: 45, good: 100, passable: 160 };
 
 export const MAX_MISSES = 3;
@@ -146,7 +148,7 @@ export function findSkin(id) {
   return ALL_SKINS.find((s) => s.id === id) || null;
 }
 
-// Traînées cosmétiques IAP — « Aucune » par défaut, aucun effet de gameplay.
+// Traînées cosmétiques IAP + saisons — « Aucune » par défaut, aucun effet de gameplay.
 export const TRAILS = [
   { id: 'none', name: 'Aucune', sku: null, color: '' },
   { id: 'gold', name: 'Or Supporter', sku: 'supporter_pack', color: '#f5c542' },
@@ -154,6 +156,7 @@ export const TRAILS = [
   { id: 'flame', name: 'Flamme', sku: 'pack_trails_neon', color: '#ff7b2f' },
   { id: 'plasma', name: 'Plasma Violet', sku: 'pack_trails_neon', color: '#c792ff' },
   { id: 'rainbow', name: 'Arc-en-ciel', sku: 'pack_trails_neon', color: '#ff5c8a', rainbow: true },
+  ...seasonTrailCatalog(),
 ];
 
 export const IAP_SKUS = [
@@ -163,7 +166,7 @@ export const IAP_SKUS = [
     priceLabel: '2,99 €',
     priceValue: '2.99',
     currency: 'EUR',
-    desc: 'Badge doré ★ Supporter, traînée Or Supporter et voiture exclusive Supporter GT. 100 % cosmétique.',
+    desc: 'Badge doré ★ Supporter, traînée Or Supporter, voiture exclusive Supporter GT et Voie Supporter du Passe de Route. 100 % cosmétique.',
     skins: ['supporter_gt'],
     trails: ['gold'],
     badge: true,

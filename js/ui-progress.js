@@ -16,6 +16,7 @@ import { VERSION } from './config.js';
 import { pushCloud } from './cloud-sync.js';
 import { openLevel, startLevel, startTutorial } from './session.js';
 import { registerPreview, clearPreviews } from './ui-shop.js';
+import { updateSeasonBanner } from './ui-season.js';
 import { levelLabel } from './ui-leaderboard.js';
 
 export const MODEL_LABEL = { berline: 'Berline', sport: 'Sport', citadine: 'Citadine', suv: '4x4', f1: 'Formule 1', camion: 'Camion', van: 'Fourgon', decapotable: 'Décapotable', kart: 'Kart', limo: 'Limousine', '2cv': '2CV', monster: 'Monster truck', supercar: 'Supercar' };
@@ -188,6 +189,7 @@ export function show(id) {
     updateWeekendBanner();
     updateDailyCard();
     updateDailyTrackCard();
+    updateSeasonBanner();
     updateTier();
   }
 }

@@ -876,7 +876,7 @@ export class Game {
     this.baseScore = 0; // v1.3.108 : score hors bonus Fever — sert au calcul des pièces
     this.combo = 0;
     this.bestCombo = 0;
-    this.stats = { perfects: 0, goods: 0, passables: 0, misses: 0, overtakes: 0, reactions: [], reactionsSigned: [], score: 0, baseScore: 0, lines: 0 } // v1.3.78 : dtMs signés (biais ±ms); // v1.3.35 : lignes résolues (paliers Survie ∞)
+    this.stats = { perfects: 0, goods: 0, passables: 0, misses: 0, overtakes: 0, reactions: [], reactionsSigned: [], score: 0, baseScore: 0, lines: 0, feverTriggered: false } // v1.3.78 : dtMs signés (biais ±ms); // v1.3.35 : lignes résolues (paliers Survie ∞); v1.3.112 : Fever pour le Passe de Route
     this.popups = [];
     this.particles = [];
     this.confetti = [];
@@ -1735,6 +1735,7 @@ export class Game {
     });
     if (result === 'perfect') this.spawnPerfectJuice(axle);
     if (this.fever.justTriggered) {
+      this.stats.feverTriggered = true; // v1.3.112 : XP Passe de Route
       this.popups.push({ text: 'MODE FEVER', y: ay - 108, life: 1.05, color: '#ffd54a', age: 0, bounce: true });
       this.bumpShake(5);
       this.audio.fever?.();

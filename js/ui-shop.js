@@ -14,6 +14,7 @@ import { initAppCheck, installAppCheckFetch, appCheckDebug, warmAppCheck } from 
 import { logEvent } from './analytics.js';
 import { VERSION } from './config.js';
 import { refreshCoins, cur, MODEL_LABEL } from './ui-progress.js';
+import { renderSeasonCosmeticPickers } from './ui-season.js';
 import { pushCloud } from './cloud-sync.js';
 
 export const SHOP_CATS = ['skins', 'effects', 'themes', 'packs', 'sounds', 'support'];
@@ -229,6 +230,7 @@ export function renderSupportShop() {
     el.appendChild(card);
   }
   renderTrailPicker($('#shop-trails'));
+  renderSeasonCosmeticPickers();
 }
 
 export function renderTrailPicker(el) {
@@ -489,4 +491,5 @@ export function renderGarage() {
     }
   }
   renderTrailPicker($('#garage-trails'));
+  renderSeasonCosmeticPickers();
 }

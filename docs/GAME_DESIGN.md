@@ -58,6 +58,8 @@ Hors `LEVELS` : Survie ∞ (id 99, vitesse 300, génération qui continue), Week
 
 **Défi fantôme** (v1.3.110) : un replay partagé (`?replay=` ou `?challenge=`) peut être regardé ou affronté. Le fantôme rejoue les taps de l’ami sur la même seed ; le score live se compare au tien. Cosmétique / social uniquement, aucun avantage de gameplay.
 
+**Passe de Route** (v1.3.112) : saison cosmétique mensuelle seedée par `YYYY-MM` UTC. 15 paliers, XP de chaque partie (clear, PARFAIT, Fever, Course du Jour, fantôme). Voie Gratuite pour tous ; Voie Supporter cosmétique liée au Pack Supporter. Aucun bonus de timing, vies ou score.
+
 ## 📊 Simulation d'équilibrage
 
 Outil : `tools/balance_sim.mjs`. Il simule **chaque** niveau en modes `auto` et `permisA` seulement (pas `pilote`), avec une réaction gaussienne. En jeu, les niveaux 6–15 ne se jouent plus en Auto école.

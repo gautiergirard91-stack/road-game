@@ -12,6 +12,7 @@ import { logEvent } from './analytics.js';
 import { pushCloud, accountKey } from './cloud-sync.js';
 import { show, refreshCoins, refreshStatus, renderDifficultyPicker, renderLevels, renderAchievements, renderChallenges, updateSoundBtn, updateMusicBtn, applySeasonIcon, renderDailyLeaderboard } from './ui-progress.js';
 import { renderShop, showShopPage, renderGarage, restorePurchasesFromUi, refreshSupporterBadges } from './ui-shop.js';
+import { openSeasonPass, claimAllSeasonFromUi, openSupporterShopFromSeason, renderSeasonPass, updateSeasonBanner } from './ui-season.js';
 import { initBilling, onBillingChange } from './billing.js';
 import { renderLeaderboard, renderLbScope, renderLbFilter, renderLbLevelFilter, renderFriends, addFriendFromInput, lbSortLabel, saveLbFilters } from './ui-leaderboard.js';
 import { startTutorial, startLevel, startDailyTrack, startGhostChallenge, openLevel, togglePause, hideContinue, loop } from './session.js';
@@ -95,6 +96,23 @@ on('btn-play', 'click', () => {
   renderDifficultyPicker();
   renderLevels();
   show('screen-levels');
+});
+on('season-pass-card', 'click', () => {
+  sfx.click();
+  openSeasonPass();
+});
+on('btn-season-back', 'click', () => {
+  sfx.click();
+  updateSeasonBanner();
+  show('screen-menu');
+});
+on('btn-season-claim-all', 'click', () => {
+  sfx.click();
+  claimAllSeasonFromUi();
+});
+on('btn-season-supporter', 'click', () => {
+  sfx.click();
+  openSupporterShopFromSeason();
 });
 on('btn-daily-play', 'click', () => {
   sfx.click();
@@ -391,6 +409,8 @@ onBillingChange(() => {
   refreshSupporterBadges();
   if (app.currentScreen === 'screen-shop') renderShop();
   if (app.currentScreen === 'screen-garage') renderGarage();
+  if (app.currentScreen === 'screen-season') renderSeasonPass();
+  updateSeasonBanner();
 });
 initBilling().then(() => {
   refreshSupporterBadges();
