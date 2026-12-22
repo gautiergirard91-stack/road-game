@@ -1,6 +1,6 @@
 # ✅ Assurance qualité
 
-> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.104** (`CACHE` `roadtap-v110`, `version.json` `1.3.104`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.104 restent décochées tant que la QA appareil n’a pas été faite.
+> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.105** (`CACHE` `roadtap-v111`, `version.json` `1.3.105`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.105 restent décochées tant que la QA appareil n’a pas été faite.
 
 ## Processus de test
 
@@ -921,3 +921,15 @@ Ouvrir une issue GitHub avec : comportement attendu / observé, appareil + navig
 - [ ] `cgu.html` et `mentions-legales.html` : pas de nom civil ni d’adresse postale de l’éditeur ; contact `contact@roadtap.uk` ; anonymat LCEN indiqué.
 - [ ] `privacy.html` : contact RGPD `contact@roadtap.uk` et lien Mentions légales.
 - [ ] Pages légales : aucune erreur console.
+
+## v1.3.105 — Sprint 1 gameplay & UX
+
+- Économie resserrée : gains de partie, défis, quêtes, succès, streak et tutoriel réduits ; prix des voitures élargis hors starters. Saves existantes inchangées.
+- Pilote 11–15 : rampe de vitesse plus douce, fenêtres de passage et trafic plus lisibles en 11–13.
+- Paramètres : Audio, Vibrations, Compte & cloud, Infos au premier niveau ; le reste dans **Avancé**.
+- 5 niveaux **Sans repère** (ids 201–205), hors campagne 1–15. SW `roadtap-v111`.
+- [ ] Paramètres mobile : écran aéré, Avancé replié, pas de débordement.
+- [ ] Niveau spécial Sans repère : pas de ligne d’aide, lignes de route visibles, toast d’explication.
+- [ ] Niveau 1 : ligne d’aide toujours visible.
+- [ ] Niveau 11 : difficulté au-dessus du 10, sans pic injuste.
+- [ ] CI : core, smoke, tutorial, break, sprint1, audit.

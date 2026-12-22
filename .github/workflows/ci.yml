@@ -25,5 +25,7 @@ jobs:
         run: node tests/auth.test.mjs
       - name: Test App Check (header X-Firebase-AppCheck sur RTDB uniquement)
         run: node tests/appcheck.test.mjs
+      - name: Sprint 1 (économie, Pilote, Sans repère, Paramètres)
+        run: node tests/sprint1.test.mjs
       - name: Audit statique (IDs HTML↔JS, imports↔exports, assets SW, manifest)
         run: node tools/audit.mjs

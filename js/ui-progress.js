@@ -1,6 +1,6 @@
 import { app } from './state.js';
 import { $, $$, on, escapeHtml, toast } from './dom.js';
-import { LEVELS, THEMES, SKINS, EFFECTS, DIFFICULTIES, CURRENCIES, WINDOWS, ACHIEVEMENTS, THEME_SHOP, ENDLESS_LEVEL, WEEKEND_LEVEL, WEEKLY_LEVEL, PACKS, SOUND_PACKS } from './data.js';
+import { LEVELS, THEMES, SKINS, EFFECTS, DIFFICULTIES, CURRENCIES, WINDOWS, ACHIEVEMENTS, THEME_SHOP, ENDLESS_LEVEL, WEEKEND_LEVEL, WEEKLY_LEVEL, SPECIAL_LEVELS, PACKS, SOUND_PACKS } from './data.js';
 import { Game, CAR_STYLE_LABEL, renderCarPreview, renderEffectPreview, renderThemePreview, renderPackPreview, renderSoundPreview } from './game.js';
 import * as store from './store.js';
 import { sfx, setEnabled, setMusicEnabled, unlockAudio, pauseAudio, resumeAudio, applySoundPack, setMusicCombo, musicComboForJudge, musicSting, musicVictory, scheduleLineBeat, clearLineBeats, musicKick, musicLineAnchor } from './audio.js';
@@ -246,15 +246,25 @@ export function renderLevels() {
   list.innerHTML = '';
   const allDone = LEVELS.every((lv) => store.isCleared(lv.id));
   // v1.3.36 : niveau spécial de l'événement week-end, affiché UNIQUEMENT samedi/dimanche (core.isWeekend)
-  const levelsShown = [ENDLESS_LEVEL, ...(isWeekend() ? [WEEKEND_LEVEL, WEEKLY_LEVEL] : []), ...LEVELS]; // v1.3.81 #13 : niveau hebdo en plus le week-end
+  const levelsShown = [ENDLESS_LEVEL, ...(isWeekend() ? [WEEKEND_LEVEL, WEEKLY_LEVEL] : []), ...LEVELS, ...SPECIAL_LEVELS]; // v1.3.81 #13 : niveau hebdo en plus le week-end
+  let specialHead = false;
   for (const l of levelsShown) {
+    if (l.special && !specialHead) {
+      specialHead = true;
+      const head = document.createElement('div');
+      head.className = 'levels-special-head';
+      head.textContent = 'Niveaux spéciaux — Sans repère';
+      list.appendChild(head);
+    }
     // Survie ∞ : débloquée seulement quand les 15 niveaux sont terminés au moins une fois
-    const sequential = !l.weekend && !l.weekly && !l.endless && l.id !== 1;
-    const prevOk = !sequential || store.isCleared(l.id - 1);
+    const sequential = !l.weekend && !l.weekly && !l.endless && !l.special && l.id !== 1;
+    const prevOk = l.special
+      ? store.isCleared(l.unlockAfter) && (!l.prevSpecial || store.isCleared(l.prevSpecial))
+      : (!sequential || store.isCleared(l.id - 1));
     const paid = l.cost === 0 || app.save.unlockedLevels.includes(l.id);
     const locked = l.endless ? !allDone : !(prevOk && paid);
     // v1.3.17 : achat du niveau N autorisé seulement si le niveau N-1 a été TERMINÉ EN ENTIER
-    const canBuy = !locked || l.id === 1 || store.isCleared(l.id - 1);
+    const canBuy = l.special ? prevOk : (!locked || l.id === 1 || store.isCleared(l.id - 1));
     const c = cur(l.diff || 'auto');
     const cardMode = l.endless ? (app.save.survivalMode || 'auto') : (l.diff || 'auto');
     const best = store.getBest(cardMode, l.id);
@@ -267,11 +277,11 @@ export function renderLevels() {
     card.innerHTML = `
       <canvas class="card-theme level-preview" aria-label="Aperçu ${l.name}"></canvas>
       <div class="card-body">
-        <div class="card-title">${l.weekend ? '🎉 ' : l.weekly ? '🗓️ ' : ''}${l.endless ? '∞' : l.id}. ${l.name}${medal}${starsTxt}</div>
-        <div class="card-sub">${THEMES[l.theme].name} · ${DIFFICULTIES.find((d) => d.id === cardMode)?.name || cardMode} · ${l.weekend ? 'événement week-end : pièces ×2 !' : l.weekly ? 'niveau hebdo thématique 🗓️' : l.endless ? 'vitesse croissante · paliers 25/50/100 lignes 🏆' : `vitesse ${l.speed} · ${l.lines} lignes · +${firstClearBonus(l)} ${cur(l.diff || 'auto').icon} au 1er clear`}</div>
+        <div class="card-title">${l.weekend ? '🎉 ' : l.weekly ? '🗓️ ' : l.special ? '★ ' : ''}${l.endless ? '∞' : l.special ? '' : l.id + '. '}${l.name}${medal}${starsTxt}${l.hideGuideLine ? '<div class="pill-sans-repere">Sans repère</div>' : ''}</div>
+        <div class="card-sub">${THEMES[l.theme].name} · ${DIFFICULTIES.find((d) => d.id === cardMode)?.name || cardMode} · ${l.weekend ? 'événement week-end : pièces ×2 !' : l.weekly ? 'niveau hebdo thématique 🗓️' : l.endless ? 'vitesse croissante · paliers 25/50/100 lignes 🏆' : l.special ? `sans ligne d’aide · vitesse ${l.speed} · ${l.lines} lignes` : `vitesse ${l.speed} · ${l.lines} lignes · +${firstClearBonus(l)} ${cur(l.diff || 'auto').icon} au 1er clear`}</div>
         <div class="card-best">${best ? `🏆 Record : ${best}` : ''}${bt ? `${best ? ' · ' : ''}⏱ ${fmtTime(bt / 1000)}` : ''}</div>
       </div>
-      <button class="btn small">${locked ? (l.endless ? '🔒 15 niveaux à finir' : canBuy ? `🔒 ${l.cost} ${c.icon}` : `🔒 termine le niveau ${l.id - 1} en entier`) : '▶ Jouer'}</button>`;
+      <button class="btn small">${locked ? (l.endless ? '🔒 15 niveaux à finir' : l.special ? `🔒 Niv. ${l.unlockAfter}` : canBuy ? `🔒 ${l.cost} ${c.icon}` : `🔒 termine le niveau ${l.id - 1} en entier`) : '▶ Jouer'}</button>`;
     card.querySelector('button').addEventListener('click', () => {
       sfx.click();
       if (locked) {
@@ -280,7 +290,7 @@ export function renderLevels() {
           return;
         }
         if (!canBuy) {
-          toast(`Termine d'abord le niveau ${l.id - 1} en entier !`);
+          toast(l.special ? `Termine d'abord le niveau ${l.unlockAfter} en entier !` : `Termine d'abord le niveau ${l.id - 1} en entier !`);
           return;
         }
         if (store.spend(l.diff || 'auto', l.cost)) {

@@ -666,7 +666,7 @@ export function touchLogin() {
   save.lastLogin = today;
   let reward = 0;
   if (save.streakRewardDay !== today) {
-    reward = Math.min(save.streak, 7) * 25;
+    reward = Math.min(save.streak, 7) * 10;
     save.streakRewardDay = today;
     save.wallets.auto = (save.wallets.auto || 0) + reward;
   }

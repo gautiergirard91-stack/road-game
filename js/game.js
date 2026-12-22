@@ -1,5 +1,5 @@
 import { THEMES, SKINS, WINDOWS } from './data.js';
-import { buildPattern, judge, pointsFor, maxMissesFor, axleDelta, mulberry32, levelSeed, makeInputBuffer, minPlayableGapPx, peakSpeedFor } from './core.js';
+import { buildPattern, judge, pointsFor, maxMissesFor, axleDelta, mulberry32, levelSeed, makeInputBuffer, minPlayableGapPx, peakSpeedFor, piloteTune } from './core.js';
 
 const RESULT_STYLE = {
   perfect: { label: 'PARFAIT', color: '#ffd54a' },
@@ -36,7 +36,6 @@ export function frontGuideY(wheelY, bodyH) {
 }
 const ONCOMING_LANE = 0.28;
 const BLOCK_RANGE = 240;
-const GRACE_SECONDS = 1.0;
 
 function readSafeInset(side) {
   if (typeof document === 'undefined' || !document.body) return 0;
@@ -1045,7 +1044,7 @@ export class Game {
     // changement de voie quasi instantané pendant un dépassement (évite de traverser la voiture doublée)
     this.prevCarX = this.carXFrac;
     // v1.3.41 : retour un peu plus franc aussi (6 au lieu de 4) pour passer moins de temps entre les voies
-    const laneRate = this.laneTarget === ONCOMING_LANE ? 18 : 6;
+    const laneRate = this.laneTarget === ONCOMING_LANE ? 18 : piloteTune(this.level).laneReturnRate;
     this.carXFrac += (this.laneTarget - this.carXFrac) * Math.min(1, dt * laneRate);
     const range = this.h + 240;
     for (const s of this.scenery) {
@@ -1207,12 +1206,13 @@ export class Game {
   updateTraffic(dt) {
     this.tOncoming -= dt;
     const playerLeft = this.carXFrac < 0.6;
+    const tune = piloteTune(this.level);
     if (this.tOncoming <= 0) {
       this.tOncoming = 1.3 + this.rand() * 1.7;
       // v1.3.76 : les voitures de face spawnent AUSSI quand le joueur est à gauche (c'est le danger
-      // du dépassement manuel) — avec un lead ≥ ~1050 px = fenêtre d'action ~1,5-2,5 s
+      // du dépassement manuel) — lead large = fenêtre d'action lisible (plus large en 11-13)
       if (this.oncoming.length < 4) {
-        const lead = playerLeft ? 1050 + this.rand() * 800 : 240 + this.rand() * 400;
+        const lead = playerLeft ? tune.oncomingLeadLeft + this.rand() * tune.oncomingLeadLeftVar : 240 + this.rand() * 400;
         this.oncoming.push({
           p: this.distance + this.h + lead,
           v: -(220 + this.rand() * 140),
@@ -1239,16 +1239,16 @@ export class Game {
     if (playerLeft) {
       for (const c of this.oncoming) {
         const rel = this.distance - c.p; // <0 = la voiture de face est devant
-        if (rel > -750 && rel < 60) this.danger = Math.max(this.danger, (rel + 750) / 810);
+        if (rel > -tune.warnDist && rel < 60) this.danger = Math.max(this.danger, (rel + tune.warnDist) / (tune.warnDist + 60));
       }
     }
     let blocker = null;
     if (this.mode === 'pilote') {
       this.tSame -= dt;
       if (this.tSame <= 0) {
-        this.tSame = 5 + this.rand() * 5;
-        // v1.3.76 : jamais 2 voitures d'affilée dans la file de droite à moins de 520 px
-        if (!this.sameDir.some((c) => c.p > this.distance - 400 && c.p < this.distance + 520)) {
+        this.tSame = tune.sameSpawnMin + this.rand() * tune.sameSpawnVar;
+        // v1.3.76 / v1.3.105 : jamais 2 voitures d'affilée trop près — écart plus large en 11-13
+        if (!this.sameDir.some((c) => c.p > this.distance - 400 && c.p < this.distance + tune.sameGap)) {
           this.sameDir.push({
             p: this.distance + 650 + this.rand() * 450,
             v: this.level.speed * (0.5 + this.rand() * 0.2),
@@ -1286,7 +1286,7 @@ export class Game {
       this.sameDir = [];
       this.blocker = null;
     }
-    const trafficPenalty = blocker && blocker.grace > GRACE_SECONDS;
+    const trafficPenalty = blocker && blocker.grace > tune.grace;
     if (trafficPenalty) {
       this.slow = Math.max(0, this.slow - dt * 0.45);
       this.slowCause = 'traffic';
@@ -1333,7 +1333,7 @@ export class Game {
       target.overtaken = true;
       // on vide l'entre-sens devant la voiture : aucun chevauchement visuel pendant le dépassement
       this.oncoming = this.oncoming.filter((c) => this.wheelY + this.distance - c.p > this.h + 40);
-      this.tOncoming = Math.max(this.tOncoming, 1.4); // v1.3.76 : fenêtre d'action acceptable (~1,4 s min)
+      this.tOncoming = Math.max(this.tOncoming, piloteTune(this.level).swipeWindow); // v1.3.105 : fenêtre plus large en 11-13
       this.lastOvertaken = target;
       this.laneTarget = ONCOMING_LANE;
       this.stats.overtakes++;
@@ -1894,32 +1894,35 @@ export class Game {
 
   drawAxleGuides() {
     const { ctx, roadX, roadW, wheelY, frontAxleY, mode } = this;
-    ctx.fillStyle = 'rgba(255,255,255,0.22)';
-    ctx.fillRect(roadX + 5, wheelY - 2, roadW - 10, 4);
-    if (mode !== 'auto') {
-      ctx.fillStyle = 'rgba(84,240,255,0.35)';
-      ctx.fillRect(roadX + 5, frontAxleY - 2, roadW - 10, 4);
-      ctx.fillStyle = 'rgba(255,255,255,0.7)';
-      ctx.font = 'bold 11px system-ui, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText('AR', roadX + 8, wheelY - 8);
-      ctx.fillStyle = 'rgba(84,240,255,0.9)';
-      ctx.fillText('AV', roadX + 8, frontAxleY - 8);
+    const hideGuide = !!(this.level && this.level.hideGuideLine);
+    if (!hideGuide) {
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.fillRect(roadX + 5, wheelY - 2, roadW - 10, 4);
+      if (mode !== 'auto') {
+        ctx.fillStyle = 'rgba(84,240,255,0.35)';
+        ctx.fillRect(roadX + 5, frontAxleY - 2, roadW - 10, 4);
+        ctx.fillStyle = 'rgba(255,255,255,0.7)';
+        ctx.font = 'bold 11px system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('AR', roadX + 8, wheelY - 8);
+        ctx.fillStyle = 'rgba(84,240,255,0.9)';
+        ctx.fillText('AV', roadX + 8, frontAxleY - 8);
+      }
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.beginPath();
+      ctx.moveTo(roadX - 2, wheelY - 8);
+      ctx.lineTo(roadX - 14, wheelY);
+      ctx.lineTo(roadX - 2, wheelY + 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(roadX + roadW + 2, wheelY - 8);
+      ctx.lineTo(roadX + roadW + 14, wheelY);
+      ctx.lineTo(roadX + roadW + 2, wheelY + 8);
+      ctx.closePath();
+      ctx.fill();
     }
-    ctx.fillStyle = 'rgba(255,255,255,0.55)';
-    ctx.beginPath();
-    ctx.moveTo(roadX - 2, wheelY - 8);
-    ctx.lineTo(roadX - 14, wheelY);
-    ctx.lineTo(roadX - 2, wheelY + 8);
-    ctx.closePath();
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(roadX + roadW + 2, wheelY - 8);
-    ctx.lineTo(roadX + roadW + 14, wheelY);
-    ctx.lineTo(roadX + roadW + 2, wheelY + 8);
-    ctx.closePath();
-    ctx.fill();
-    if (this.mode === 'pilote' && this.blocker && !this.blocker.overtaken && this.blocker.grace > GRACE_SECONDS) {
+    if (this.mode === 'pilote' && this.blocker && !this.blocker.overtaken && this.blocker.grace > piloteTune(this.level).grace) {
       ctx.fillStyle = `rgba(255,60,60,${0.5 + 0.5 * Math.sin(this.time * 10)})`;
       ctx.font = 'bold 20px system-ui, sans-serif';
       ctx.textAlign = 'center';
