@@ -1,6 +1,6 @@
 import { app } from './state.js';
 import { $, $$, on, escapeHtml, toast } from './dom.js';
-import { LEVELS, THEMES, SKINS, EFFECTS, DIFFICULTIES, CURRENCIES, WINDOWS, ACHIEVEMENTS, THEME_SHOP, ENDLESS_LEVEL, WEEKEND_LEVEL, WEEKLY_LEVEL, PACKS, SOUND_PACKS } from './data.js';
+import { LEVELS, THEMES, SKINS, EFFECTS, DIFFICULTIES, CURRENCIES, WINDOWS, ACHIEVEMENTS, THEME_SHOP, ENDLESS_LEVEL, WEEKEND_LEVEL, WEEKLY_LEVEL, SPECIAL_LEVELS, PACKS, SOUND_PACKS } from './data.js';
 import { Game, CAR_STYLE_LABEL, renderCarPreview, renderEffectPreview, renderThemePreview, renderPackPreview, renderSoundPreview } from './game.js';
 import * as store from './store.js';
 import { sfx, setEnabled, setMusicEnabled, unlockAudio, pauseAudio, resumeAudio, applySoundPack, setMusicCombo, musicComboForJudge, musicSting, musicVictory, scheduleLineBeat, clearLineBeats, musicKick, musicLineAnchor } from './audio.js';
@@ -60,6 +60,7 @@ export const TUT_LEVEL = { ...ENDLESS_LEVEL, id: 0, name: 'Tutoriel', speed: 230
 
 export function lessonFor(level) {
   if (!level || level.endless || level.weekend || level.weekly) return null;
+  if (level.special) return null;
   if (level.id === 4 && !app.save.tutorialCross) return 'cross';
   if (level.id === 6 && !app.save.tutorialPermis) return 'permis';
   if (level.id === 11 && !app.save.tutorialPilote) return 'pilote';
@@ -128,7 +129,7 @@ export function startTutorial(kind = 'intro', thenLevel = null) {
       $('#tut-banner').classList.add('hidden');
       logEvent('tutorial_done', { kind });
       if (kind === 'intro') {
-        toast(rewarded ? '🏁 Tutoriel terminé ! +200 🪙' : '🏁 Tutoriel terminé');
+        toast(rewarded ? '🏁 Tutoriel terminé ! +80 🪙' : '🏁 Tutoriel terminé');
         refreshCoins();
         renderDifficultyPicker();
         renderLevels();
@@ -208,9 +209,10 @@ export function startLevel(level, replayRep = null) {
   clearLineBeats(); // v1.3.46 : on annule les beats de ligne de la partie précédente
   show('screen-game');
   $('#pause-overlay').classList.remove('active');
-  hudLevel.textContent = `${level.id}. ${level.name}`;
+  hudLevel.textContent = level.special ? `★ ${level.name}` : `${level.id}. ${level.name}`;
   if (replayRep) hudLevel.textContent = '▶ REPLAY · ' + hudLevel.textContent; // v1.3.79 : badge mode lecture
   if (app.save.training) hudLevel.textContent = '🎓 ENTRAÎNEMENT · ' + hudLevel.textContent; // v1.3.82 #1
+  if (level.hideGuideLine && !replayRep) toast('Sans repère : juge les lignes à l’œil, sans la ligne d’aide.');
   const laneBtns = $('#lane-btns'); // v1.3.95 : boutons de voie = mode pilote uniquement (pas en replay)
   if (laneBtns) laneBtns.classList.toggle('hidden', !!replayRep || app.save.difficulty !== 'pilote');
   hudScore.textContent = '0';
@@ -500,7 +502,7 @@ export async function onGameEnd(stats, level) {
     // v1.3.90 : plus de compte à rebours auto — avance manuelle via « ▶ Niveau suivant » (bouton) ou Niveaux/Menu
     if (isReplay) $('#over-title').textContent = '▶ Replay terminé';
     else {
-      const next = LEVELS.find((l) => l.id === level.id + 1);
+      const next = level.special ? SPECIAL_LEVELS.find((l) => l.prevSpecial === level.id) : LEVELS.find((l) => l.id === level.id + 1);
       const bn = $('#btn-over-next');
       if (bn) bn.classList.toggle('hidden', !(stats.completed && next));
     }

@@ -18,7 +18,7 @@ On **joue sans compte et sans pseudo**. Le classement en ligne et la sauvegarde 
   - **Permis A** : zones par défaut **gauche = AV, droite = AR** (option haut/bas dans Paramètres). Chaque essieu est jugé séparément.
   - **Pilote** : boutons ◀ ▶ ou swipe. ◀ double, ▶ revient à droite. La voiture ne revient pas toute seule. Rester à gauche face au trafic = fin « voiture de face ».
 - **Passages piétons** (niveaux 4–5) : la bande zébrée est une ligne à taper ; un piéton qui traverse fait s’arrêter la voiture, sans pénalité de combo.
-- **Tutoriel** : au premier ▶ Jouer, 3 gestes (tap, PARFAIT, raté). Leçons ensuite : passage piéton au niveau 4, Permis A au 6, Pilote au 11. Rejouable via Plus → Tutoriel. Les +200 🪙 ne sont versés qu’une fois.
+- **Tutoriel** : au premier ▶ Jouer, 3 gestes (tap, PARFAIT, raté). Leçons ensuite : passage piéton au niveau 4, Permis A au 6, Pilote au 11. Rejouable via Plus → Tutoriel. Les +80 🪙 ne sont versés qu’une fois.
 - **15 niveaux** + **Survie ∞** (id 99, verrouillée tant que les 15 n’ont pas été terminés) + **Week-end doré** (id 100) et **Orage hebdo** (id 900), visibles seulement samedi/dimanche.
 - **11 thèmes** de route (Autoroute, Ville, Désert, Neige, Halloween, Noël, Été, Contraste élevé, Nuit, Néon, Coucher de soleil). Météo cosmétique achetable (pluie, neige).
 - **Économie — 3 monnaies** : 🪙 Pièces (Auto école), 🎓 Badges permis (Permis A), 🏁 Trophées (Pilote). Niveaux 1, 6 et 11 gratuits. Coûts : 2–5 = 150/300/500/800 pièces ; 7–10 = 800/900/1000/1100 badges ; 12–15 = 1100/1200/1300/1400 trophées. Niveau N achetable seulement après avoir **terminé** N−1. Gains week-end ×2 le samedi/dimanche ; les ids 100 et 900 paient comme un niveau 15.

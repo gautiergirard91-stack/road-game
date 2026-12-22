@@ -1,5 +1,5 @@
 import { FIREBASE_DB_URL, FIREBASE_DB_SECRET } from './config.js';
-import { LEVELS, ENDLESS_LEVEL, WEEKEND_LEVEL } from './data.js';
+import { LEVELS, ENDLESS_LEVEL, WEEKEND_LEVEL, WEEKLY_LEVEL, SPECIAL_LEVELS } from './data.js';
 
 const LOCAL_KEY = 'roadtap_leaderboard_local_v1';
 const TOP = 20;
@@ -299,7 +299,7 @@ function filterMode(arr, mode) {
   return mode === 'all' ? arr : arr.filter((e) => modeOf(e) === mode);
 }
 
-const LEVEL_NAMES = { ...Object.fromEntries(LEVELS.map((l) => [l.id, l.name])), [ENDLESS_LEVEL.id]: ENDLESS_LEVEL.name, [WEEKEND_LEVEL.id]: WEEKEND_LEVEL.name };
+const LEVEL_NAMES = { ...Object.fromEntries(LEVELS.map((l) => [l.id, l.name])), ...Object.fromEntries(SPECIAL_LEVELS.map((l) => [l.id, l.name])), [ENDLESS_LEVEL.id]: ENDLESS_LEVEL.name, [WEEKEND_LEVEL.id]: WEEKEND_LEVEL.name, [WEEKLY_LEVEL.id]: WEEKLY_LEVEL.name };
 
 // filtre par niveau : levelId (nouveaux scores) ou nom de niveau (anciens scores)
 // v1.3.36 : exporté pour le classement « amis » (filtrage client après getAll)

@@ -1,6 +1,6 @@
 import { app } from './state.js';
 import { $, $$, on, escapeHtml, toast } from './dom.js';
-import { LEVELS, THEMES, SKINS, EFFECTS, DIFFICULTIES, CURRENCIES, WINDOWS, ACHIEVEMENTS, THEME_SHOP, ENDLESS_LEVEL, WEEKEND_LEVEL, WEEKLY_LEVEL, PACKS, SOUND_PACKS } from './data.js';
+import { LEVELS, THEMES, SKINS, EFFECTS, DIFFICULTIES, CURRENCIES, WINDOWS, ACHIEVEMENTS, THEME_SHOP, ENDLESS_LEVEL, WEEKEND_LEVEL, WEEKLY_LEVEL, SPECIAL_LEVELS, findLevelById, PACKS, SOUND_PACKS } from './data.js';
 import { Game, CAR_STYLE_LABEL, renderCarPreview, renderEffectPreview, renderThemePreview, renderPackPreview, renderSoundPreview } from './game.js';
 import * as store from './store.js';
 import { sfx, setEnabled, setMusicEnabled, unlockAudio, pauseAudio, resumeAudio, applySoundPack, setMusicCombo, musicComboForJudge, musicSting, musicVictory, scheduleLineBeat, clearLineBeats, musicKick, musicLineAnchor } from './audio.js';
@@ -19,7 +19,7 @@ on('btn-replay', 'click', () => { // v1.3.79 : rejoue le meilleur run enregistrÃ
   if (!app.lastRun) return;
   const rep = store.getReplay(app.lastRun.mode, app.lastRun.levelId);
   if (!rep || !rep.taps || !rep.taps.length) return;
-  const level = LEVELS.find((l) => l.id === app.lastRun.levelId);
+  const level = findLevelById(app.lastRun.levelId);
   if (level) startLevel(level, rep);
 });
 
@@ -28,10 +28,7 @@ on('btn-replays', 'click', () => { sfx.click(); renderReplays(); show('screen-re
 on('btn-replays-back', 'click', () => { sfx.click(); show('screen-more'); });
 
 export function levelById(id) {
-  return LEVELS.find((l) => l.id === id)
-    || (ENDLESS_LEVEL.id === id ? ENDLESS_LEVEL : null)
-    || (WEEKEND_LEVEL.id === id ? WEEKEND_LEVEL : null)
-    || (WEEKLY_LEVEL.id === id ? WEEKLY_LEVEL : null);
+  return findLevelById(id);
 }
 
 export function renderReplays() {

@@ -427,7 +427,7 @@ console.log('M. v1.3.35 : étoiles par niveau + paliers Survie ∞ + skin récom
   // endlessMilestones : paliers franchis entre prev et next
   const ms = core.endlessMilestones(5, 55);
   ok('paliers 5->55 = [10,25,50]', ms.length === 3 && ms.map((x) => x.m).join(',') === '10,25,50');
-  ok('palier 50 = skin + coins 250', ms[2].skin === true && ms[2].coins === 250);
+  ok('palier 50 = skin + coins 100', ms[2].skin === true && ms[2].coins === 100);
   ok('aucun palier si record inchangé', core.endlessMilestones(60, 60).length === 0);
   ok('paliers NaN sûrs', core.endlessMilestones(NaN, Infinity).length === 0);
 
@@ -1332,8 +1332,8 @@ console.log('AP. v1.3.66 : liste du joueur (2/2) — prix boutique x3, affichage
   const dataSrc = fsN.readFileSync(new URL('../js/data.js', import.meta.url), 'utf8');
 
   // prix x3 (arrondi 50) côté boutique, niveaux inchangés
-  ok('boutique : rouge 600 et trail 1200 inchangés ; f1noire ramenée à 12000 (v1.3.99, ~10 parties du palier)', data.SKINS.find((x) => x.id === 'rouge').cost === 600 && data.SKINS.find((x) => x.id === 'f1noire').cost === 12000 && data.EFFECTS.find((x) => x.id === 'trail').cost === 1200);
-  ok('niveaux : coûts de déblocage inchangés (niveau 2 = 150)', data.LEVELS.find((l) => l.id === 2).cost === 150);
+  ok('boutique : starters encore accessibles (rouge 500) ; f1noire jalon 30000 ; trail 1200', data.SKINS.find((x) => x.id === 'rouge').cost === 500 && data.SKINS.find((x) => x.id === 'f1noire').cost === 30000 && data.EFFECTS.find((x) => x.id === 'trail').cost === 1200);
+  ok('niveaux : coûts de déblocage recalibrés (niveau 2 = 80)', data.LEVELS.find((l) => l.id === 2).cost === 80);
   ok('cost: 0 préservé (skins gratuites)', data.SKINS.find((x) => x.id === 'default').cost === 0 && data.SKINS.find((x) => x.id === 'blocs').cost === 0);
 
   // affichage boutique/garage
@@ -1640,8 +1640,8 @@ console.log('AZ. v1.3.76 : voies manuelles (swipe → / ➡ pour revenir, plus d
   // voies manuelles
   ok('game.js : plus de retour auto (bloc lastOvertaken supprimé) + swipeRight() présent', !gameSrc.includes('if (sy > this.wheelY + 180)') && gameSrc.includes('swipeRight()') && /this\.laneTarget = CAR_LANE;\r?\n    this\.lastOvertaken = null;/.test(gameSrc));
   ok('game.js : collision frontale finish(\'oncoming\') si joueur à gauche + voiture de face au même niveau', gameSrc.includes("this.finish('oncoming')") && gameSrc.includes('Math.abs(this.distance - c.p) < 58'));
-  ok('game.js : indicateur danger (0..1) + spawn sens inverse avec lead ≥1050 px si joueur à gauche (fenêtre d\'action)', gameSrc.includes('this.danger = 0;') && gameSrc.includes('const lead = playerLeft ? 1050 + this.rand() * 800') && gameSrc.includes('tOncoming, 1.4'));
-  ok('game.js : alerte visuelle ⚠ dessinée + jamais 2 voitures d\'affilée < 520 px même file', gameSrc.includes('⚠ VOITURE DE FACE') && gameSrc.includes('c.p < this.distance + 520'));
+  ok('game.js : indicateur danger (0..1) + spawn sens inverse avec lead tuné si joueur à gauche (fenêtre d\'action)', gameSrc.includes('this.danger = 0;') && gameSrc.includes('tune.oncomingLeadLeft') && gameSrc.includes('piloteTune(this.level).swipeWindow'));
+  ok('game.js : alerte visuelle ⚠ dessinée + écart de file tuné (sameGap)', gameSrc.includes('⚠ VOITURE DE FACE') && gameSrc.includes('this.distance + tune.sameGap'));
   ok('main.js : trySwipe gère GAUCHE (swipeLeft) et DROITE (swipeRight) + branches swipeRight clavier/souris', mainSrc.includes('dx > minSwipe') && mainSrc.includes('dx < -minSwipe') && mainSrc.includes('game.swipeRight()') && (mainSrc.match(/swipeRight\(\)/g) || []).length >= 3); // v1.3.80 : seuil réglable (bigTargets)
   ok('main.js : raison oncoming affichée à l\'écran de fin', mainSrc.includes("reason === 'oncoming'") && mainSrc.includes('Voiture de face'));
 
@@ -2118,7 +2118,7 @@ console.log('BO. v1.3.90 : plus de délai auto « niveau suivant » (bouton manu
   ok('startLevel : mode du replay d’origine + pas de vitesse entraînement + pas d’overlay continuer en replay', mainSrc.includes('replayRep && replayRep.mode ? replayRep.mode : save.difficulty') && mainSrc.includes('save.training && !replayRep') && mainSrc.includes('onThreshold: replayRep ? () => {} : showContinue'));
   ok('store.js : roadtap_replays_v1 + listReplays/pushReplay (cap 10)/getReplayById/deleteReplay', storeSrc.includes("const REPLAYS_KEY = 'roadtap_replays_v1';") && storeSrc.includes('export function listReplays') && storeSrc.includes('while (a.length > 10) a.pop()') && storeSrc.includes('export function getReplayById') && storeSrc.includes('export function deleteReplay'));
   ok('index.html : écran #screen-replays + #replays-list + boutons #btn-replays/#btn-replays-back', html.includes('id="screen-replays"') && html.includes('id="replays-list"') && html.includes('id="btn-replays"') && html.includes('id="btn-replays-back"'));
-  ok('main.js : renderReplays (▶/💾/✕) + downloadReplay (Blob + a.download roadtap-replay-*.json + createObjectURL) + levelById (LEVELS + ENDLESS/WEEKEND/WEEKLY)', mainSrc.includes('function renderReplays()') && mainSrc.includes('function downloadReplay(r)') && mainSrc.includes('new Blob([') && mainSrc.includes('a.download = `roadtap-replay-') && mainSrc.includes('URL.createObjectURL') && mainSrc.includes('WEEKEND_LEVEL.id === id'));
+  ok('main.js : renderReplays (▶/💾/✕) + downloadReplay (Blob + a.download roadtap-replay-*.json + createObjectURL) + levelById via findLevelById', mainSrc.includes('function renderReplays()') && mainSrc.includes('function downloadReplay(r)') && mainSrc.includes('new Blob([') && mainSrc.includes('a.download = `roadtap-replay-') && mainSrc.includes('URL.createObjectURL') && mainSrc.includes('findLevelById'));
   {
     for (let i = 1; i <= 12; i++) store.pushReplay({ mode: 'auto', levelId: 1, levelName: 'L1', score: i, timeMs: i * 1000, completed: true, seed: 42, lines: 10, taps: [{ a: 'front', t: 100 }] });
     const l = store.listReplays();

@@ -1,6 +1,6 @@
 import { app } from './state.js';
 import { $, on, toast } from './dom.js';
-import { LEVELS } from './data.js';
+import { LEVELS, SPECIAL_LEVELS } from './data.js';
 import * as store from './store.js';
 import { sfx, setEnabled, setMusicEnabled, applySoundPack } from './audio.js';
 import { dailyChallenge, fmtTime } from './core.js';
@@ -232,7 +232,9 @@ on('btn-over-menu', 'click', () => {
 });
 on('btn-over-next', 'click', () => { // v1.3.90 : avance MANUELLE vers le niveau suivant (plus de délai auto)
   sfx.click();
-  const next = app.currentLevel ? LEVELS.find((l) => l.id === app.currentLevel.id + 1) : null;
+  const next = app.currentLevel
+    ? (app.currentLevel.special ? SPECIAL_LEVELS.find((l) => l.prevSpecial === app.currentLevel.id) : LEVELS.find((l) => l.id === app.currentLevel.id + 1))
+    : null;
   if (next) openLevel(next);
 });
 on('btn-continue-restart', 'click', () => {

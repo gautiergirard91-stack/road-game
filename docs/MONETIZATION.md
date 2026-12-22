@@ -2,7 +2,7 @@
 
 **Règle d'or** : aucun achat ne donne d'avantage en jeu (pas de niveaux, vies, points, power-ups achetables). Le gameplay reste identique pour tous.
 
-État du code **v1.3.101** : aucune pub, aucun achat in-app.
+État du code **v1.3.105** : aucune pub, aucun achat in-app. Économie resserrée (gains de partie / défis / quêtes réduits, courbe de prix boutique élargie hors starters).
 
 ## Revenus actuels (gratuits, en jeu)
 

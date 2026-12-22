@@ -22,22 +22,22 @@
 | Niv | Nom | Thème | Palier | Vitesse | Lignes | Coût |
 |-----|-----|-------|--------|---------|--------|------|
 | 1 | Premiers tours | Autoroute | Auto école | 270 | 10 | 0 |
-| 2 | Accélération | Autoroute | Auto école | 300 | 18 | 150 🪙 |
-| 3 | Double file | Autoroute | Auto école | 340 | 20 | 300 🪙 |
-| 4 | En ville | Ville | Auto école | 360 | 34 | 500 🪙, passages piétons |
-| 5 | Heures de pointe | Ville | Auto école | 380 | 36 | 800 🪙, boss |
+| 2 | Accélération | Autoroute | Auto école | 300 | 18 | 80 🪙 |
+| 3 | Double file | Autoroute | Auto école | 340 | 20 | 160 🪙 |
+| 4 | En ville | Ville | Auto école | 360 | 34 | 260 🪙, passages piétons |
+| 5 | Heures de pointe | Ville | Auto école | 380 | 36 | 400 🪙, boss |
 | 6 | Désert | Désert | Permis A | 400 | 38 | 0 |
-| 7 | Coucher de soleil | Désert | Permis A | 420 | 40 | 800 🎓 |
-| 8 | Nuit | Nuit | Permis A | 440 | 40 | 900 🎓 |
-| 9 | Néon | Nuit | Permis A | 470 | 44 | 1000 🎓 |
-| 10 | Neige | Neige | Permis A | 490 | 44 | 1100 🎓, boss |
-| 11 | Tempête | Neige | Pilote | 510 | 48 | 0 |
-| 12 | Hyperdrive | Nuit | Pilote | 580 | 55 | 1100 🏁 |
-| 13 | Néon | Néon | Pilote | 620 | 50 | 1200 🏁 |
-| 14 | Golden hour | Coucher de soleil | Pilote | 640 | 50 | 1300 🏁 |
-| 15 | Enfer | Nuit | Pilote | 660 | 55 | 1400 🏁, boss |
+| 7 | Coucher de soleil | Désert | Permis A | 420 | 40 | 500 🎓 |
+| 8 | Nuit | Nuit | Permis A | 440 | 40 | 600 🎓 |
+| 9 | Néon | Nuit | Permis A | 470 | 44 | 700 🎓 |
+| 10 | Neige | Neige | Permis A | 490 | 44 | 800 🎓, boss |
+| 11 | Tempête | Neige | Pilote | 500 | 48 | 0 |
+| 12 | Hyperdrive | Nuit | Pilote | 535 | 55 | 700 🏁 |
+| 13 | Néon | Néon | Pilote | 570 | 50 | 800 🏁 |
+| 14 | Golden hour | Coucher de soleil | Pilote | 615 | 50 | 900 🏁 |
+| 15 | Enfer | Nuit | Pilote | 655 | 55 | 1000 🏁, boss |
 
-Hors `LEVELS` : Survie ∞ (id 99, vitesse 300, génération qui continue), Week-end doré (id 100), Orage hebdo (id 900). `pDouble` est plafonné à 0,35 à la génération. Au plus un passage piéton par niveau ville.
+Hors `LEVELS` : Survie ∞ (id 99, vitesse 300, génération qui continue), Week-end doré (id 100), Orage hebdo (id 900), 5 niveaux **Sans repère** (ids 201–205, `hideGuideLine`). `pDouble` est plafonné à 0,35 à la génération. Au plus un passage piéton par niveau ville.
 
 **Difficultés** (imposées par le palier ; le sélecteur ne change que la Survie ∞) :
 - **Auto école** : niveaux 1–5, 3 vies, tap n'importe où.
@@ -46,7 +46,7 @@ Hors `LEVELS` : Survie ∞ (id 99, vitesse 300, génération qui continue), Week
 
 **Règles communes** : PARFAIT ±45 / BIEN ±100 / OK ±160 ms ; combo ×(1 + 0,05·combo, max ×3) **uniquement sur PARFAIT de ligne** ; raté = −1 ❤️ et **+0,5 s** ; dernier raté = Continuer **+2 s** (hors classement). Mode unique score + chrono. Dépassement Pilote : points + vitesse, combo inchangé. Bloqué dans le trafic : −1 ❤️.
 
-**Gains** (`coinsForResult`) : `round(score/8) + 3×PARFAIT + (terminé ? 100+20×min(id,15) : 0)` + bonus full PARFAIT `300+60×min(id,15)`. Premier clear : `150+30×min(id,15)`. Week-end : ×2. Bonus réaction possible ensuite. Les ids 100 et 900 utilisent le plafond 15.
+**Gains** (`coinsForResult`, v1.3.105) : `round(score/14) + 1×PARFAIT + (terminé ? 40+8×min(id,15) : 0)` + bonus full PARFAIT `90+20×min(id,15)`. Premier clear : `60+12×min(id,15)`. Week-end : ×2. Bonus réaction possible ensuite. Les ids 100 et 900 utilisent le plafond 15.
 
 **Rétention** : 27 succès, records, défi du jour, quêtes hebdo, streak, saison, classement, 10 replays locaux. Tutoriel : 3 gestes puis leçons aux niveaux 4, 6 et 11.
 

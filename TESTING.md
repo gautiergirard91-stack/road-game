@@ -1,6 +1,6 @@
 # 🔔 BLOC DE RAPPEL — checklist de test après CHAQUE mise à jour
 
-> Version de référence : **v1.3.104**, cache **`roadtap-v110`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
+> Version de référence : **v1.3.105**, cache **`roadtap-v111`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
 
 ## 1. Arrêter l'ancien serveur
 
@@ -19,7 +19,17 @@ python3 -m http.server 8080
 
 `http://localhost:8080` puis **Ctrl+Shift+R** (obligatoire après un bump de `CACHE`). Téléphone (même Wi-Fi) : `http://<IP-du-PC>:8080`.
 
-## 4. Checklist v1.3.104 (~10 min)
+## 4. Checklist v1.3.105 (~10 min)
+
+### Sprint 1 — gameplay & UX
+- [ ] Économie : un clear de niveau 1 rapporte nettement moins qu’en 1.3.104 ; Berline rouge / Citadine bleue restent accessibles tôt ; Supercar / F1 restent des jalons
+- [ ] Sauvegarde existante : pièces et voitures déjà débloquées inchangées après mise à jour
+- [ ] Niveau 11 jouable après le 10 ; trafic et alertes plus lisibles qu’aux niveaux 14–15
+- [ ] Paramètres : Audio, Vibrations, Compte & cloud, Infos visibles ; le reste dans **Avancé**
+- [ ] Jouer → section **Niveaux spéciaux — Sans repère** ; pastille sur les cartes ; en partie, pas de ligne d’aide blanche, les lignes de route restent visibles
+- [ ] Niveaux 1–15 : ligne d’aide toujours présente
+
+## 4bis. Checklist v1.3.104 (~10 min)
 
 ### Pages légales v1.3.104
 - [ ] Paramètres → Infos : Confidentialité, Conditions d’utilisation **et** Mentions légales, lisibles, retour au jeu
@@ -48,7 +58,7 @@ python3 -m http.server 8080
 ### Tutoriel
 - [ ] Premier lancement : 3 gestes (tap, PARFAIT, raté volontaire), puis les niveaux
 - [ ] Niveau 4 / 6 / 11 : une leçon, une seule fois. Quitter la leçon la repropose
-- [ ] Plus → Tutoriel une 2ᵉ fois : pas de second +200 🪙
+- [ ] Plus → Tutoriel une 2ᵉ fois : pas de second +80 🪙
 
 ### Gameplay
 - [ ] Niveau 1 en Auto école, 6 en Permis A, 11 en Pilote, même si le sélecteur Survie est ailleurs

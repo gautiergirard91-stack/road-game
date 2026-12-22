@@ -164,6 +164,12 @@ export function renderSettings() {
   }
   const v = $('#set-version');
   if (v) v.textContent = `Version v${VERSION}`;
+  const acc = $('#set-account');
+  if (acc) {
+    acc.textContent = app.save.uid
+      ? `Compte lié${app.save.pseudo ? ` · ${app.save.pseudo}` : ''} — sauvegarde cloud active.`
+      : 'Progression locale — connecte Google pour synchroniser.';
+  }
   updateServerStatus();
 }
 
@@ -224,6 +230,11 @@ export async function updateServerStatus() {
   el.textContent = serverStatusText(ok, p, ac) + (ok && st && st.writeError ? ` (⚠ ${st.writeError})` : '');
 }
 
+on('btn-settings-account', 'click', () => {
+  sfx.click();
+  const btn = $('#btn-pseudo');
+  if (btn) btn.click();
+});
 on('btn-settings', 'click', () => {
   sfx.click();
   app.settingsFrom = 'more';

@@ -126,7 +126,7 @@ export const ENDLESS_MILESTONES = [10, 25, 50, 100, 150, 200, 300, 500];
 export function endlessMilestones(prev, next) {
   const p = Number.isFinite(prev) ? prev : 0;
   const n = Number.isFinite(next) ? next : 0;
-  return ENDLESS_MILESTONES.filter((m) => p < m && m <= n).map((m) => ({ m, coins: m * 5, skin: m === 50 }));
+  return ENDLESS_MILESTONES.filter((m) => p < m && m <= n).map((m) => ({ m, coins: m * 2, skin: m === 50 }));
 }
 
 export function isPerfectClear(stats) {
@@ -136,13 +136,15 @@ export function isPerfectClear(stats) {
 }
 
 function payoutId(level) {
+  const mapped = Number(level && level.payoutAs);
+  if (Number.isFinite(mapped) && mapped > 0) return Math.min(15, mapped);
   const id = Number(level && level.id);
   if (!Number.isFinite(id) || id < 0) return 0;
   return Math.min(15, id); // v1.3.99 : le week-end (100) et l'orage (900) ne paient pas comme un niveau 100 ou 900
 }
 
 export function perfectClearBonus(level) {
-  return 300 + payoutId(level) * 60;
+  return 90 + payoutId(level) * 20;
 }
 
 export function coinsForResult(stats, level, completed) {
@@ -151,8 +153,8 @@ export function coinsForResult(stats, level, completed) {
   const s = stats || {};
   const id = payoutId(level);
   const perfectBonus = completed && isPerfectClear(s) ? perfectClearBonus(level) : 0;
-  // gains volontairement sobres (anti-farm) : score/8 + 3×PARFAIT + complétion
-  return Math.round(fin(s.score) / 8) + fin(s.perfects) * 3 + (completed ? 100 + id * 20 : 0) + perfectBonus;
+  // v1.3.105 : économie resserrée — score/14 + 1×PARFAIT + complétion plus sobre
+  return Math.round(fin(s.score) / 14) + fin(s.perfects) * 1 + (completed ? 40 + id * 8 : 0) + perfectBonus;
 }
 
 export function accuracy(stats) {
@@ -170,7 +172,25 @@ export function maxMissesFor(mode) {
 }
 
 export function firstClearBonus(level) {
-  return 150 + payoutId(level) * 30;
+  return 60 + payoutId(level) * 12;
+}
+
+// v1.3.105 : réglages Pilote par niveau — 11-13 plus lisibles, 14-15 plus serrés
+export function piloteTune(level) {
+  const raw = Number(level && (level.tuneAs || level.id));
+  const n = Number.isFinite(raw) ? raw : 11;
+  const early = n <= 13;
+  return {
+    sameGap: early ? 680 : 540,
+    sameSpawnMin: early ? 7 : 5.2,
+    sameSpawnVar: early ? 5 : 4.2,
+    grace: early ? 1.45 : 1.15,
+    oncomingLeadLeft: early ? 1300 : 1100,
+    oncomingLeadLeftVar: 800,
+    warnDist: early ? 980 : 820,
+    swipeWindow: early ? 1.8 : 1.45,
+    laneReturnRate: 10,
+  };
 }
 
 export function axleDelta(wheelY, frontAxleY, axle) {
@@ -417,16 +437,16 @@ export function dailyChallenge(d = new Date()) {
   const level = pool[Math.floor(rand() * pool.length)];
   const mode = level.diff || 'auto';
   const target = kind.min + Math.floor(rand() * 3) * kind.step;
-  const reward = 100 + level.id * 10 + target * (kind.id === 'score' ? 1 : 5);
+  const reward = 45 + payoutId(level) * 4 + Math.round(target * (kind.id === 'score' ? 0.35 : 2));
   return { id: key, mode, levelId: level.id, kind: kind.id, target, label: kind.label(target), reward };
 }
 
 const QUEST_KINDS = [
-  { id: 'runs', label: (t) => `Jouer ${t} parties`, min: 3, step: 2, reward: (t) => 50 + t * 10 },
-  { id: 'perfects', label: (t) => `${t} PARFAIT cumulés`, min: 10, step: 10, reward: (t) => 80 + t * 5 },
-  { id: 'overtakes', label: (t) => `${t} dépassements`, min: 3, step: 2, reward: (t) => 60 + t * 10 },
-  { id: 'score', label: (t) => `${t} points cumulés`, min: 1000, step: 500, reward: (t) => Math.round(100 + t / 10) },
-  { id: 'complete', label: (t) => `Terminer ${t} niveau(x)`, min: 1, step: 1, reward: (t) => 120 + t * 40 },
+  { id: 'runs', label: (t) => `Jouer ${t} parties`, min: 3, step: 2, reward: (t) => 30 + t * 5 },
+  { id: 'perfects', label: (t) => `${t} PARFAIT cumulés`, min: 10, step: 10, reward: (t) => 40 + t * 3 },
+  { id: 'overtakes', label: (t) => `${t} dépassements`, min: 3, step: 2, reward: (t) => 35 + t * 5 },
+  { id: 'score', label: (t) => `${t} points cumulés`, min: 1000, step: 500, reward: (t) => Math.round(50 + t / 20) },
+  { id: 'complete', label: (t) => `Terminer ${t} niveau(x)`, min: 1, step: 1, reward: (t) => 60 + t * 20 },
 ];
 
 // 3 quêtes hebdo, identiques pour tous (dérivées de la semaine courante)

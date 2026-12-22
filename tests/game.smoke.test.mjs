@@ -557,4 +557,48 @@ for (const l of [...LEVELS, ENDLESS_LEVEL]) renderThemePreview(fakeCanvas(), l.t
   assert.ok(!mainSrc.includes('hudScore.textContent = fmtTime'), 'le HUD score n’est plus écrasé par le chrono');
 }
 
+{
+  const { SPECIAL_LEVELS } = await import('../js/data.js');
+  const texts = [];
+  const rects = [];
+  function recCanvas() {
+    const ctx = new Proxy({}, {
+      get(t, k) {
+        if (k === 'measureText') return () => ({ width: 10 });
+        if (k === 'createLinearGradient' || k === 'createRadialGradient') return () => ({ addColorStop() {} });
+        if (k === 'fillText') return (s) => { texts.push(String(s)); };
+        if (k === 'fillRect') return (...a) => { rects.push(a); };
+        return () => {};
+      },
+      set() { return true; },
+    });
+    return { getContext: () => ctx, style: {}, width: 0, height: 0 };
+  }
+  const normal = makeGame(LEVELS[0], 'auto');
+  normal.game.start();
+  normal.game.render();
+  const special = SPECIAL_LEVELS[0];
+  const events = { judge: [], miss: 0, threshold: 0, end: null };
+  const g = new Game(recCanvas(), {
+    level: special, mode: 'auto', skinId: 'default', effects: [], audio: {},
+    onJudge: (e) => events.judge.push(e), onMiss: () => { events.miss++; },
+    onThreshold: () => { events.threshold++; }, onEnd: (stats) => { events.end = stats; },
+  });
+  g.start();
+  texts.length = 0;
+  g.drawAxleGuides();
+  assert.ok(!texts.includes('AR') && !texts.includes('AV'), 'Sans repère : pas de labels AV/AR');
+  const labels = [];
+  const g2 = new Game(recCanvas(), {
+    level: LEVELS[5], mode: 'permisA', skinId: 'default', effects: [], audio: {},
+    onJudge: () => {}, onMiss: () => {}, onThreshold: () => {}, onEnd: () => {},
+  });
+  g2.start();
+  labels.push(...texts);
+  texts.length = 0;
+  g2.drawAxleGuides();
+  assert.ok(texts.includes('AR') && texts.includes('AV'), 'campagne Permis A : guides AV/AR toujours dessinés');
+  g.render();
+}
+
 console.log('OK - smoke test moteur : 12 scénarios sans crash, mécaniques vérifiées');

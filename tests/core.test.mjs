@@ -95,9 +95,9 @@ assert.equal(judge(200), null);
 
 assert.equal(LEVELS.find((l) => l.id === 6).cost, 0, 'le premier niveau Permis A est gratuit');
 assert.equal(LEVELS.find((l) => l.id === 11).cost, 0, 'le premier niveau Pilote est gratuit');
-assert.ok(LEVELS.filter((l) => l.id > 6 && l.id <= 10).every((l) => l.cost > 0 && l.cost <= 1100), 'Permis A : un clear paie le suivant');
-assert.ok(LEVELS.filter((l) => l.id > 11).every((l) => l.cost > 0 && l.cost <= 1400), 'Pilote : un clear paie le suivant');
-assert.equal(firstClearBonus(LEVELS[0]), 180, 'bonus premier clear niveau 1');
+assert.ok(LEVELS.filter((l) => l.id > 6 && l.id <= 10).every((l) => l.cost > 0 && l.cost <= 800), 'Permis A : coût de déblocage borné');
+assert.ok(LEVELS.filter((l) => l.id > 11).every((l) => l.cost > 0 && l.cost <= 1000), 'Pilote : coût de déblocage borné');
+assert.equal(firstClearBonus(LEVELS[0]), 72, 'bonus premier clear niveau 1');
 assert.equal(firstClearBonus({ id: 900, weekly: true }), firstClearBonus(LEVELS[14]), 'orage hebdo payé comme le niveau 15, pas comme le niveau 900');
 assert.equal(perfectClearBonus({ id: 100, weekend: true }), perfectClearBonus(LEVELS[14]), 'week-end doré payé comme le niveau 15');
 assert.ok(firstClearBonus(LEVELS[11]) > firstClearBonus(LEVELS[0]), 'bonus croissant avec le niveau');
@@ -135,11 +135,11 @@ assert.ok(isPerfectClear(pcStats), 'full parfait détecté');
 assert.ok(!isPerfectClear({ ...pcStats, goods: 1 }), 'un BIEN casse le full parfait');
 assert.ok(!isPerfectClear({ ...pcStats, misses: 1 }), 'un raté casse le full parfait');
 assert.ok(!isPerfectClear({ ...pcStats, perfects: 0 }), 'sans PARFAIT, pas de full parfait');
-assert.equal(perfectClearBonus(LEVELS[0]), 360, 'bonus full parfait niveau 1');
+assert.equal(perfectClearBonus(LEVELS[0]), 110, 'bonus full parfait niveau 1');
 {
-  const base = Math.round(pcStats.score / 8) + pcStats.perfects * 3;
+  const base = Math.round(pcStats.score / 14) + pcStats.perfects * 1;
   assert.equal(coinsForResult(pcStats, LEVELS[0], false), base, 'pas de bonus full parfait si niveau non terminé');
-  assert.equal(coinsForResult(pcStats, LEVELS[0], true), base + 100 + LEVELS[0].id * 20 + perfectClearBonus(LEVELS[0]), 'full parfait terminé = gros bonus de pièces');
+  assert.equal(coinsForResult(pcStats, LEVELS[0], true), base + 40 + LEVELS[0].id * 8 + perfectClearBonus(LEVELS[0]), 'full parfait terminé = bonus de pièces');
   assert.ok(coinsForResult(pcStats, LEVELS[14], true) > coinsForResult({ ...pcStats, goods: 1 }, LEVELS[14], true), 'le full parfait rapporte nettement plus');
 }
 for (const d of DIFFICULTIES) {
@@ -206,6 +206,45 @@ for (const l of LEVELS) {
       const gapMs = ((pattern[i].dist - pattern[i - 1].dist) / peak) * 1000;
       assert.ok(gapMs > WINDOWS.passable, `niveau ${level.id}: écart jouable à vitesse de pointe (${Math.round(gapMs)} ms)`);
     }
+  }
+}
+
+{
+  const { SPECIAL_LEVELS, findLevelById } = await import('../js/data.js');
+  const { piloteTune } = await import('../js/core.js');
+  assert.equal(SKINS.length, 29, '29 voitures');
+  assert.ok(SKINS.find((s) => s.id === 'rouge').cost <= 500 && SKINS.find((s) => s.id === 'bleue').cost <= 500, 'starters encore rapides');
+  assert.ok(SKINS.find((s) => s.id === 'supercar').cost >= 30000, 'légendaire = vrai jalon');
+  assert.ok(SKINS.find((s) => s.id === 'f1noire').cost > SKINS.find((s) => s.id === 'sport').cost, 'courbe de prix croissante');
+  const sample = { score: 1500, perfects: 15, goods: 0, passables: 0, misses: 0 };
+  assert.ok(coinsForResult(sample, LEVELS[0], true) < 400, 'un full parfait niveau 1 ne flood plus le portefeuille');
+  assert.ok(firstClearBonus(LEVELS[0]) < 180, 'premier clear réduit vs v1.3.104');
+  const dc = dailyChallenge(new Date(2026, 10, 24));
+  assert.ok(dc.reward > 0 && dc.reward <= 330, 'défi du jour : récompense resserrée');
+  assert.ok(weeklyQuests(new Date(2026, 10, 24)).every((q) => q.reward > 0 && q.reward < 200), 'quêtes hebdo resserrées');
+
+  const l10 = LEVELS.find((l) => l.id === 10);
+  const l11 = LEVELS.find((l) => l.id === 11);
+  const l12 = LEVELS.find((l) => l.id === 12);
+  const l15 = LEVELS.find((l) => l.id === 15);
+  assert.ok(l11.speed - l10.speed <= 20, 'niveau 11 : cran de vitesse raisonnable vs 10');
+  assert.ok(l12.speed - l11.speed <= 40, 'niveau 12 : plus de saut +70');
+  assert.ok(l11.gapMin >= 330 && l11.gapMin > l15.gapMin, '11-13 : fenêtres de passage plus larges que 15');
+  const t11 = piloteTune(l11);
+  const t15 = piloteTune(l15);
+  assert.ok(t11.sameGap > t15.sameGap && t11.grace > t15.grace && t11.warnDist > t15.warnDist, 'Pilote 11 plus lisible que 15');
+  assert.ok(t11.oncomingLeadLeft >= 1300 && t11.swipeWindow >= 1.8, 'fenêtre de dépassement large en 11');
+  assert.ok(t11.laneReturnRate >= 10, 'retour de voie réactif');
+
+  assert.equal(SPECIAL_LEVELS.length, 5, '5 niveaux Sans repère');
+  assert.ok(SPECIAL_LEVELS.every((l) => l.hideGuideLine && l.special && l.cost === 0), 'spéciaux gratuits, flag hideGuideLine');
+  assert.ok(LEVELS.every((l) => !l.hideGuideLine), 'campagne 1-15 garde la ligne d’aide');
+  assert.ok(!LEVELS.some((l) => l.special), 'spéciaux hors LEVELS (Survie / Champion inchangés)');
+  for (const level of SPECIAL_LEVELS) {
+    const pattern = buildPattern(level, 7, level.diff);
+    assert.ok(pattern.length >= level.lines, `spécial ${level.id}: assez de lignes`);
+    assert.equal(findLevelById(level.id).id, level.id);
+    assert.equal(firstClearBonus(level), firstClearBonus({ id: level.payoutAs }), 'payout spécial mappé');
   }
 }
 

@@ -95,47 +95,57 @@
       <div class="coins-display">🪙 0</div>
     </header>
     <div class="panel settings-panel">
-      <div class="picker-label">♿ Accessibilité</div>
-      <label class="lb-optin"><input type="checkbox" id="s-opt-widewindows"> Fenêtres de timing élargies (±70/150/240 ms) — <b>hors classement</b></label>
-      <label class="lb-optin"><input type="checkbox" id="s-opt-colorblind"> Symboles sur les lignes (mode daltonien)</label>
-      <label class="lb-optin"><input type="checkbox" id="s-opt-zones-h"> ⬆⬇ Zones <b>haut/bas</b> : haut = roues AV, bas = roues AR (défaut : gauche = AV ⬅, droite = AR ➡)</label>
-      <label class="lb-optin"><input type="checkbox" id="s-opt-bigtargets"> 👆 <b>Gros doigts</b> : zones 60/40 + swipe 25 px</label>
-      <label class="lb-optin"><input type="checkbox" id="s-opt-reduceanims"> ✨ <b>Animations réduites</b> (pas de shake/particules/flash — photosensibilité)</label>
-      <label class="lb-optin"><input type="checkbox" id="s-opt-highcontrast"> ◼️ <b>Contraste élevé</b> (fond noir, lignes blanches épaisses)</label>
-      <label class="lb-optin"><input type="checkbox" id="s-opt-hitmarker"> 🎯 <b>Marqueur du 0 ms</b> : la ligne flashe quand elle passe sous la roue — <b>hors classement</b></label>
-      <div class="key-row"><span class="key-name">Taille du texte</span><select id="s-opt-textsize" aria-label="Taille du texte"><option value="small">Petit</option><option value="medium">Moyen</option><option value="large">Grand</option></select></div>
-      <button class="btn secondary" id="btn-help-timing">🎯 Comprendre le « 0 ms » (schéma)</button>
-      <label class="lb-optin"><input type="checkbox" id="s-opt-vibrate"> 📳 Vibration (double pulsation PARFAIT, longue au raté)</label>
-      <label class="lb-optin"><input type="checkbox" id="s-opt-lefty"> 🤚 Mode gaucher (zones + swipes inversés)</label>
-      <label class="lb-optin"><input type="checkbox" id="s-opt-training"> 🎓 Mode entraînement (vies infinies — <b>hors classement</b>)</label>
-      <div class="key-row"><span class="key-name">Vitesse entraînement</span><select id="s-opt-trainspeed" aria-label="Vitesse entraînement"><option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1">1×</option></select></div>
-      <div class="key-row"><span class="key-name">Fenêtres de timing</span><select id="s-opt-windowlevel" aria-label="Fenêtres de timing"><option value="standard">Standard 45/100/160 ms</option><option value="large">Larges 60/130/210 — hors classement</option><option value="xlarge">Très larges 90/200/320 — hors classement</option></select></div>
-      <button class="btn secondary" id="btn-calibrate">🎚️ Calibrer la latence de mon écran</button>
-      <div id="calib-zone" class="calib-zone">Tape ici au rythme des pulsations</div>
-      <div class="card-sub" id="calib-hint"></div>
-
       <div class="picker-label">🔊 Audio</div>
-      <label class="lb-optin"><input type="checkbox" id="s-opt-linebeat" checked> Tic des lignes (−45 ms, un peu avant la roue — reste au classement)</label>
       <button class="btn secondary" id="btn-set-sound">🔊 Son : ON</button>
       <button class="btn secondary" id="btn-set-music">🎵 Musique : ON</button>
+      <label class="lb-optin"><input type="checkbox" id="s-opt-linebeat" checked> Effets : tic des lignes (−45 ms, reste au classement)</label>
 
-      <div class="picker-label">⌨️ Touches (clavier)</div>
-      <div class="key-row"><span class="key-name">Roues AV (tap)</span><button class="btn small" id="btn-key-front">↑ Haut</button></div>
-      <div class="key-row"><span class="key-name">Roues AR (tap)</span><button class="btn small" id="btn-key-rear">Espace</button></div>
-      <div class="key-row"><span class="key-name">Dépasser (swipe)</span><button class="btn small" id="btn-key-swipe">← Gauche</button></div>
-      <div class="key-row"><span class="key-name">Recommencer le niveau</span><button class="btn small" id="btn-key-retry">R</button></div>
-      <div class="card-sub" id="key-capture-hint">Clique sur une action puis appuie sur une touche clavier ou un bouton de souris. Échap = annuler.</div>
+      <div class="picker-label">📳 Vibrations</div>
+      <label class="lb-optin"><input type="checkbox" id="s-opt-vibrate"> 📳 Vibration (double pulsation PARFAIT, longue au raté)</label>
 
-      <div class="picker-label">ℹ️ Infos</div>
+      <div class="picker-label">☁️ Compte &amp; Sauvegarde cloud</div>
+      <div class="settings-info" id="set-account">Progression locale — connecte Google pour synchroniser.</div>
+      <button class="btn secondary" id="btn-settings-account">☁️ Compte Google et pseudo</button>
+
+      <div class="picker-label">ℹ️ Infos &amp; Mentions légales</div>
       <div class="settings-info" id="set-version">v…</div>
-      <div class="settings-info" id="set-host">Hébergement : …</div>
-      <div class="settings-info" id="set-server">Serveur : …</div>
-      <button class="btn secondary" id="btn-set-refresh">🔄 Revérifier le serveur</button>
       <p class="settings-legal">
         <a href="privacy.html">Confidentialité</a>
         <a href="cgu.html">Conditions d’utilisation</a>
         <a href="mentions-legales.html">Mentions légales</a>
       </p>
+
+      <details class="settings-advanced" id="settings-advanced">
+        <summary>Avancé</summary>
+        <div class="picker-label">🌐 Serveur</div>
+        <div class="settings-info" id="set-host">Hébergement : …</div>
+        <div class="settings-info" id="set-server">Serveur : …</div>
+        <button class="btn secondary" id="btn-set-refresh">🔄 Revérifier le serveur</button>
+        <div class="picker-label">♿ Accessibilité</div>
+        <label class="lb-optin"><input type="checkbox" id="s-opt-widewindows"> Fenêtres de timing élargies (±70/150/240 ms) — <b>hors classement</b></label>
+        <label class="lb-optin"><input type="checkbox" id="s-opt-colorblind"> Symboles sur les lignes (mode daltonien)</label>
+        <label class="lb-optin"><input type="checkbox" id="s-opt-zones-h"> ⬆⬇ Zones <b>haut/bas</b> : haut = roues AV, bas = roues AR (défaut : gauche = AV ⬅, droite = AR ➡)</label>
+        <label class="lb-optin"><input type="checkbox" id="s-opt-bigtargets"> 👆 <b>Gros doigts</b> : zones 60/40 + swipe 25 px</label>
+        <label class="lb-optin"><input type="checkbox" id="s-opt-reduceanims"> ✨ <b>Animations réduites</b> (pas de shake/particules/flash — photosensibilité)</label>
+        <label class="lb-optin"><input type="checkbox" id="s-opt-highcontrast"> ◼️ <b>Contraste élevé</b> (fond noir, lignes blanches épaisses)</label>
+        <label class="lb-optin"><input type="checkbox" id="s-opt-hitmarker"> 🎯 <b>Marqueur du 0 ms</b> : la ligne flashe quand elle passe sous la roue — <b>hors classement</b></label>
+        <div class="key-row"><span class="key-name">Taille du texte</span><select id="s-opt-textsize" aria-label="Taille du texte"><option value="small">Petit</option><option value="medium">Moyen</option><option value="large">Grand</option></select></div>
+        <button class="btn secondary" id="btn-help-timing">🎯 Comprendre le « 0 ms » (schéma)</button>
+        <label class="lb-optin"><input type="checkbox" id="s-opt-lefty"> 🤚 Mode gaucher (zones + swipes inversés)</label>
+        <label class="lb-optin"><input type="checkbox" id="s-opt-training"> 🎓 Mode entraînement (vies infinies — <b>hors classement</b>)</label>
+        <div class="key-row"><span class="key-name">Vitesse entraînement</span><select id="s-opt-trainspeed" aria-label="Vitesse entraînement"><option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1">1×</option></select></div>
+        <div class="key-row"><span class="key-name">Fenêtres de timing</span><select id="s-opt-windowlevel" aria-label="Fenêtres de timing"><option value="standard">Standard 45/100/160 ms</option><option value="large">Larges 60/130/210 — hors classement</option><option value="xlarge">Très larges 90/200/320 — hors classement</option></select></div>
+        <button class="btn secondary" id="btn-calibrate">🎚️ Calibrer la latence de mon écran</button>
+        <div id="calib-zone" class="calib-zone">Tape ici au rythme des pulsations</div>
+        <div class="card-sub" id="calib-hint"></div>
+
+        <div class="picker-label">⌨️ Touches (clavier)</div>
+        <div class="key-row"><span class="key-name">Roues AV (tap)</span><button class="btn small" id="btn-key-front">↑ Haut</button></div>
+        <div class="key-row"><span class="key-name">Roues AR (tap)</span><button class="btn small" id="btn-key-rear">Espace</button></div>
+        <div class="key-row"><span class="key-name">Dépasser (swipe)</span><button class="btn small" id="btn-key-swipe">← Gauche</button></div>
+        <div class="key-row"><span class="key-name">Recommencer le niveau</span><button class="btn small" id="btn-key-retry">R</button></div>
+        <div class="card-sub" id="key-capture-hint">Clique sur une action puis appuie sur une touche clavier ou un bouton de souris. Échap = annuler.</div>
+      </details>
     </div>
   </section>
 
