@@ -3,6 +3,22 @@ import { buildPattern, judge, pointsFor, maxMissesFor, axleDelta, mulberry32, le
 import { initScenery, recycleScenery, updateAmbient, drawEnrichedBackground, drawRails } from './scenery.js';
 import { createFever, resetFever, applyFeverEvent, tickFever, applyFeverScore, feverMultiplier } from './fever.js';
 import { GHOST_OPACITY, sampleGhostTimeline } from './ghost.js';
+import {
+  rhythmConfig,
+  quantizePattern,
+  createRhythmState,
+  resetRhythm,
+  pauseRhythm,
+  resumeRhythm,
+  stopRhythm,
+  tickRhythm,
+  beatPhase,
+  beatPulseAmount,
+  liveBpm,
+  bpmForLevel,
+  shouldUseRhythmGrid,
+  RHYTHM_REPLAY_FLAG,
+} from './rhythm.js';
 
 function runSeed(level, mode) {
   if (level && Number.isFinite(Number(level.seed))) return Number(level.seed) >>> 0;
@@ -790,6 +806,8 @@ export class Game {
     this.access = opts.access || {};
     this.tutorial = opts.tutorial || false;
     this.audio = opts.audio || {};
+    this.rhythmGrid = opts.rhythmGrid !== undefined ? !!opts.rhythmGrid : shouldUseRhythmGrid(opts.replay);
+    this.rhythm = createRhythmState();
     this.onJudge = opts.onJudge || (() => {});
     this.onEnd = opts.onEnd || (() => {});
     this.onMiss = opts.onMiss || (() => {});
@@ -836,7 +854,11 @@ export class Game {
     if (!this.replayPlay) this.replay.taps = []; // v1.3.79 : nouveau run -> nouvel enregistrement de taps
     this.replayIdx = 0;
     this.replayMarks = []; // v1.3.95 : marqueurs visuels des taps en mode replay (où/quand)
-    this.lines = buildPattern(this.level, seed, this.mode).map((l, i) => ({ _gi: i, // v1.3.82 #3 : index pour le fantôme du record
+    const rawLines = buildPattern(this.level, seed, this.mode);
+    const rcfg = rhythmConfig(this.level, this.mode);
+    const patterned = this.rhythmGrid ? quantizePattern(rawLines, rcfg) : rawLines;
+    this.rhythmCfg = rcfg;
+    this.lines = patterned.map((l, i) => ({ _gi: i, // v1.3.82 #3 : index pour le fantôme du record
       type: l.type,
       dist: l.dist,
       axle: l.axle,
@@ -864,6 +886,8 @@ export class Game {
     this.trailRibbonN = 0;
     this.trailTick = 0;
     resetFever(this.fever); // v1.3.108 : reset Fever à chaque run / retry / replay
+    resetRhythm(this.rhythm, { ...rcfg, offsetMs: this.access.audioOffsetMs || 0 });
+    if (this.replay) this.replay.rhythm = this.rhythmGrid ? RHYTHM_REPLAY_FLAG : 0;
     this.shake = 0;
     this.time = 0;
     this.running = true;
@@ -1018,6 +1042,16 @@ export class Game {
       ? Math.min(this.level.speed + this.distance * 0.02, this.level.speed * 2.4)
       : this.level.speed;
     this.effSpeed = (baseSpeed + (this.speedrun ? this.bonusSpeed : 0)) * this.slow;
+    if (this.level && this.level.endless) {
+      this.rhythm.bpm = liveBpm(bpmForLevel(this.level, this.mode, { distance: this.distance }), this.effSpeed || this.level.speed, this.level.speed);
+    } else if (this.rhythmCfg) {
+      this.rhythm.bpm = liveBpm(this.rhythmCfg.bpm, this.effSpeed || this.level.speed, this.level.speed);
+    }
+    this.rhythm.fever = !!this.fever.active;
+    this.rhythm.offsetMs = this.access.audioOffsetMs || 0;
+    tickRhythm(this.rhythm, dt);
+    if (typeof this.audio.rhythmBpm === 'function') this.audio.rhythmBpm(this.rhythm.bpm);
+    if (typeof this.audio.rhythmFever === 'function') this.audio.rhythmFever(this.rhythm.fever);
     this.distance += this.effSpeed * dt;
     // v1.3.43 : pendant un arrêt pour piéton (autoStop), la ligne du passage piéton ne doit JAMAIS
     // dépasser les roues AV — la voiture s'arrête AVANT le passage (fix « roues avant dessus » à
@@ -1153,13 +1187,14 @@ export class Game {
 
   extendPattern() {
     const last = this.lines[this.lines.length - 1];
-    const chunk = buildPattern(
-      {
-        ...this.level,
-        lines: 20,
-        gapMin: Math.max(230, this.level.gapMin - this.distance * 0.004),
-        gapMax: Math.max(320, this.level.gapMax - this.distance * 0.004),
-      },
+    const chunkLevel = {
+      ...this.level,
+      lines: 20,
+      gapMin: Math.max(230, this.level.gapMin - this.distance * 0.004),
+      gapMax: Math.max(320, this.level.gapMax - this.distance * 0.004),
+    };
+    const rawChunk = buildPattern(
+      chunkLevel,
       this.level && Number.isFinite(Number(this.level.seed))
         ? ((Number(this.level.seed) >>> 0) + (++this.chunkN) * 9973) >>> 0
         : levelSeed(`${this.level.id}#${++this.chunkN}`, this.mode), // v1.3.51 : tronçons déterministes aussi
@@ -1167,9 +1202,13 @@ export class Game {
     );
     const peakGap = minPlayableGapPx(peakSpeedFor({ ...this.level, speed: Math.max(this.level.speed, this.effSpeed || this.level.speed) }));
     const offset = last.dist + Math.max(400, peakGap);
+    const shifted = rawChunk.map((l) => ({ ...l, dist: l.dist + offset }));
+    const chunk = this.rhythmGrid
+      ? quantizePattern(shifted, { ...rhythmConfig(this.level, this.mode, { distance: this.distance }), firstMinDist: offset, minGapPx: Math.max(peakGap, 80) })
+      : shifted;
     for (const l of chunk) {
       const gi = this.lines.length;
-      this.lines.push({ _gi: gi, type: l.type, dist: l.dist + offset, axle: l.axle, hits: { front: null, rear: null }, state: 'pending', result: null, flash: 0, glow: 0 });
+      this.lines.push({ _gi: gi, type: l.type, dist: l.dist, axle: l.axle, hits: { front: null, rear: null }, state: 'pending', result: null, flash: 0, glow: 0 });
     }
     this.remaining += chunk.length;
   }
@@ -1780,6 +1819,8 @@ export class Game {
 
   finish(completedOrReason) {
     this.running = false;
+    stopRhythm(this.rhythm);
+    if (typeof this.audio.rhythmStop === 'function') this.audio.rhythmStop();
     const completed = completedOrReason === true;
     const reason = typeof completedOrReason === 'string' ? completedOrReason : completed ? 'complete' : 'miss';
     this.stats.completed = completed;
@@ -1973,6 +2014,12 @@ export class Game {
     ctx.fillStyle = theme.edge;
     ctx.fillRect(roadX, 0, 5, h);
     ctx.fillRect(roadX + roadW - 5, 0, 5, h);
+    const edgePulse = beatPulseAmount(beatPhase(this.rhythm), this.calmFx());
+    if (edgePulse > 0) {
+      ctx.fillStyle = `rgba(255,255,255,${(0.12 + edgePulse * 0.45).toFixed(3)})`;
+      ctx.fillRect(roadX, 0, 5, h);
+      ctx.fillRect(roadX + roadW - 5, 0, 5, h);
+    }
     ctx.fillStyle = theme.centerLine;
     const dashH = 32;
     const period = 64;
@@ -2189,8 +2236,10 @@ export class Game {
     const { ctx, roadX, roadW, wheelY, frontAxleY, mode } = this;
     const hideGuide = !!(this.level && this.level.hideGuideLine);
     if (!hideGuide) {
-      ctx.fillStyle = 'rgba(255,255,255,0.22)';
-      ctx.fillRect(roadX + 5, wheelY - 2, roadW - 10, 4);
+      const pulse = beatPulseAmount(beatPhase(this.rhythm), this.calmFx());
+      const guideA = 0.22 + pulse * 0.38;
+      ctx.fillStyle = `rgba(255,255,255,${guideA.toFixed(3)})`;
+      ctx.fillRect(roadX + 5, wheelY - 2 - pulse, roadW - 10, 4 + pulse * 2);
       if (mode !== 'auto') {
         ctx.fillStyle = 'rgba(84,240,255,0.35)';
         ctx.fillRect(roadX + 5, frontAxleY - 2, roadW - 10, 4);
@@ -2201,7 +2250,8 @@ export class Game {
         ctx.fillStyle = 'rgba(84,240,255,0.9)';
         ctx.fillText('AV', roadX + 8, frontAxleY - 8);
       }
-      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      const sidePulse = beatPulseAmount(beatPhase(this.rhythm), this.calmFx());
+      ctx.fillStyle = `rgba(255,255,255,${(0.55 + sidePulse * 0.4).toFixed(3)})`;
       ctx.beginPath();
       ctx.moveTo(roadX - 2, wheelY - 8);
       ctx.lineTo(roadX - 14, wheelY);

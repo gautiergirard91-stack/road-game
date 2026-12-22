@@ -3,7 +3,8 @@ import { $, $$, on, escapeHtml, toast } from './dom.js';
 import { LEVELS, THEMES, SKINS, EFFECTS, DIFFICULTIES, CURRENCIES, WINDOWS, ACHIEVEMENTS, THEME_SHOP, ENDLESS_LEVEL, WEEKEND_LEVEL, WEEKLY_LEVEL, PACKS, SOUND_PACKS } from './data.js';
 import { Game, CAR_STYLE_LABEL, renderCarPreview, renderEffectPreview, renderThemePreview, renderPackPreview, renderSoundPreview } from './game.js';
 import * as store from './store.js';
-import { sfx, setEnabled, setMusicEnabled, unlockAudio, pauseAudio, resumeAudio, applySoundPack, setMusicCombo, musicComboForJudge, musicSting, musicVictory, scheduleLineBeat, clearLineBeats, musicKick, musicLineAnchor } from './audio.js';
+import { sfx, setEnabled, setMusicEnabled, unlockAudio, pauseAudio, resumeAudio, applySoundPack, setMusicCombo, musicComboForJudge, musicSting, musicVictory, scheduleLineBeat, clearLineBeats, musicKick, musicLineAnchor, setAudioOffsetMs as applyAudioOffset, startRhythmGroove, stopRhythmGroove } from './audio.js';
+import { clampAudioOffsetMs } from './rhythm.js';
 import { coinsForResult, accuracy, avgReaction, biasReaction, levelSeed, weekKey, tierOf, maxMissesFor, firstClearBonus, isPerfectClear, perfectClearBonus, dailyChallenge, weeklyQuests, fmtTime, zoneFromPoint, keyToAction, isNewerVersion, starsFor, endlessMilestones, isWeekend, weekendCoinMultiplier, filterFriendsByPseudo, canSubmitToLeaderboard, keyLabel, reactionBonus, scoreIsPlausible, ghostByLine } from './core.js';
 import { Tutorial } from './tutorial.js';
 import * as leaderboard from './leaderboard.js';
@@ -65,6 +66,11 @@ export function applyUiPrefs() {
   if (sel) sel.value = ts;
   const wl = $('#s-opt-windowlevel'); if (wl) wl.value = app.save.windowLevel || 'standard'; // v1.3.82 #11
   const tsp = $('#s-opt-trainspeed'); if (tsp) tsp.value = String(app.save.trainSpeed || 1); // v1.3.82 #1
+  const aoff = $('#s-opt-audio-offset');
+  const aoffVal = $('#s-opt-audio-offset-val');
+  const offMs = clampAudioOffsetMs(app.save.audioOffsetMs || 0);
+  if (aoff) aoff.value = String(offMs);
+  if (aoffVal) aoffVal.textContent = `${offMs} ms`;
 }
 applyUiPrefs();
 try {
@@ -77,6 +83,15 @@ on('s-opt-textsize', 'change', (e) => {
   toast(`Taille du texte : ${e.target.value === 'large' ? 'grand' : e.target.value === 'small' ? 'petit' : 'moyen'}`);
 });
 on('s-opt-trainspeed', 'change', (e) => { store.setTrainSpeed(Number(e.target.value) || 1); toast(`Vitesse entraînement : ${e.target.value}×`); applyUiPrefs(); }); // v1.3.82 #1
+on('s-opt-audio-offset', 'input', (e) => {
+  const ms = clampAudioOffsetMs(e.target.value);
+  store.setAudioOffsetMs(ms);
+  applyAudioOffset(ms);
+  const lab = $('#s-opt-audio-offset-val');
+  if (lab) lab.textContent = `${ms} ms`;
+  if (app.game && app.game.access) app.game.access.audioOffsetMs = ms;
+  if (app.game && app.game.rhythm) app.game.rhythm.offsetMs = ms;
+});
 on('s-opt-windowlevel', 'change', (e) => { // v1.3.82 #11
   store.setWindowLevel(e.target.value);
   applyUiPrefs();
@@ -161,6 +176,7 @@ export function renderSettings() {
   syncAccessCheckboxes('s-');
   const lb = $('#s-opt-linebeat');
   if (lb) lb.checked = app.save.lineBeat !== false;
+  applyUiPrefs();
   updateSoundBtn();
   updateMusicBtn();
   const kf = $('#btn-key-front');
@@ -280,12 +296,16 @@ on('btn-set-sound', 'click', () => {
   setMusicEnabled(app.save.music && app.save.sound);
   updateSoundBtn();
   sfx.click();
+  if (app.game && app.game.running && app.save.music && app.save.sound) startRhythmGroove(app.game.rhythm && app.game.rhythm.bpm);
+  else if (!app.save.sound) stopRhythmGroove();
 });
 on('btn-set-music', 'click', () => {
   store.setMusic(!app.save.music);
   setMusicEnabled(app.save.music && app.save.sound);
   updateMusicBtn();
   sfx.click();
+  if (app.game && app.game.running && app.save.music && app.save.sound) startRhythmGroove(app.game.rhythm && app.game.rhythm.bpm);
+  else if (!app.save.music || !app.save.sound) stopRhythmGroove();
 });
 on('btn-set-refresh', 'click', () => {
   sfx.click();

@@ -2,7 +2,7 @@
 
 **Règle d'or** : aucun achat ne donne d'avantage en jeu (pas de niveaux, vies, points, power-ups achetables). Le gameplay reste identique pour tous.
 
-État du code **v1.3.110** : aucune pub. Achats in-app **cosmétiques uniquement** via Google Play Billing (TWA Android). Économie de pièces inchangée pour les 29 voitures gratuites. La Course du Jour verse +120 🪙 une fois par date UTC, sans avantage payant.
+État du code **v1.3.111** : aucune pub. Achats in-app **cosmétiques uniquement** via Google Play Billing (TWA Android). Économie de pièces inchangée pour les 29 voitures gratuites. La Course du Jour verse +120 🪙 une fois par date UTC, sans avantage payant.
 
 ## Revenus actuels (gratuits, en jeu)
 

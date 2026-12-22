@@ -1,6 +1,6 @@
 # ✅ Assurance qualité
 
-> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.110** (`CACHE` `roadtap-v116`, `version.json` `1.3.110`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.110 restent décochées tant que la QA appareil n’a pas été faite.
+> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.111** (`CACHE` `roadtap-v117`, `version.json` `1.3.111`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.111 restent décochées tant que la QA appareil n’a pas été faite.
 
 ## Processus de test
 
@@ -17,6 +17,7 @@
    - `node tests/sprint4.test.mjs` — Sprint 4 Mode Fever / juice / accessibilité
    - `node tests/sprint5.test.mjs` — Sprint 5 Course du Jour mondiale
    - `node tests/sprint6.test.mjs` — Sprint 6 défis fantômes
+   - `node tests/sprint7.test.mjs` — Sprint 7 synchronisation BPM réelle
    - `node tools/audit.mjs` — IDs HTML↔JS, imports, assets SW, manifest, secrets, `version.json` == `VERSION`
 2. **Checklist manuelle** : `TESTING.md` (bloc de rappel après chaque mise à jour).
 3. **Tests appareils** : au minimum 1 Android (Chrome) + 1 iPhone (Safari) + 1 desktop, en portrait, avec et sans service worker (hors ligne).
@@ -1002,3 +1003,15 @@ Ouvrir une issue GitHub avec : comportement attendu / observé, appareil + navig
 - [ ] Fin de défi : carte VICTOIRE ou BATTU PAR, scores côte à côte, Revanche, partage 1 tap.
 - [ ] Fin de partie classique / Sans repère / Course du Jour / Survie : **Défier un ami** copie ou partage le lien.
 - [ ] CI : sprint6 + audit.
+
+## v1.3.111 — Sprint 7 synchronisation BPM réelle
+
+- Tempo musical par palier / thème ; Course du Jour seedée ; Survie en montée progressive.
+- Lignes quantifiées sur la grille (replays v1.3.111+) ; groove WebAudio lookahead ; pulse de jugement ; slider Bluetooth −150…+150 ms.
+- SW `roadtap-v117`.
+- [ ] PARFAIT tombe sur le beat en Auto école niveau 1.
+- [ ] Pause / game over / menu / onglet caché coupent le groove.
+- [ ] Slider **Décalage audio (Bluetooth)** persisté, défaut 0 ms.
+- [ ] Effets visuels réduits : pulse désactivé.
+- [ ] Anciens liens `?replay=` toujours lisibles.
+- [ ] CI : sprint7 + audit.

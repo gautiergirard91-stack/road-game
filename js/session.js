@@ -4,7 +4,8 @@ import { LEVELS, THEMES, SKINS, EFFECTS, DIFFICULTIES, CURRENCIES, WINDOWS, ACHI
 import { dailyLevelForDate, dailyLevelMatchingSeed, utcDayKey, dailyHudLabel, generateDailyTrack } from './daily.js';
 import { Game, CAR_STYLE_LABEL, renderCarPreview, renderEffectPreview, renderThemePreview, renderPackPreview, renderSoundPreview } from './game.js';
 import * as store from './store.js';
-import { sfx, setEnabled, setMusicEnabled, unlockAudio, pauseAudio, resumeAudio, applySoundPack, setMusicCombo, musicComboForJudge, musicSting, musicVictory, scheduleLineBeat, clearLineBeats, musicKick, musicLineAnchor, playPerfectCombo, feverChime } from './audio.js';
+import { sfx, setEnabled, setMusicEnabled, unlockAudio, pauseAudio, resumeAudio, applySoundPack, setMusicCombo, musicComboForJudge, musicSting, musicVictory, scheduleLineBeat, clearLineBeats, musicKick, musicLineAnchor, playPerfectCombo, feverChime, startRhythmGroove, stopRhythmGroove, setRhythmBpm, setRhythmFever, setAudioOffsetMs } from './audio.js';
+import { shouldUseRhythmGrid } from './rhythm.js';
 import { coinsForResult, accuracy, avgReaction, biasReaction, levelSeed, weekKey, tierOf, maxMissesFor, firstClearBonus, isPerfectClear, perfectClearBonus, dailyChallenge, weeklyQuests, fmtTime, zoneFromPoint, keyToAction, isNewerVersion, starsFor, endlessMilestones, isWeekend, weekendCoinMultiplier, filterFriendsByPseudo, canSubmitToLeaderboard, keyLabel, reactionBonus, scoreIsPlausible, ghostByLine } from './core.js';
 import { Tutorial } from './tutorial.js';
 import * as leaderboard from './leaderboard.js';
@@ -42,11 +43,12 @@ function gameAccess() {
     reducedMotion: prefersReducedMotion(),
     vibrate: app.save.vibrate !== false,
     latencyOffsetMs: app.save.latencyOffsetMs || 0,
+    audioOffsetMs: app.save.audioOffsetMs || 0,
   };
 }
 
 function gameAudio() {
-  return { tap: sfx.tap, perfect: sfx.perfect, perfectCombo: playPerfectCombo, good: sfx.good, passable: sfx.passable, fail: sfx.fail, win: sfx.win, miss: sfx.miss, fever: feverChime, lineBeat: scheduleLineBeat, musicAnchor: musicLineAnchor };
+  return { tap: sfx.tap, perfect: sfx.perfect, perfectCombo: playPerfectCombo, good: sfx.good, passable: sfx.passable, fail: sfx.fail, win: sfx.win, miss: sfx.miss, fever: feverChime, lineBeat: scheduleLineBeat, musicAnchor: musicLineAnchor, rhythmBpm: setRhythmBpm, rhythmFever: setRhythmFever, rhythmStop: stopRhythmGroove };
 }
 
 export function updateFeverHud(game) {
@@ -93,6 +95,7 @@ export function simulateGhostTimeline(level, replay, windows) {
       speedrun: true,
       training: true, // vies infinies : on rejoue tous les taps même si un jugement dérive
       replay,
+      rhythmGrid: shouldUseRhythmGrid(replay),
       windows: windows || WINDOWS,
       effects: [],
       access: {},
@@ -198,6 +201,7 @@ export function startTutorial(kind = 'intro', thenLevel = null) {
   unlockAudio(); // v1.3.91 : reprise du contexte audio au geste « 👶 »
   setMusicEnabled(app.save.music && app.save.sound); // v1.3.91 : la musique démarre aussi dans le tutoriel
   musicKick(TUT_LEVEL.id); // v1.3.92 : thème du tutoriel
+  setAudioOffsetMs(app.save.audioOffsetMs || 0);
   app.game = new Game($('#game'), {
     level: TUT_LEVEL,
     skinId: app.save.skin,
@@ -208,6 +212,7 @@ export function startTutorial(kind = 'intro', thenLevel = null) {
     access: { ...gameAccess(), hitMarker: !!app.save.hitMarker, lineBeat: app.save.lineBeat !== false, ghost: ghostByLine((store.getReplay(app.save.difficulty, TUT_LEVEL.id) || {}).taps) },
     effects: app.save.selectedEffects,
     audio: gameAudio(),
+    rhythmGrid: true,
     onJudge: (e) => {
       hudScore.textContent = String(e.score);
       hudCombo.textContent = e.combo >= 2 ? `COMBO x${e.combo}` : '';
@@ -226,6 +231,8 @@ export function startTutorial(kind = 'intro', thenLevel = null) {
     onEnd: () => {},
   });
   app.game.start();
+  if (app.save.music && app.save.sound) startRhythmGroove(app.game.rhythm.bpm);
+  else stopRhythmGroove();
   $('#hud-coins').textContent = `${cur(tutMode).icon} ${store.getWallet(tutMode)}`;
   app.tut = new Tutorial(
     app.game,
@@ -358,6 +365,7 @@ export function startLevel(level, replayRep = null) {
   unlockAudio();
   setMusicEnabled(app.save.music && app.save.sound);
   musicKick(level.id);
+  setAudioOffsetMs(app.save.audioOffsetMs || 0);
 
   clearLineBeats(); // v1.3.46 : on annule les beats de ligne de la partie précédente
   show('screen-game');
@@ -401,6 +409,7 @@ export function startLevel(level, replayRep = null) {
     mode: ghostRep && ghostRep.mode ? ghostRep.mode : (replayRep && replayRep.mode ? replayRep.mode : app.save.difficulty), // v1.3.68 + v1.3.90 : un replay rejoue le mode d'origine
     speedrun: true, // v1.3.77 : mode unique — chrono + pénalités + vitesse bonus TOUJOURS actifs
     replay: replayRep || undefined, // v1.3.79 : mode lecture d'un replay enregistré (hors classement)
+    rhythmGrid: ghostRep ? shouldUseRhythmGrid(ghostRep) : (replayRep ? shouldUseRhythmGrid(replayRep) : true),
     ghostTimeline: ghostRep ? app.ghostTimeline : null,
     ghostSkin: ghostRep ? (findSkin(ghostRep.carId) || findSkin('default')) : null,
     ghostName: ghostRep ? (ghostRep.playerName || 'Pilote') : '',
@@ -427,6 +436,8 @@ export function startLevel(level, replayRep = null) {
     onEnd: onGameEnd,
   });
   app.game.start();
+  if (app.save.music && app.save.sound) startRhythmGroove(app.game.rhythm.bpm);
+  else stopRhythmGroove();
   updateGhostHud(app.game);
   app.lastT = performance.now();
   cancelAnimationFrame(app.rafId);
@@ -443,6 +454,7 @@ export async function onGameEnd(stats, level) {
   if (stats.completed) musicVictory();
   else musicSting();
   setMusicCombo(0);
+  stopRhythmGroove();
   const sr = Boolean(app.game && app.game.speedrun); // v1.3.19 : mode speedrun actif sur cette partie
   // v1.3.44/v1.3.54 : records isolés par difficulté — clé "mode:levelId" avec le mode RÉELLEMENT joué
   const runMode = (app.game && app.game.mode) || app.save.difficulty;
@@ -451,7 +463,7 @@ export async function onGameEnd(stats, level) {
   let replayHashHex = null; // v1.3.79 : hash du replay soumis avec les entrées (#30)
   if (stats.completed && !isReplay && app.game && app.game.replay) {
     const runSeed = Number.isFinite(Number(level.seed)) ? (Number(level.seed) >>> 0) : levelSeed(level.id, runMode);
-    const rep = { seed: runSeed, mode: runMode, lines: linesCount, score: stats.score, timeMs: stats.timeMs || 0, taps: (app.game.replay.taps || []).slice(0, 10000), dailyDate: level.dailyDate || undefined };
+    const rep = { seed: runSeed, mode: runMode, lines: linesCount, score: stats.score, timeMs: stats.timeMs || 0, taps: (app.game.replay.taps || []).slice(0, 10000), dailyDate: level.dailyDate || undefined, rhythm: app.game.replay.rhythm === 1 ? 1 : 0 };
     replayHashHex = await replayHash(rep);
     rep.hash = replayHashHex;
     store.setReplay(runMode, level.id, rep); // v1.3.79 : replay local du meilleur run
@@ -459,7 +471,7 @@ export async function onGameEnd(stats, level) {
   }
   if (!isReplay && app.game && app.game.replay) { // v1.3.90 : historique des 10 dernières parties (menu 🎞 Replays)
     const runSeed = Number.isFinite(Number(level.seed)) ? (Number(level.seed) >>> 0) : levelSeed(level.id, runMode);
-    store.pushReplay({ seed: runSeed, mode: runMode, levelId: level.id, levelName: level.name, score: stats.score, timeMs: stats.timeMs || 0, completed: !!stats.completed, reason: stats.reason || '', lines: linesCount, taps: (app.game.replay.taps || []).slice(0, 10000), carId: app.save.skin || 'default', playerName: app.save.pseudo || 'Pilote', perfectCount: stats.perfects || 0, comboMax: stats.bestCombo || app.game.bestCombo || 0, dailyDate: level.dailyDate || undefined });
+    store.pushReplay({ seed: runSeed, mode: runMode, levelId: level.id, levelName: level.name, score: stats.score, timeMs: stats.timeMs || 0, completed: !!stats.completed, reason: stats.reason || '', lines: linesCount, taps: (app.game.replay.taps || []).slice(0, 10000), carId: app.save.skin || 'default', playerName: app.save.pseudo || 'Pilote', perfectCount: stats.perfects || 0, comboMax: stats.bestCombo || app.game.bestCombo || 0, dailyDate: level.dailyDate || undefined, rhythm: app.game.replay.rhythm === 1 ? 1 : 0 });
     app.lastShareReplay = store.listReplays()[0];
   }
   const usedContinue = app.continuesThisRun > 0;
@@ -751,8 +763,13 @@ export function togglePause(force) {
   app.game.paused = force !== undefined ? force : !app.game.paused;
   const ov = $('#pause-overlay');
   if (ov) ov.classList.toggle('active', app.game.paused);
-  if (app.game.paused) pauseAudio();
-  else resumeAudio();
+  if (app.game.paused) {
+    pauseAudio();
+    if (app.game.rhythm) app.game.rhythm.paused = true;
+  } else {
+    resumeAudio();
+    if (app.game.rhythm) app.game.rhythm.paused = false;
+  }
 }
 
 export function loop(t) {

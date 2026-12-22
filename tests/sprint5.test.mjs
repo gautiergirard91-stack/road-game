@@ -110,9 +110,9 @@ assert.equal(utcDayOffset('2026-01-01', -1), '2025-12-31');
   assert.ok(html.includes('id="btn-daily"'), 'Défi du jour conservé');
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   assert.ok(sw.includes("'./js/daily.js'"));
-  assert.ok(sw.includes('roadtap-v116'));
+  assert.ok(sw.includes('roadtap-v117'));
   const cfg = readFileSync(new URL('../js/config.js', import.meta.url), 'utf8');
-  assert.ok(cfg.includes("VERSION = '1.3.110'"));
+  assert.ok(cfg.includes("VERSION = '1.3.111'"));
   const rules = JSON.parse(readFileSync(new URL('../database.rules.json', import.meta.url), 'utf8'));
   const write = rules.rules.dailyLeaderboard.$day.$id['.write'];
   assert.ok(write.includes('!data.exists()'));
@@ -168,4 +168,4 @@ assert.equal(utcDayOffset('2026-01-01', -1), '2025-12-31');
   assert.equal(g1.fever.gauge, 0, 'Fever compatible (reset au start)');
 }
 
-console.log('OK - sprint 5 : Course du Jour mondiale, série, récompense, version 1.3.110');
+console.log('OK - sprint 5 : Course du Jour mondiale, série, récompense, version 1.3.111');

@@ -157,7 +157,7 @@ export function encodeReplay(run) {
   writeU8(buf, REPLAY_CODEC_VERSION);
   writeU16(buf, clampInt(run.levelId, 0, 65535, 1));
   writeU8(buf, MODE_TO_ID[run.mode] ?? 0);
-  writeU8(buf, (hasXY ? 1 : 0) | (run.completed ? 2 : 0));
+  writeU8(buf, (hasXY ? 1 : 0) | (run.completed ? 2 : 0) | (run.rhythm === 1 || run.rhythm === true ? 4 : 0));
   writeU16(buf, clampInt(run.score, 0, 65535));
   writeU16(buf, clampInt(run.perfectCount ?? run.perfects, 0, 65535));
   writeU16(buf, clampInt(run.comboMax ?? run.bestCombo, 0, 65535));
@@ -196,6 +196,7 @@ export function decodeReplay(payload) {
     const flags = readU8(st);
     const hasXY = !!(flags & 1);
     const completed = !!(flags & 2);
+    const rhythm = (flags & 4) ? 1 : 0;
     const score = readU16(st);
     const perfectCount = readU16(st);
     const comboMax = readU16(st);
@@ -227,6 +228,7 @@ export function decodeReplay(payload) {
         levelId,
         mode,
         completed,
+        rhythm,
         score,
         perfectCount,
         comboMax,
@@ -307,6 +309,7 @@ export function runToSharePayload(run) {
     carId: run.carId || run.skinId || 'default',
     playerName: run.playerName || run.pseudo || 'Pilote',
     completed: !!run.completed,
+    rhythm: run.rhythm === 1 || run.rhythm === true ? 1 : 0,
     taps: run.taps || [],
   });
 }

@@ -1394,6 +1394,9 @@ html[data-textsize='large'] body { font-size: 19px; }
 }
 .settings-advanced[open] > summary::after { content: ' ▴'; }
 .settings-advanced .picker-label { margin-top: 10px; }
+.audio-offset-block { margin: 8px 0 4px; }
+.audio-offset-block input[type="range"] { width: 100%; margin-top: 6px; }
+#s-opt-audio-offset-val { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; }
 
 .pill-sans-repere {
   display: inline-block;

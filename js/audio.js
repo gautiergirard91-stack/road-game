@@ -1,5 +1,8 @@
+import { beatIntervalSec, clampAudioOffsetMs } from './rhythm.js';
+
 let ctx = null;
 let enabled = true;
+let audioOffsetMs = 0;
 
 export function setEnabled(on) {
   enabled = on;
@@ -25,9 +28,19 @@ export function unlockAudio() {
   }
 }
 
+export function setAudioOffsetMs(ms) {
+  audioOffsetMs = clampAudioOffsetMs(ms);
+  return audioOffsetMs;
+}
+
+export function getAudioOffsetMs() {
+  return audioOffsetMs;
+}
+
 export function pauseAudio() {
   try {
     stopMusic();
+    pauseRhythmGroove();
     clearLineBeats();
     if (ctx && ctx.state === 'running') ctx.suspend();
   } catch {
@@ -40,6 +53,7 @@ export function resumeAudio() {
     const c = ac();
     if (c && c.state === 'suspended') c.resume();
     if (musicOn && enabled) startMusic();
+    resumeRhythmGroove();
   } catch {
     /* audio indisponible */
   }
@@ -235,6 +249,7 @@ function scheduleStep(step, t0) {
 }
 
 function schedule() {
+  if (rhythmOn) return; // v1.3.111 : le groove BPM lookahead remplace le séquenceur combo
   if (!musicOn || !enabled) return;
   if (typeof document !== 'undefined' && document.hidden) return;
   const c = ac();
@@ -281,7 +296,10 @@ export function musicLineAnchor() {
 export function setMusicEnabled(on) {
   musicOn = !!on;
   if (musicOn) startMusic();
-  else stopMusic();
+  else {
+    stopMusic();
+    pauseRhythmGroove();
+  }
 }
 
 function startMusic() {
@@ -368,7 +386,7 @@ export function scheduleLineBeat(tSec, key) {
     try { prev.osc.stop(); } catch { /* déjà arrêté */ }
     beatSched.delete(key);
   }
-  const t0 = c.currentTime + Math.max(0, tSec + BEAT_OFFSET_S - lat); // v1.3.92 : calé à −45 ms
+  const t0 = c.currentTime + Math.max(0, tSec + BEAT_OFFSET_S - lat - audioOffsetMs / 1000); // v1.3.92 : calé à −45 ms ; v1.3.111 : décalage Bluetooth
   const o = c.createOscillator();
   const g = c.createGain();
   o.type = 'square';
@@ -479,4 +497,139 @@ export function applySoundPack(id) {
   Object.assign(sfx, BASE_SFX);
   const v = SOUND_PACK_VARIANTS[id];
   if (v) Object.assign(sfx, v);
+}
+
+// --- v1.3.111 : groove BPM lookahead (AudioContext.currentTime, zéro dérive) ---
+let rhythmOn = false;
+let rhythmPaused = false;
+let rhythmTimer = null;
+let rhythmNext = 0;
+let rhythmStep = 0;
+let rhythmBpm = 108;
+let rhythmFever = false;
+let rhythmStartAt = 0;
+
+function rhythmStepDur() {
+  return beatIntervalSec(rhythmBpm) / 4;
+}
+
+function scheduleRhythmStep(step, t0) {
+  const c = ac();
+  if (!c) return;
+  const bus = getBus(c);
+  const s = step % 16;
+  const beat = s % 4 === 0;
+  const fever = rhythmFever;
+  bus.f.frequency.setTargetAtTime(fever ? 4200 : 1800, t0, 0.04);
+  bus.g.gain.setTargetAtTime(fever ? 0.62 : 0.48, t0, 0.05);
+  if (s === 0 || s === 8) oscNote(c, bus.g, t0, fever ? 160 : 148, 0.13, 'sine', fever ? 0.42 : 0.32, 42);
+  if (s % 2 === 1) noiseHit(c, bus.g, t0, 0.025, fever ? 0.09 : 0.055, 'highpass', fever ? 8200 : 6800);
+  if (beat && s % 8 !== 0) {
+    noiseHit(c, bus.g, t0, 0.08, 0.12, 'bandpass', 1900);
+  }
+  if (s % 4 === 0) {
+    const root = (getMusicLevel().root || 220) / 2;
+    oscNote(c, bus.g, t0, root, fever ? 0.18 : 0.14, 'sawtooth', fever ? 0.14 : 0.1, root * 0.99);
+  }
+  if (fever || s % 2 === 0) {
+    const chord = themeChords()[Math.floor(step / 16) % 4];
+    const seq = [chord[0], chord[1], chord[2], chord[0] * 2];
+    oscNote(c, bus.g, t0, seq[s % 4], 0.08, fever ? 'square' : 'triangle', fever ? 0.07 : 0.035);
+  }
+}
+
+function scheduleRhythm() {
+  if (!rhythmOn || rhythmPaused || !enabled || !musicOn) return;
+  if (typeof document !== 'undefined' && document.hidden) return;
+  const c = ac();
+  if (!c) return;
+  const ahead = c.currentTime + 0.22;
+  const stepDur = rhythmStepDur();
+  const offset = audioOffsetMs / 1000;
+  if (!rhythmNext) rhythmNext = c.currentTime + 0.04;
+  else if (rhythmNext < c.currentTime - 0.03) {
+    while (rhythmNext < c.currentTime) {
+      rhythmNext += stepDur;
+      rhythmStep++;
+    }
+  }
+  while (rhythmNext < ahead) {
+    scheduleRhythmStep(rhythmStep, Math.max(c.currentTime, rhythmNext - offset));
+    rhythmNext += stepDur;
+    rhythmStep++;
+  }
+}
+
+export function startRhythmGroove(bpm) {
+  rhythmBpm = Number.isFinite(bpm) && bpm > 0 ? bpm : 108;
+  rhythmOn = true;
+  rhythmPaused = false;
+  rhythmFever = false;
+  rhythmStep = 0;
+  const c = ac();
+  if (!c) {
+    rhythmStartAt = 0;
+    return;
+  }
+  if (c.state === 'suspended') c.resume();
+  stopMusic();
+  const t0 = c.currentTime + 0.05;
+  rhythmStartAt = t0;
+  rhythmNext = t0;
+  if (musicOn && enabled) {
+    scheduleRhythmStep(0, Math.max(c.currentTime, t0 - audioOffsetMs / 1000));
+    rhythmStep = 1;
+    rhythmNext = t0 + rhythmStepDur();
+    if (!rhythmTimer && hasAudio()) rhythmTimer = setInterval(scheduleRhythm, 25);
+  }
+}
+
+export function setRhythmBpm(bpm) {
+  if (Number.isFinite(bpm) && bpm > 0) rhythmBpm = Math.max(60, Math.min(200, bpm));
+}
+
+export function setRhythmFever(on) {
+  rhythmFever = !!on;
+}
+
+export function pauseRhythmGroove() {
+  rhythmPaused = true;
+  if (rhythmTimer) {
+    clearInterval(rhythmTimer);
+    rhythmTimer = null;
+  }
+}
+
+export function resumeRhythmGroove() {
+  if (!rhythmOn || !rhythmPaused) return;
+  rhythmPaused = false;
+  const c = ac();
+  if (c) rhythmNext = c.currentTime + 0.04;
+  if (musicOn && enabled && !rhythmTimer && hasAudio()) rhythmTimer = setInterval(scheduleRhythm, 25);
+}
+
+export function stopRhythmGroove() {
+  rhythmOn = false;
+  rhythmPaused = false;
+  rhythmFever = false;
+  rhythmStep = 0;
+  rhythmNext = 0;
+  rhythmStartAt = 0;
+  if (rhythmTimer) {
+    clearInterval(rhythmTimer);
+    rhythmTimer = null;
+  }
+}
+
+export function getRhythmClock() {
+  const c = ctx;
+  if (!c || !rhythmOn) return { time: 0, bpm: rhythmBpm, phase: 0, on: rhythmOn, paused: rhythmPaused };
+  const t = Math.max(0, c.currentTime - rhythmStartAt + audioOffsetMs / 1000);
+  const interval = beatIntervalSec(rhythmBpm);
+  const phase = interval > 0 ? ((t % interval) + interval) % interval / interval : 0;
+  return { time: t, bpm: rhythmBpm, phase, on: rhythmOn, paused: rhythmPaused };
+}
+
+export function isRhythmGrooveOn() {
+  return rhythmOn && !rhythmPaused;
 }
