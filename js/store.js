@@ -64,6 +64,7 @@ const defaults = () => ({
   highContrast: false, // v1.3.80 : #16 thème contraste élevé (fond noir, lignes blanches)
   textSize: 'medium', // v1.3.80 : #17 'small' | 'medium' | 'large'
   hitMarker: false, // v1.3.80 : #27 flash de la ligne au moment 0 ms — HORS classement (aids)
+  easterLogo: false, // v1.3.106 : secret logo 7 taps, bonus unique
 });
 
 let save;
@@ -220,6 +221,7 @@ function sanitize(s) {
   s.totals.runs = num(s.totals.runs);
   s.totals.perfects = num(s.totals.perfects);
   s.totals.overtakes = num(s.totals.overtakes);
+  s.easterLogo = bool(s.easterLogo);
   return s;
 }
 
@@ -264,6 +266,13 @@ function persist() {
 
 export function getWallet(diff) {
   return save.wallets[diff] || 0;
+}
+
+export function claimEasterLogo() {
+  if (save.easterLogo) return false;
+  save.easterLogo = true;
+  persist();
+  return true;
 }
 
 export function addCoins(diff, n) {
@@ -386,6 +395,10 @@ export function pushReplay(rep) { // ajoute en tête, garde 10 max
     seed: rep.seed,
     lines: rep.lines,
     taps: rep.taps.slice(0, 10000),
+    carId: String(rep.carId || 'default'),
+    playerName: String(rep.playerName || 'Pilote').slice(0, 16),
+    perfectCount: rep.perfectCount | 0,
+    comboMax: rep.comboMax | 0,
   };
   a.unshift(entry);
   while (a.length > 10) a.pop(); // v1.3.90 : 10 dernières parties max

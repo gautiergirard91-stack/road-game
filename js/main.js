@@ -18,12 +18,14 @@ import { renderSettings, syncAccessCheckboxes, wireAccessCheckboxes, openTimingH
 import { noteRestoredPseudo, updatePseudoSaveState, updateGoogleStatus } from './ui-auth.js';
 import { renderReplays } from './replays-ui.js';
 import { checkServerVersion } from './pwa.js';
+import { bootSharedReplay } from './replay-share.js';
 import './input.js';
 import './ui-settings.js';
 import './ui-auth.js';
 import './ui-leaderboard.js';
 import './session.js';
 import './replays-ui.js';
+import './replay-share.js';
 import './pwa.js';
 
 window.addEventListener('error', (e) => {
@@ -61,6 +63,24 @@ window.addEventListener('error', (e) => {
 window.addEventListener('unhandledrejection', (e) => {
   logEvent('js_error', { message: String((e && e.reason && e.reason.message) || e.reason || 'unhandledrejection') });
 });
+
+function onEasterTap() {
+  app.easterLogoTaps = (app.easterLogoTaps || 0) + 1;
+  if (app.easterLogoTaps < 7) return;
+  app.easterLogoTaps = 0;
+  if (store.claimEasterLogo()) {
+    store.addCoins('auto', 91);
+    refreshCoins();
+    toast('🐱 Secret 91 : le chat de la route t’offre +91 🪙 !');
+  } else {
+    toast('🐱 Le chat de la route te reconnaît déjà.');
+  }
+}
+on('version-label', 'click', onEasterTap);
+{
+  const logo = document.querySelector('#screen-menu .logo');
+  if (logo) logo.addEventListener('click', onEasterTap);
+}
 
 on('btn-play', 'click', () => {
   sfx.click();
@@ -324,6 +344,7 @@ setMusicEnabled(app.save.music && app.save.sound);
 renderDifficultyPicker();
 refreshStatus();
 show('screen-menu');
+bootSharedReplay();
 initAppCheck(); // v1.3.34 : App Check (reCAPTCHA v3) — dégrade gracieusement si indisponible
 installAppCheckFetch(); // pose le header X-Firebase-AppCheck sur tous les appels REST RTDB
 warmAppCheck(); // v1.3.69 : préchauffe le jeton App Check au boot (fire-and-forget) — évite un faux 401 au 1er ping

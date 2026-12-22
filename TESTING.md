@@ -1,6 +1,6 @@
 # 🔔 BLOC DE RAPPEL — checklist de test après CHAQUE mise à jour
 
-> Version de référence : **v1.3.105**, cache **`roadtap-v111`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
+> Version de référence : **v1.3.106**, cache **`roadtap-v112`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
 
 ## 1. Arrêter l'ancien serveur
 
@@ -19,7 +19,16 @@ python3 -m http.server 8080
 
 `http://localhost:8080` puis **Ctrl+Shift+R** (obligatoire après un bump de `CACHE`). Téléphone (même Wi-Fi) : `http://<IP-du-PC>:8080`.
 
-## 4. Checklist v1.3.105 (~10 min)
+## 4. Checklist v1.3.106 (~10 min)
+
+### Sprint 2 — replays, décor, easter eggs
+- [ ] Fin de partie : **🔗 Partager le replay** ouvre le partage natif, sinon toast « Lien du replay copié ! »
+- [ ] Ouvrir le lien sur un autre téléphone : le Replay Player démarre tout seul (bannière, pause, 1×/2×, **Jouer ce niveau**)
+- [ ] `?replay=nimp` : toast « Replay illisible » et menu normal
+- [ ] Ville / Nuit / Neige : bas-côtés plus riches, lignes de jugement toujours nettes
+- [ ] 7 taps sur le logo ROAD TAP ou le numéro de version : secret +91 🪙 une seule fois
+
+## 4bis. Checklist v1.3.105 (~10 min)
 
 ### Sprint 1 — gameplay & UX
 - [ ] Économie : un clear de niveau 1 rapporte nettement moins qu’en 1.3.104 ; Berline rouge / Citadine bleue restent accessibles tôt ; Supercar / F1 restent des jalons

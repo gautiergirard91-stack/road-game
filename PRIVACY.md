@@ -34,7 +34,7 @@ L’onglet **👥 Amis** envoie des **demandes** (`/friendRequests/<uidDestinata
 - **Accès / rectification** : change ton pseudo dans le jeu ; tes scores sont visibles publiquement dans le classement.
 - **Suppression** : vide les données du navigateur pour la sauvegarde locale ; pour `players/<uid>` et les entrées de classement, écris à [contact@roadtap.uk](mailto:contact@roadtap.uk) ou ouvre une issue sur le dépôt GitHub (suppression sous 30 jours). Désinstaller l’app ne supprime pas les données serveur.
 - **Aucune publicité** (pas de bannière, pas de rewarded). Aucun traceur publicitaire, aucune vente de données. Monétisation 100 % cosmétique, jamais pay-to-win.
-- **Replays** : les 10 dernières parties restent sur l'appareil (`roadtap_replays_v1`), sauf téléchargement volontaire du `.json`.
+- **Replays** : les 10 dernières parties restent sur l'appareil (`roadtap_replays_v1`), sauf téléchargement volontaire du `.json`. Un lien de replay (`?replay=`) contient le pseudo, le score et les taps dans l’URL ; rien n’est envoyé à nos serveurs.
 
 Les conditions d’utilisation sont dans [cgu.html](https://roadtap.uk/cgu.html). Les mentions légales (éditeur anonyme LCEN, hébergement) sont dans [mentions-legales.html](https://roadtap.uk/mentions-legales.html).
 

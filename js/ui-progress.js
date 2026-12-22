@@ -149,7 +149,7 @@ export function show(id) {
   const gc = $('#game');
   if (gc) gc.classList.toggle('hidden', id !== 'screen-game'); // v1.3.66 : canvas visible UNIQUEMENT en jeu (sinon sa dernière frame transparaît sous les menus)
   const hud = $('#hud');
-  if (hud) hud.classList.toggle('hidden', id !== 'screen-game');
+  if (hud) hud.classList.toggle('hidden', id !== 'screen-game' || !!app.sharedReplay);
   // la bannière de tutoriel ne s'affiche que si un tutoriel est réellement actif
   const tutBanner = $('#tut-banner');
   if (tutBanner) tutBanner.classList.toggle('hidden', id !== 'screen-game' || !app.tutActive);

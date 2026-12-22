@@ -1,5 +1,6 @@
 import { THEMES, SKINS, WINDOWS } from './data.js';
 import { buildPattern, judge, pointsFor, maxMissesFor, axleDelta, mulberry32, levelSeed, makeInputBuffer, minPlayableGapPx, peakSpeedFor, piloteTune } from './core.js';
+import { initScenery, recycleScenery, updateAmbient, drawEnrichedBackground, drawRails } from './scenery.js';
 
 const RESULT_STYLE = {
   perfect: { label: 'PARFAIT', color: '#ffd54a' },
@@ -603,7 +604,7 @@ export function renderThemePreview(canvas, themeId, w, h, t = 0) {
   ctx.fillStyle = th.line;
   for (let x = 10; x < cssW - 10; x += 8) ctx.fillRect(x, Math.round(cssH * 0.74), 5, 3);
   // décor selon le type de thème
-  if (th.scenery === 'trees' || th.scenery === 'pines') {
+  if (th.scenery === 'trees' || th.scenery === 'pines' || th.scenery === 'palms') {
     ctx.fillStyle = th.night ? '#0e2a1e' : '#2e7d46';
     for (let i = 0; i < 3; i++) {
       const x = 9 + i * 18;
@@ -755,7 +756,7 @@ export class Game {
     this.mode = opts.mode || 'auto'; // v1.3.68 : le speedrun se joue dans la difficulté choisie (plus de verrou Permis A)
     // v1.3.51 : niveaux déterministes — rand seedé (seed fixe par niveau+mode), reset dans start()
     this.rand = mulberry32(levelSeed(this.level ? this.level.id : 0, this.mode));
-    this.replay = { seed: levelSeed(this.level ? this.level.id : 0, this.mode), mode: this.mode, taps: [] }; // v1.3.79 : enregistrement du run (replay vérifiable #30)
+    this.replay = { seed: levelSeed(this.level ? this.level.id : 0, this.mode), mode: this.mode, taps: [], carId: (this.skin && this.skin.id) || 'default' }; // v1.3.79 : enregistrement du run (replay vérifiable #30)
     this.replayPlay = opts.replay || null; // v1.3.79 : mode lecture — les taps du replay sont rejoués automatiquement
     this.replayIdx = 0;
     this.replayMarks = []; // v1.3.95 : marqueurs visuels des taps en mode replay (où/quand)
@@ -861,21 +862,11 @@ export class Game {
     this.maxMisses = this.training ? Infinity : maxMissesFor(this.mode); // v1.3.82 #1 : entraînement = vies infinies
     const mm = MODELS[this.skin.model] || MODELS.berline;
     this.frontAxleY = frontGuideY(this.wheelY, mm.bodyH);
-    this.scenery = [];
-    for (let i = 0; i < 22; i++) this.scenery.push(this.makeScenery(true));
+    initScenery(this);
   }
 
   makeScenery(anywhere) {
-    const side = Math.random() < 0.5 ? -1 : 1;
-    const margin = Math.max(30, (this.w - this.roadW) / 2 - 50);
-    return {
-      side,
-      x: side * (this.roadW / 2 + 26 + Math.random() * margin),
-      dist: anywhere ? Math.random() * (this.h + 200) : -Math.random() * 120,
-      size: 0.6 + Math.random() * 0.9,
-      hue: Math.random(),
-      kind: Math.random() < 0.22 ? 'lamp' : this.theme.scenery,
-    };
+    return this.scenery && this.scenery[0] ? this.scenery[0] : { side: 1, x: 40, dist: anywhere ? 0 : -40, size: 1, hue: 0.5, kind: this.theme.scenery };
   }
 
   hasEffect(id) {
@@ -938,8 +929,7 @@ export class Game {
       const nowMs = this.time * 1000;
       while (this.replayIdx < this.replayPlay.taps.length && this.replayPlay.taps[this.replayIdx].t <= nowMs) {
         const tp = this.replayPlay.taps[this.replayIdx++];
-        if (tp.miss) this.registerMiss(null, tp.a);
-        else this.tap(tp.a, true);
+        this.applyReplayEvent(tp);
         this.replayMarks.push({ a: tp.a, x: tp.x, y: tp.y, at: tp.t }); // v1.3.95 : marqueur visuel du tap (où/quand)
       }
       while (this.replayMarks.length && this.replayMarks[0].at < nowMs - 1300) this.replayMarks.shift(); // v1.3.95 : visible 1,3 s
@@ -1046,13 +1036,8 @@ export class Game {
     // v1.3.41 : retour un peu plus franc aussi (6 au lieu de 4) pour passer moins de temps entre les voies
     const laneRate = this.laneTarget === ONCOMING_LANE ? 18 : piloteTune(this.level).laneReturnRate;
     this.carXFrac += (this.laneTarget - this.carXFrac) * Math.min(1, dt * laneRate);
-    const range = this.h + 240;
-    for (const s of this.scenery) {
-      if (s.dist + this.distance > this.h + 120) {
-        Object.assign(s, this.makeScenery(false));
-        s.dist -= range;
-      }
-    }
+    recycleScenery(this);
+    updateAmbient(this, dt);
     if (this.hasEffect('trail')) this.spawnTrail();
     this.updateWeather(dt);
     this.updatePedestrian(dt);
@@ -1312,6 +1297,31 @@ export class Game {
     }
   }
 
+  applyReplayEvent(tp) {
+    if (!tp) return;
+    if (tp.lane === 'left' || tp.a === 'laneL') {
+      this.replayPlay = this.replayPlay || { taps: [] };
+      const saved = this.replayPlay;
+      this.replayPlay = null;
+      this.swipeLeft();
+      this.replayPlay = saved;
+      return;
+    }
+    if (tp.lane === 'right' || tp.a === 'laneR') {
+      const saved = this.replayPlay;
+      this.replayPlay = null;
+      this.swipeRight();
+      this.replayPlay = saved;
+      return;
+    }
+    if (tp.cont || tp.a === 'continue') {
+      this.resumeWithContinue();
+      return;
+    }
+    if (tp.miss) this.registerMiss(null, tp.a);
+    else this.tap(tp.a, true);
+  }
+
   swipeLeft() {
     if (this.replayPlay) return; // v1.3.79 : replay = lecture seule
     if (!this.running || this.paused || this.tutHold) return;
@@ -1336,6 +1346,7 @@ export class Game {
       this.tOncoming = Math.max(this.tOncoming, piloteTune(this.level).swipeWindow); // v1.3.105 : fenêtre plus large en 11-13
       this.lastOvertaken = target;
       this.laneTarget = ONCOMING_LANE;
+      if (!this.replayPlay) this.replay.taps.push({ a: 'laneL', lane: 'left', t: Math.round(this.time * 1000) });
       this.stats.overtakes++;
       const bonus = 50 + this.combo * 5;
       this.score += bonus;
@@ -1357,6 +1368,7 @@ export class Game {
     if (this.laneTarget >= CAR_LANE && this.carXFrac > 0.6) return; // déjà à droite
     this.laneTarget = CAR_LANE;
     this.lastOvertaken = null;
+    if (!this.replayPlay) this.replay.taps.push({ a: 'laneR', lane: 'right', t: Math.round(this.time * 1000) });
     this.popups.push({ text: '↩ VOIE DE DROITE', y: this.wheelY - 120, life: 0.7, color: '#8affc1' });
     this.audio.good?.();
   }
@@ -1390,6 +1402,7 @@ export class Game {
     this.stats.misses = 0;
     this.pendingContinue = false;
     this.paused = false;
+    if (!this.replayPlay) this.replay.taps.push({ a: 'continue', cont: 1, t: Math.round(this.time * 1000) });
     this.onMiss(0);
   }
 
@@ -1576,6 +1589,8 @@ export class Game {
     }
     this.drawBackground();
     this.drawRoad();
+    this.drawShoulderScenery();
+    drawRails(this);
     this.drawSpeedStreaks();
     this.drawLines();
     this.drawAxleGuides();
@@ -1642,11 +1657,17 @@ export class Game {
       ctx.arc(w * 0.82 - 8, h * 0.1 - 5, 18, 0, Math.PI * 2);
       ctx.fill();
     }
-    for (const s of this.scenery) {
-      const y = s.dist + this.distance;
-      if (y < -160 || y > h + 160) continue;
-      this.drawSceneryItem(s, w / 2 + s.x, y);
-    }
+  }
+
+  drawShoulderScenery() {
+    const { ctx, w, h, roadX, roadW } = this;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, Math.max(0, roadX), h);
+    ctx.rect(roadX + roadW, 0, Math.max(0, w - roadX - roadW), h);
+    ctx.clip();
+    drawEnrichedBackground(this);
+    ctx.restore();
   }
 
   drawSceneryItem(s, x, y) {
@@ -1732,7 +1753,8 @@ export class Game {
   drawRoad() {
     const { ctx, w, h, theme, roadX, roadW } = this;
     ctx.fillStyle = theme.shoulder;
-    ctx.fillRect(0, 0, w, h);
+    ctx.fillRect(0, 0, roadX, h);
+    ctx.fillRect(roadX + roadW, 0, w - roadX - roadW, h);
     ctx.fillStyle = theme.road;
     ctx.fillRect(roadX, 0, roadW, h);
     ctx.fillStyle = theme.edge;

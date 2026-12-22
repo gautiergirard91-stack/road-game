@@ -208,10 +208,18 @@ export function startLevel(level, replayRep = null) {
 
   clearLineBeats(); // v1.3.46 : on annule les beats de ligne de la partie précédente
   show('screen-game');
+  const chrome = $('#replay-chrome');
+  if (chrome) chrome.classList.toggle('hidden', !(replayRep && replayRep.shared));
+  if (!(replayRep && replayRep.shared)) {
+    if (!replayRep) {
+      app.sharedReplay = null;
+      app.replayRate = 1;
+    }
+  }
   $('#pause-overlay').classList.remove('active');
   hudLevel.textContent = level.special ? `★ ${level.name}` : `${level.id}. ${level.name}`;
   if (replayRep) hudLevel.textContent = '▶ REPLAY · ' + hudLevel.textContent; // v1.3.79 : badge mode lecture
-  if (app.save.training) hudLevel.textContent = '🎓 ENTRAÎNEMENT · ' + hudLevel.textContent; // v1.3.82 #1
+  if (app.save.training && !replayRep) hudLevel.textContent = '🎓 ENTRAÎNEMENT · ' + hudLevel.textContent; // v1.3.82 #1
   if (level.hideGuideLine && !replayRep) toast('Sans repère : juge les lignes à l’œil, sans la ligne d’aide.');
   const laneBtns = $('#lane-btns'); // v1.3.95 : boutons de voie = mode pilote uniquement (pas en replay)
   if (laneBtns) laneBtns.classList.toggle('hidden', !!replayRep || app.save.difficulty !== 'pilote');
@@ -227,11 +235,11 @@ export function startLevel(level, replayRep = null) {
   app.game = new Game($('#game'), {
     level: lvl, // v1.3.82 #1
     training: !!app.save.training, // v1.3.82 #1 : vies infinies
-    skinId: app.save.skin,
+    skinId: (replayRep && replayRep.skinId) || (replayRep && replayRep.carId) || app.save.skin,
     mode: replayRep && replayRep.mode ? replayRep.mode : app.save.difficulty, // v1.3.68 + v1.3.90 : un replay rejoue le mode d'origine
     speedrun: true, // v1.3.77 : mode unique — chrono + pénalités + vitesse bonus TOUJOURS actifs
     replay: replayRep || undefined, // v1.3.79 : mode lecture d'un replay enregistré (hors classement)
-    themeOverride: app.save.highContrast ? 'highcontrast' : (app.save.themeOverride || undefined), // v1.3.80 #16 : contraste élevé prioritaire
+    themeOverride: (replayRep && replayRep.shared) ? undefined : (app.save.highContrast ? 'highcontrast' : (app.save.themeOverride || undefined)), // v1.3.80 #16 : contraste élevé prioritaire
     windows: effWindows(),
     access: { colorblind: app.save.colorblind, horizontalZones: !app.save.verticalZones, hitMarker: !!app.save.hitMarker, lineBeat: app.save.lineBeat !== false, reduceAnims: !!app.save.reduceAnims, vibrate: app.save.vibrate !== false, latencyOffsetMs: app.save.latencyOffsetMs || 0, ghost: ghostByLine((store.getReplay(app.save.difficulty, level.id) || {}).taps) }, // v1.3.80 #27/#15 + v1.3.82 #3/#5/#7 + v1.3.91 lineBeat
     effects: app.save.selectedEffects,
@@ -279,7 +287,8 @@ export async function onGameEnd(stats, level) {
     app.lastRun = { mode: runMode, levelId: level.id };
   }
   if (!isReplay && app.game && app.game.replay) { // v1.3.90 : historique des 10 dernières parties (menu 🎞 Replays)
-    store.pushReplay({ seed: levelSeed(level.id, runMode), mode: runMode, levelId: level.id, levelName: level.name, score: stats.score, timeMs: stats.timeMs || 0, completed: !!stats.completed, reason: stats.reason || '', lines: linesCount, taps: (app.game.replay.taps || []).slice(0, 10000) });
+    store.pushReplay({ seed: levelSeed(level.id, runMode), mode: runMode, levelId: level.id, levelName: level.name, score: stats.score, timeMs: stats.timeMs || 0, completed: !!stats.completed, reason: stats.reason || '', lines: linesCount, taps: (app.game.replay.taps || []).slice(0, 10000), carId: app.save.skin || 'default', playerName: app.save.pseudo || 'Pilote', perfectCount: stats.perfects || 0, comboMax: stats.bestCombo || app.game.bestCombo || 0 });
+    app.lastShareReplay = store.listReplays()[0];
   }
   const usedContinue = app.continuesThisRun > 0;
   const plausible = scoreIsPlausible(level, stats);
@@ -489,6 +498,8 @@ export async function onGameEnd(stats, level) {
       : `<div><b>${stars > 0 ? '⭐'.repeat(stars) : '—'}</b><span>Étoiles du niveau</span></div>`}`;
   const btnReplay = $('#btn-replay'); // v1.3.79 : bouton « voir le replay » si un replay existe pour ce niveau
   if (btnReplay) btnReplay.classList.toggle('hidden', isReplay || !(stats.completed && app.lastRun && store.getReplay(app.lastRun.mode, app.lastRun.levelId))); // v1.3.90 : pas de bouton replay pendant un replay
+  const btnShareReplay = $('#btn-share-replay');
+  if (btnShareReplay) btnShareReplay.classList.toggle('hidden', isReplay || !(app.lastShareReplay && app.lastShareReplay.taps && app.lastShareReplay.taps.length));
   const ci = cur(app.save.difficulty).icon;
   $('#over-coins').textContent =
     `+${coins} ${ci} gagnées` +
@@ -498,6 +509,11 @@ export async function onGameEnd(stats, level) {
     (weMult > 1 ? ` — 🎉 week-end : pièces ×${weMult} !` : '');
   setTimeout(() => {
     refreshCoins();
+    if (app.sharedReplay) {
+      const banner = $('#replay-banner');
+      if (banner) banner.textContent = `${app.sharedReplay.playerName || 'Pilote'} · ${level.name} · ${stats.score || 0} pts · terminé`;
+      return;
+    }
     show('screen-over');
     // v1.3.90 : plus de compte à rebours auto — avance manuelle via « ▶ Niveau suivant » (bouton) ou Niveaux/Menu
     if (isReplay) $('#over-title').textContent = '▶ Replay terminé';
@@ -523,8 +539,15 @@ export function loop(t) {
   const dt = Math.min(0.05, app.lastT ? (t - app.lastT) / 1000 : 0);
   app.lastT = t;
   if (app.game && app.currentScreen === 'screen-game' && !document.hidden) {
-    app.game.update(dt);
+    const steps = app.sharedReplay && (app.replayRate || 1) > 1 ? 2 : 1;
+    for (let i = 0; i < steps; i++) app.game.update(dt);
     app.game.render();
+    if (app.sharedReplay) {
+      const bar = $('#rp-progress');
+      const dur = Math.max(1, app.sharedReplay.timeMs || ((app.sharedReplay.taps.at(-1) || {}).t || 1));
+      const now = Math.min(dur, (app.game.time || 0) * 1000);
+      if (bar) bar.value = String(Math.round((now / dur) * 1000));
+    }
   }
   if (app.tut && app.currentScreen === 'screen-game') app.tut.tick();
   // v1.3.36 : aperçus animés de la boutique/garage — uniquement sur ces écrans et onglet visible

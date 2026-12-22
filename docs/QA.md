@@ -1,6 +1,6 @@
 # ✅ Assurance qualité
 
-> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.105** (`CACHE` `roadtap-v111`, `version.json` `1.3.105`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.105 restent décochées tant que la QA appareil n’a pas été faite.
+> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.106** (`CACHE` `roadtap-v112`, `version.json` `1.3.106`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.106 restent décochées tant que la QA appareil n’a pas été faite.
 
 ## Processus de test
 
@@ -11,6 +11,8 @@
    - `node tests/break.test.mjs` — sauvegarde corrompue, réseau, NaN
    - `node tests/auth.test.mjs` — échange de jeton, restore session
    - `node tests/appcheck.test.mjs` — header `X-Firebase-AppCheck` sur RTDB uniquement
+   - `node tests/sprint1.test.mjs` — Sprint 1 économie / Pilote / Sans repère
+   - `node tests/sprint2.test.mjs` — Sprint 2 replays partageables / décor / easter eggs
    - `node tools/audit.mjs` — IDs HTML↔JS, imports, assets SW, manifest, secrets, `version.json` == `VERSION`
 2. **Checklist manuelle** : `TESTING.md` (bloc de rappel après chaque mise à jour).
 3. **Tests appareils** : au minimum 1 Android (Chrome) + 1 iPhone (Safari) + 1 desktop, en portrait, avec et sans service worker (hors ligne).
@@ -933,3 +935,16 @@ Ouvrir une issue GitHub avec : comportement attendu / observé, appareil + navig
 - [ ] Niveau 1 : ligne d’aide toujours visible.
 - [ ] Niveau 11 : difficulté au-dessus du 10, sans pic injuste.
 - [ ] CI : core, smoke, tutorial, break, sprint1, audit.
+
+## v1.3.106 — Sprint 2 replays, décor, easter eggs
+
+- Liens de replay `https://roadtap.uk/?replay=…` (repli `#replay=` si le run est très long) : lecture immédiate sur le canvas, bannière, pause / restart / 1×-2×, bouton **Jouer ce niveau**.
+- Bouton **Partager le replay** (Web Share, repli presse-papiers « Lien du replay copié ! »). Le `.json` reste secondaire.
+- Décors enrichis sur tous les thèmes, particules d’ambiance, 60 fps, asphalte et lignes inchangés.
+- Easter eggs : OVNI / étoile filante (nuit), bonhomme de neige, crabe / canard (Été), panneaux `ROADTAP.UK` / `ZÉRO PUB` / `91`, fusée, chat, secret 7 taps logo/version (+91 🪙 une fois).
+- SW `roadtap-v112`.
+- [ ] Ouvrir un lien `?replay=` sur mobile : le run se joue, aucune erreur console.
+- [ ] URL `?replay=` corrompue : toast + menu.
+- [ ] Fin de partie : **Partager le replay** copie ou ouvre la feuille de partage.
+- [ ] Niveaux Ville et Nuit : décor plus dense, lignes toujours lisibles.
+- [ ] 7 taps sur le logo : toast secret, bonus une seule fois.

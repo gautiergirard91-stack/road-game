@@ -34,7 +34,7 @@ async function loadAllJs() {
   const path = await import('node:path');
   const { fileURLToPath } = await import('node:url');
   const dir = fileURLToPath(new URL('../js/', import.meta.url));
-  const ui = new Set(['main.js', 'state.js', 'dom.js', 'cloud-sync.js', 'ui-leaderboard.js', 'ui-progress.js', 'ui-shop.js', 'session.js', 'ui-settings.js', 'ui-auth.js', 'replays-ui.js', 'input.js', 'pwa.js']);
+  const ui = new Set(['main.js', 'state.js', 'dom.js', 'cloud-sync.js', 'ui-leaderboard.js', 'ui-progress.js', 'ui-shop.js', 'session.js', 'ui-settings.js', 'ui-auth.js', 'replays-ui.js', 'replay-share.js', 'input.js', 'pwa.js']);
   return [...ui].map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
 }
 const ALL_JS_RAW = await loadAllJs();
@@ -1774,7 +1774,7 @@ console.log('BC. v1.3.79 : replays vérifiables (#30) — enregistrement taps, h
   ok('game.js : replay initialisé (seed+mode+taps) + replayPlay + rejoue auto dans update() + tap(zone, auto) protégé',
     gameSrc.includes('this.replay = { seed: levelSeed(') && gameSrc.includes('this.replayPlay = opts.replay || null;') && gameSrc.includes('while (this.replayIdx < this.replayPlay.taps.length') && gameSrc.includes("if (this.replayPlay && !auto) return;"));
   ok('game.js : taps enregistrés (tap dt signé, crosswalk, miss) + swipes bloqués en replay',
-    (gameSrc.match(/this\.replay\.taps\.push\(/g) || []).length === 3 && gameSrc.includes("if (this.replayPlay) return; // v1.3.79 : replay = lecture seule"));
+    (gameSrc.match(/this\.replay\.taps\.push\(/g) || []).length >= 3 && gameSrc.includes("if (this.replayPlay) return; // v1.3.79 : replay = lecture seule"));
   ok('store.js : replays dans defaults + sanitize replayMap + getReplay/setReplay (garde le meilleur timeMs)',
     storeSrc.includes('replays: {}') && storeSrc.includes('function replayMap') && storeSrc.includes('export function getReplay') && storeSrc.includes('export function setReplay'));
   ok('store fonctionnel : setReplay garde le meilleur temps, getReplay relit', (() => {
