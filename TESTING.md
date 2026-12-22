@@ -1,6 +1,6 @@
 # 🔔 BLOC DE RAPPEL — checklist de test après CHAQUE mise à jour
 
-> Version de référence : **v1.3.109**, cache **`roadtap-v115`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
+> Version de référence : **v1.3.110**, cache **`roadtap-v116`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
 
 ## 1. Arrêter l'ancien serveur
 
@@ -19,7 +19,16 @@ python3 -m http.server 8080
 
 `http://localhost:8080` puis **Ctrl+Shift+R** (obligatoire après un bump de `CACHE`). Téléphone (même Wi-Fi) : `http://<IP-du-PC>:8080`.
 
-## 4. Checklist v1.3.109 (~10 min)
+## 4. Checklist v1.3.110 (~10 min)
+
+### Sprint 6 — Défis fantômes
+- [ ] Ancien lien `?replay=` : sélecteur **Regarder le replay** / **👻 Affronter ce fantôme**
+- [ ] Affrontement : même piste, fantôme holographique + pseudo, badge `👻 +N` / `👻 -N`
+- [ ] Fin : carte Défi Fantôme, Revanche, **Renvoyer mon fantôme**
+- [ ] Fin de partie : **Défier un ami** (classique, Sans repère, Course du Jour, Survie)
+- [ ] Ctrl+Shift+R après bump `roadtap-v116`
+
+## 4bis. Checklist v1.3.109 (~10 min)
 
 ### Sprint 5 — Course du Jour mondiale
 - [ ] Menu : carte **Course du Jour** (date UTC, thème, pastille modificateur, compte à rebours, record, 🔥, Jouer)
@@ -30,7 +39,7 @@ python3 -m http.server 8080
 - [ ] 390×844 : pas de débordement horizontal, menu toujours scrollable
 - [ ] Ctrl+Shift+R après bump `roadtap-v115`
 
-## 4bis. Checklist v1.3.108 (~10 min)
+## 4ter. Checklist v1.3.108 (~10 min)
 
 ### Sprint 4 — Mode Fever & juice
 - [ ] HUD : jauge Fever compacte sous le score, jamais sur la ligne de jugement

@@ -1,6 +1,6 @@
 import { app } from './state.js';
 import { $, $$, on, escapeHtml, toast } from './dom.js';
-import { LEVELS, THEMES, SKINS, EFFECTS, DIFFICULTIES, CURRENCIES, WINDOWS, ACHIEVEMENTS, THEME_SHOP, ENDLESS_LEVEL, WEEKEND_LEVEL, WEEKLY_LEVEL, SPECIAL_LEVELS, PACKS, SOUND_PACKS, DAILY_LEVEL_ID } from './data.js';
+import { LEVELS, THEMES, SKINS, EFFECTS, DIFFICULTIES, CURRENCIES, WINDOWS, ACHIEVEMENTS, THEME_SHOP, ENDLESS_LEVEL, WEEKEND_LEVEL, WEEKLY_LEVEL, SPECIAL_LEVELS, PACKS, SOUND_PACKS, DAILY_LEVEL_ID, findSkin, findLevelById } from './data.js';
 import { dailyLevelForDate, dailyLevelMatchingSeed, utcDayKey, dailyHudLabel, generateDailyTrack } from './daily.js';
 import { Game, CAR_STYLE_LABEL, renderCarPreview, renderEffectPreview, renderThemePreview, renderPackPreview, renderSoundPreview } from './game.js';
 import * as store from './store.js';
@@ -16,6 +16,12 @@ import { VERSION } from './config.js';
 import { pushCloud } from './cloud-sync.js';
 import { show, refreshCoins, cur, renderDifficultyPicker, renderLevels, checkAchievements, updateTier } from './ui-progress.js';
 import { syncAccessCheckboxes, prefersReducedMotion } from './ui-settings.js';
+import {
+  buildGhostTimeline,
+  pushGhostSample,
+  ghostHudState,
+  evaluateGhostDuel,
+} from './ghost.js';
 
 const hudScore = $('#hud-score');
 const hudCombo = $('#hud-combo');
@@ -24,6 +30,7 @@ const hudLives = $('#hud-lives');
 const hudFever = $('#hud-fever');
 const hudFeverFill = $('#hud-fever-fill');
 const hudFeverLabel = $('#hud-fever-label');
+const hudGhost = $('#hud-ghost');
 
 function gameAccess() {
   return {
@@ -49,6 +56,72 @@ export function updateFeverHud(game) {
   hudFeverFill.style.width = `${gauge}%`;
   hudFever.classList.toggle('fever-on', on);
   if (hudFeverLabel) hudFeverLabel.textContent = on ? 'FEVER ×1.5' : '';
+}
+
+export function updateGhostHud(game) {
+  if (!hudGhost) return;
+  const live = !!(game && game.ghostTimeline && !game.replayPlay);
+  hudGhost.classList.toggle('hidden', !live);
+  if (!live) return;
+  const hud = ghostHudState(game.score, game.ghostTimeline, (game.time || 0) * 1000, game.ghostSample);
+  hudGhost.textContent = hud.label;
+  hudGhost.classList.toggle('ahead', hud.tone === 'ahead');
+  hudGhost.classList.toggle('behind', hud.tone === 'behind');
+  hudGhost.classList.toggle('tied', hud.tone === 'tied');
+}
+
+function makeGhostCanvas() {
+  if (typeof document !== 'undefined' && document.createElement) {
+    const c = document.createElement('canvas');
+    c.width = 390;
+    c.height = 844;
+    return c;
+  }
+  const ctx = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true });
+  return { getContext: () => ctx, style: {}, width: 390, height: 844 };
+}
+
+export function simulateGhostTimeline(level, replay, windows) {
+  const timeline = buildGhostTimeline(replay);
+  if (!level || !replay || !Array.isArray(replay.taps) || !replay.taps.length) return timeline;
+  try {
+    const ghost = new Game(makeGhostCanvas(), {
+      level,
+      mode: replay.mode || level.diff || 'auto',
+      skinId: replay.carId || 'default',
+      trail: 'none',
+      speedrun: true,
+      training: true, // vies infinies : on rejoue tous les taps même si un jugement dérive
+      replay,
+      windows: windows || WINDOWS,
+      effects: [],
+      access: {},
+      audio: {},
+      onJudge: () => {},
+      onMiss: () => {},
+      onThreshold: () => {
+        if (ghost.pendingContinue) ghost.resumeWithContinue();
+      },
+      onEnd: () => {},
+    });
+    ghost.start();
+    pushGhostSample(timeline, 0, ghost.carXFrac, 0);
+    const dt = 1 / 60;
+    const maxT = Math.max(8, ((replay.timeMs || 0) / 1000) + 8);
+    let guard = 0;
+    while (ghost.running && ghost.time < maxT && guard++ < 60 * 600) {
+      if (ghost.paused && ghost.pendingContinue) ghost.resumeWithContinue();
+      ghost.update(dt);
+      pushGhostSample(timeline, Math.round(ghost.time * 1000), ghost.carXFrac, ghost.score);
+    }
+    timeline.simulated = timeline.samples.length > 1;
+    if (Number.isFinite(replay.score) && timeline.samples.length) {
+      timeline.samples[timeline.samples.length - 1].score = Math.max(0, Math.round(replay.score));
+    }
+  } catch {
+    timeline.simulated = false;
+  }
+  return timeline;
 }
 
 
@@ -118,6 +191,7 @@ export function startTutorial(kind = 'intro', thenLevel = null) {
   hudScore.textContent = '0';
   hudCombo.textContent = '';
   updateFeverHud(null);
+  updateGhostHud(null);
   app.continuesThisRun = 0;
   updateLives(0);
   logEvent('tutorial_start', {});
@@ -247,20 +321,43 @@ function clearTutorialOverlay() {
   if (tutBanner) tutBanner.classList.add('hidden');
 }
 
+export function startGhostChallenge(replay) {
+  if (!replay || !Array.isArray(replay.taps) || !replay.taps.length) {
+    toast('Fantôme illisible — retour au menu');
+    show('screen-menu');
+    return false;
+  }
+  const level = replay.levelId === DAILY_LEVEL_ID
+    ? dailyLevelMatchingSeed(replay.seed, replay.dailyDate)
+    : findLevelById(replay.levelId);
+  if (!level) {
+    toast('Niveau du fantôme introuvable');
+    show('screen-menu');
+    return false;
+  }
+  app.ghostChallenge = replay;
+  app.keepGhost = true;
+  app.pendingShare = replay;
+  const chooser = $('#ghost-chooser');
+  if (chooser) chooser.classList.add('hidden');
+  startLevel(level);
+  return true;
+}
+
 export function startLevel(level, replayRep = null) {
   clearTutorialOverlay();
-  level = resolveDailyLevel(level, replayRep);
+  if (!app.keepGhost) { app.ghostChallenge = null; app.ghostTimeline = null; }
+  app.keepGhost = false;
+  const ghostRep = !replayRep && app.ghostChallenge ? app.ghostChallenge : null;
+  level = resolveDailyLevel(level, replayRep || ghostRep);
   app.currentLevel = level;
-  const lockedMode = replayRep && replayRep.mode
-    ? replayRep.mode
-    : (level.endless ? (app.save.survivalMode || 'auto') : (level.diff || 'auto'));
-  store.setDifficulty(lockedMode); // v1.3.96 : 1-5 auto, 6-10 permis A, 11-15 pilote ; Survie = sélecteur
-  const lvl = (app.save.training && !replayRep) ? { ...level, speed: Math.max(60, Math.round(level.speed * (app.save.trainSpeed || 1))) } : level; // v1.3.82 #1 + v1.3.90 : pas de vitesse entraînement en replay
-  setMusicCombo(0); // v1.3.42 : nouvelle partie -> intensité musicale à 0
-  unlockAudio(); // v1.3.86 fix : l'appel était noyé dans le commentaire ci-dessus (jamais exécuté) — restauré sur sa propre ligne
-  // v1.3.65 : contexte audio repris ici (geste « Jouer ») -> pas de freeze au 1er tap
-  setMusicEnabled(app.save.music && app.save.sound); // v1.3.65 : musique ON dès le début de la partie
-  musicKick(level.id); // v1.3.65 + v1.3.92 : resync + thème musical du niveau -> la musique démarre immédiatement
+  const lockedMode = (replayRep && replayRep.mode) || (ghostRep && ghostRep.mode) || (level.endless ? (app.save.survivalMode || 'auto') : (level.diff || 'auto'));
+  store.setDifficulty(lockedMode);
+  const lvl = (app.save.training && !replayRep && !ghostRep) ? { ...level, speed: Math.max(60, Math.round(level.speed * (app.save.trainSpeed || 1))) } : level;
+  setMusicCombo(0);
+  unlockAudio();
+  setMusicEnabled(app.save.music && app.save.sound);
+  musicKick(level.id);
 
   clearLineBeats(); // v1.3.46 : on annule les beats de ligne de la partie précédente
   show('screen-game');
@@ -275,12 +372,19 @@ export function startLevel(level, replayRep = null) {
   $('#pause-overlay').classList.remove('active');
   hudLevel.textContent = level.daily ? dailyHudLabel(generateDailyTrack(level.dailyDate || utcDayKey())) : (level.special ? `★ ${level.name}` : `${level.id}. ${level.name}`);
   if (replayRep) hudLevel.textContent = '▶ REPLAY · ' + hudLevel.textContent; // v1.3.79 : badge mode lecture
-  if (app.save.training && !replayRep) hudLevel.textContent = '🎓 ENTRAÎNEMENT · ' + hudLevel.textContent; // v1.3.82 #1
+  if (ghostRep) hudLevel.textContent = '👻 FANTÔME · ' + hudLevel.textContent;
+  if (app.save.training && !replayRep && !ghostRep) hudLevel.textContent = '🎓 ENTRAÎNEMENT · ' + hudLevel.textContent; // v1.3.82 #1
   if (level.hideGuideLine && !replayRep) toast('Sans repère : juge les lignes à l’œil, sans la ligne d’aide.');
   const laneBtns = $('#lane-btns'); // v1.3.95 : boutons de voie = mode pilote uniquement (pas en replay)
   if (laneBtns) laneBtns.classList.toggle('hidden', !!replayRep || app.save.difficulty !== 'pilote');
   hudScore.textContent = '0';
   updateFeverHud(null);
+  if (ghostRep) {
+    app.ghostTimeline = simulateGhostTimeline(lvl, ghostRep, effWindows());
+  } else {
+    app.ghostTimeline = null;
+  }
+  updateGhostHud(null);
   const ht0 = $('#hud-time'); if (ht0) ht0.textContent = '0:00.00';
   clearInterval(app.hudTimer); // v1.3.77 : chrono live dans le HUD (mode unique)
   app.hudTimer = setInterval(() => { const t = $('#hud-time'); if (t && app.game) t.textContent = fmtTime(app.game.elapsed + (app.game.penaltyMs || 0) / 1000); }, 100);
@@ -291,13 +395,16 @@ export function startLevel(level, replayRep = null) {
   logEvent('level_start', { level: level.id, mode: app.save.difficulty });
   app.game = new Game($('#game'), {
     level: lvl, // v1.3.82 #1
-    training: !!app.save.training, // v1.3.82 #1 : vies infinies
+    training: !!app.save.training && !ghostRep, // v1.3.82 #1 : vies infinies (hors défi fantôme)
     skinId: (replayRep && replayRep.skinId) || (replayRep && replayRep.carId) || app.save.skin,
     trail: app.save.trail || 'none',
-    mode: replayRep && replayRep.mode ? replayRep.mode : app.save.difficulty, // v1.3.68 + v1.3.90 : un replay rejoue le mode d'origine
+    mode: ghostRep && ghostRep.mode ? ghostRep.mode : (replayRep && replayRep.mode ? replayRep.mode : app.save.difficulty), // v1.3.68 + v1.3.90 : un replay rejoue le mode d'origine
     speedrun: true, // v1.3.77 : mode unique — chrono + pénalités + vitesse bonus TOUJOURS actifs
     replay: replayRep || undefined, // v1.3.79 : mode lecture d'un replay enregistré (hors classement)
-    themeOverride: (replayRep && replayRep.shared) ? undefined : (app.save.highContrast ? 'highcontrast' : (app.save.themeOverride || undefined)), // v1.3.80 #16 : contraste élevé prioritaire
+    ghostTimeline: ghostRep ? app.ghostTimeline : null,
+    ghostSkin: ghostRep ? (findSkin(ghostRep.carId) || findSkin('default')) : null,
+    ghostName: ghostRep ? (ghostRep.playerName || 'Pilote') : '',
+    themeOverride: (replayRep && replayRep.shared) ? undefined : (app.save.highContrast ? 'highcontrast' : (app.save.themeOverride || undefined)), // v1.3.80 : contraste élevé prioritaire
     windows: effWindows(),
     access: { ...gameAccess(), hitMarker: !!app.save.hitMarker, lineBeat: app.save.lineBeat !== false, ghost: ghostByLine((store.getReplay(app.save.difficulty, level.id) || {}).taps) },
     effects: app.save.selectedEffects,
@@ -306,6 +413,7 @@ export function startLevel(level, replayRep = null) {
       hudScore.textContent = String(e.score); // v1.3.77 : le score reste l'affichage principal, le chrono est dans #hud-time
       hudCombo.textContent = e.combo >= 2 ? `COMBO x${e.combo}` : '';
       updateFeverHud(app.game);
+      updateGhostHud(app.game);
       setMusicCombo(musicComboForJudge(e.combo, e.result));
     },
     onMiss: (m) => {
@@ -313,11 +421,13 @@ export function startLevel(level, replayRep = null) {
       musicSting(); // v1.3.42 : raté = sting + retour au calme
       setMusicCombo(0);
       updateFeverHud(app.game);
+      updateGhostHud(app.game);
     },
     onThreshold: replayRep ? () => {} : showContinue, // v1.3.90 : pas d'overlay « continuer » pendant un replay
     onEnd: onGameEnd,
   });
   app.game.start();
+  updateGhostHud(app.game);
   app.lastT = performance.now();
   cancelAnimationFrame(app.rafId);
   app.rafId = requestAnimationFrame(loop);
@@ -583,6 +693,29 @@ export async function onGameEnd(stats, level) {
   if (btnReplay) btnReplay.classList.toggle('hidden', isReplay || !(stats.completed && app.lastRun && store.getReplay(app.lastRun.mode, app.lastRun.levelId))); // v1.3.90 : pas de bouton replay pendant un replay
   const btnShareReplay = $('#btn-share-replay');
   if (btnShareReplay) btnShareReplay.classList.toggle('hidden', isReplay || !(app.lastShareReplay && app.lastShareReplay.taps && app.lastShareReplay.taps.length));
+  const btnChallenge = $('#btn-challenge-friend');
+  if (btnChallenge) btnChallenge.classList.toggle('hidden', isReplay || !(app.lastShareReplay && app.lastShareReplay.taps && app.lastShareReplay.taps.length));
+  const ghostCard = $('#over-ghost');
+  const ghostRetry = $('#btn-ghost-retry');
+  const ghostSend = $('#btn-ghost-send');
+  const isGhost = !!(app.ghostChallenge && !isReplay);
+  if (ghostCard) {
+    ghostCard.classList.toggle('hidden', !isGhost);
+    if (isGhost) {
+      const verdict = evaluateGhostDuel(stats.score, app.ghostChallenge.score, app.ghostChallenge.playerName);
+      const title = $('#over-ghost-title');
+      const vs = $('#over-ghost-vs');
+      if (title) title.textContent = verdict.title;
+      if (vs) {
+        vs.innerHTML = `<div><b>${verdict.playerScore}</b><span>Toi</span></div><div><b>${verdict.ghostScore}</b><span>👻 ${escapeHtml(verdict.ghostName)}</span></div>`;
+      }
+      ghostCard.classList.toggle('victory', verdict.outcome === 'victory');
+      ghostCard.classList.toggle('defeat', verdict.outcome === 'defeat');
+      ghostCard.classList.toggle('tie', verdict.outcome === 'tie');
+    }
+  }
+  if (ghostRetry) ghostRetry.classList.toggle('hidden', !isGhost);
+  if (ghostSend) ghostSend.classList.toggle('hidden', !isGhost || !(app.lastShareReplay && app.lastShareReplay.taps && app.lastShareReplay.taps.length));
   const ci = cur(app.save.difficulty).icon;
   $('#over-coins').textContent =
     `+${coins} ${ci} gagnées` +
@@ -600,7 +733,12 @@ export async function onGameEnd(stats, level) {
     show('screen-over');
     // v1.3.90 : plus de compte à rebours auto — avance manuelle via « ▶ Niveau suivant » (bouton) ou Niveaux/Menu
     if (isReplay) $('#over-title').textContent = '▶ Replay terminé';
-    else {
+    else if (app.ghostChallenge) {
+      const verdict = evaluateGhostDuel(stats.score, app.ghostChallenge.score, app.ghostChallenge.playerName);
+      $('#over-title').textContent = `👻 Défi Fantôme — ${verdict.title}`;
+      const bn = $('#btn-over-next');
+      if (bn) bn.classList.add('hidden');
+    } else {
       const next = level.daily ? null : (level.special ? SPECIAL_LEVELS.find((l) => l.prevSpecial === level.id) : LEVELS.find((l) => l.id === level.id + 1));
       const bn = $('#btn-over-next');
       if (bn) bn.classList.toggle('hidden', !(stats.completed && next));
@@ -626,6 +764,7 @@ export function loop(t) {
     for (let i = 0; i < steps; i++) app.game.update(dt);
     app.game.render();
     updateFeverHud(app.game);
+    updateGhostHud(app.game);
     if (app.sharedReplay) {
       const bar = $('#rp-progress');
       const dur = Math.max(1, app.sharedReplay.timeMs || ((app.sharedReplay.taps.at(-1) || {}).t || 1));

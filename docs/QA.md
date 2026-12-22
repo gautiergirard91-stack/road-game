@@ -1,6 +1,6 @@
 # ✅ Assurance qualité
 
-> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.109** (`CACHE` `roadtap-v115`, `version.json` `1.3.109`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.108 restent décochées tant que la QA appareil n’a pas été faite.
+> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.110** (`CACHE` `roadtap-v116`, `version.json` `1.3.110`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.110 restent décochées tant que la QA appareil n’a pas été faite.
 
 ## Processus de test
 
@@ -16,6 +16,7 @@
    - `node tests/sprint3.test.mjs` — Sprint 3 Play Billing / cosmétiques / zéro pay-to-win
    - `node tests/sprint4.test.mjs` — Sprint 4 Mode Fever / juice / accessibilité
    - `node tests/sprint5.test.mjs` — Sprint 5 Course du Jour mondiale
+   - `node tests/sprint6.test.mjs` — Sprint 6 défis fantômes
    - `node tools/audit.mjs` — IDs HTML↔JS, imports, assets SW, manifest, secrets, `version.json` == `VERSION`
 2. **Checklist manuelle** : `TESTING.md` (bloc de rappel après chaque mise à jour).
 3. **Tests appareils** : au minimum 1 Android (Chrome) + 1 iPhone (Safari) + 1 desktop, en portrait, avec et sans service worker (hors ligne).
@@ -990,3 +991,14 @@ Ouvrir une issue GitHub avec : comportement attendu / observé, appareil + navig
 - [ ] Classement du Jour : scores en ligne si règles publiées ; hors ligne, record local visible.
 - [ ] Viewport 390×844 : carte lisible, pas de débordement, menu scrollable.
 - [ ] CI : sprint5 + audit.
+
+## v1.3.110 — Sprint 6 défis fantômes
+
+- Liens `?replay=` v1.3.106+ inchangés ; `?challenge=` / `#challenge=` acceptés. À l’ouverture : **Regarder le replay** ou **👻 Affronter ce fantôme**.
+- Fantôme holographique cyan/violet (~42 % d’opacité) + pseudo, HUD `👻 +N` / `👻 -N`, carte **Défi Fantôme** (VICTOIRE / BATTU PAR / ÉGALITÉ), Revanche, Renvoyer mon fantôme.
+- Bouton **Défier un ami** en fin de partie. SW `roadtap-v116`.
+- [ ] Ouvrir un ancien lien `?replay=` : le sélecteur s’affiche, **Regarder le replay** lance le lecteur 60 fps.
+- [ ] **Affronter ce fantôme** : même niveau / mode / seed, voiture amie translucide, badge d’écart live.
+- [ ] Fin de défi : carte VICTOIRE ou BATTU PAR, scores côte à côte, Revanche, partage 1 tap.
+- [ ] Fin de partie classique / Sans repère / Course du Jour / Survie : **Défier un ami** copie ou partage le lien.
+- [ ] CI : sprint6 + audit.

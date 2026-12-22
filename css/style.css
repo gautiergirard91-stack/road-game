@@ -1459,3 +1459,63 @@ html[data-textsize='large'] body { font-size: 19px; }
   color: #0d1226;
   font-weight: 800;
 }
+
+#hud-ghost {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  background: rgba(13, 18, 38, 0.72);
+  border: 1px solid rgba(180, 160, 255, 0.45);
+  color: #d9c8ff;
+}
+#hud-ghost.hidden { display: none !important; }
+#hud-ghost.ahead { color: #7ee081; border-color: rgba(126, 224, 129, 0.55); }
+#hud-ghost.behind { color: #ff9f1c; border-color: rgba(255, 159, 28, 0.55); }
+#hud-ghost.tied { color: #9ecbff; }
+
+#ghost-chooser {
+  z-index: 40;
+}
+#ghost-chooser:not(.hidden) {
+  display: flex;
+}
+#ghost-chooser.hidden { display: none !important; }
+#btn-ghost-fight {
+  background: linear-gradient(180deg, #8b6cff, #5a3fd6);
+  color: #fff;
+}
+
+.ghost-card {
+  margin: 10px 0 6px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(90, 63, 214, 0.16);
+  border: 1px solid rgba(180, 160, 255, 0.4);
+}
+.ghost-card.hidden { display: none !important; }
+.ghost-card.victory { border-color: rgba(126, 224, 129, 0.7); }
+.ghost-card.defeat { border-color: rgba(255, 159, 28, 0.7); }
+.ghost-card h3 { margin: 4px 0 8px; }
+.ghost-vs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.ghost-vs div {
+  background: rgba(13, 18, 38, 0.55);
+  border-radius: 10px;
+  padding: 8px;
+}
+.ghost-vs b { display: block; font-size: 22px; }
+.ghost-vs span { font-size: 12px; opacity: 0.85; }
+.ghost-card .btn {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 8px;
+}
