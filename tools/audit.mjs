@@ -186,7 +186,7 @@ try {
 // 12) database.rules.json : règles RTDB verrouillées (anti-usurpation v1.3.32) — vérifiées en CI
 try {
   const rules = JSON.parse(fs.readFileSync(path.join(root, 'database.rules.json'), 'utf8')).rules;
-  for (const node of ['scores', 'speedrun', 'challenges']) {
+  for (const node of ['scores', 'speedrun', 'challenges', 'dailyLeaderboard']) {
     const child = Object.keys(rules[node] || {}).find((k) => k.startsWith('$'));
     const idLevel = child && rules[node][child] ? Object.keys(rules[node][child]).find((k) => k.startsWith('$')) : null;
     const write = idLevel && rules[node][child][idLevel] && rules[node][child][idLevel]['.write'];

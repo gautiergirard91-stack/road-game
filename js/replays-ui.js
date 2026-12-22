@@ -1,6 +1,7 @@
 import { app } from './state.js';
 import { $, $$, on, escapeHtml, toast } from './dom.js';
-import { LEVELS, THEMES, SKINS, EFFECTS, DIFFICULTIES, CURRENCIES, WINDOWS, ACHIEVEMENTS, THEME_SHOP, ENDLESS_LEVEL, WEEKEND_LEVEL, WEEKLY_LEVEL, SPECIAL_LEVELS, findLevelById, PACKS, SOUND_PACKS } from './data.js';
+import { LEVELS, THEMES, SKINS, EFFECTS, DIFFICULTIES, CURRENCIES, WINDOWS, ACHIEVEMENTS, THEME_SHOP, ENDLESS_LEVEL, WEEKEND_LEVEL, WEEKLY_LEVEL, SPECIAL_LEVELS, findLevelById, PACKS, SOUND_PACKS, DAILY_LEVEL_ID } from './data.js';
+import { dailyLevelMatchingSeed } from './daily.js';
 import { Game, CAR_STYLE_LABEL, renderCarPreview, renderEffectPreview, renderThemePreview, renderPackPreview, renderSoundPreview } from './game.js';
 import * as store from './store.js';
 import { sfx, setEnabled, setMusicEnabled, unlockAudio, pauseAudio, resumeAudio, applySoundPack, setMusicCombo, musicComboForJudge, musicSting, musicVictory, scheduleLineBeat, clearLineBeats, musicKick, musicLineAnchor } from './audio.js';
@@ -20,7 +21,9 @@ on('btn-replay', 'click', () => { // v1.3.79 : rejoue le meilleur run enregistr�
   if (!app.lastRun) return;
   const rep = store.getReplay(app.lastRun.mode, app.lastRun.levelId);
   if (!rep || !rep.taps || !rep.taps.length) return;
-  const level = findLevelById(app.lastRun.levelId);
+  const level = app.lastRun.levelId === DAILY_LEVEL_ID
+    ? dailyLevelMatchingSeed(rep.seed, rep.dailyDate)
+    : findLevelById(app.lastRun.levelId);
   if (level) startLevel(level, rep);
 });
 
@@ -28,7 +31,8 @@ on('btn-replay', 'click', () => { // v1.3.79 : rejoue le meilleur run enregistr�
 on('btn-replays', 'click', () => { sfx.click(); renderReplays(); show('screen-replays'); });
 on('btn-replays-back', 'click', () => { sfx.click(); show('screen-more'); });
 
-export function levelById(id) {
+export function levelById(id, seed) {
+  if (Number(id) === DAILY_LEVEL_ID) return dailyLevelMatchingSeed(seed);
   return findLevelById(id);
 }
 
@@ -53,7 +57,7 @@ export function renderReplays() {
     watch.textContent = '▶';
     watch.title = 'Voir ce replay (mode lecture, hors classement)';
     watch.addEventListener('click', () => {
-      const lvl = levelById(r.levelId);
+      const lvl = levelById(r.levelId, r.seed);
       if (!lvl) { toast('⚠️ Niveau introuvable pour ce replay'); return; }
       if (!r.taps || !r.taps.length) { toast('⚠️ Ce replay n’a pas de taps enregistrés'); return; }
       sfx.click();

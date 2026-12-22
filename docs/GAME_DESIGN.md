@@ -52,6 +52,8 @@ Hors `LEVELS` : Survie ∞ (id 99, vitesse 300, génération qui continue), Week
 
 **Rétention** : 27 succès, records, défi du jour, quêtes hebdo, streak, saison, classement, 10 replays locaux. Tutoriel : 3 gestes puis leçons aux niveaux 4, 6 et 11.
 
+**Course du Jour** (v1.3.109) : piste mondiale seedée par `YYYY-MM-DD` UTC. Thème, longueur, vitesse, pattern et modificateur (`Classique`, `Sans repère`, `Rythme+`) identiques pour tous. Complétion : +120 🪙 une fois par jour, série 🔥. Classement `/dailyLeaderboard/<date>`.
+
 ## 📊 Simulation d'équilibrage
 
 Outil : `tools/balance_sim.mjs`. Il simule **chaque** niveau en modes `auto` et `permisA` seulement (pas `pilote`), avec une réaction gaussienne. En jeu, les niveaux 6–15 ne se jouent plus en Auto école.

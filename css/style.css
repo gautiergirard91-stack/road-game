@@ -170,6 +170,7 @@ body {
 #screen-shop,
 #screen-achievements,
 #screen-leaderboard,
+#screen-daily-lb,
 #screen-challenges {
   background: rgba(10, 14, 32, 0.96);
   justify-content: flex-start;
@@ -304,6 +305,18 @@ body {
 
 .topbar h2 {
   font-size: 24px;
+  line-height: 1.15;
+  min-width: 0;
+}
+
+#screen-daily-lb .topbar h2 {
+  font-size: 18px;
+  white-space: nowrap;
+}
+
+#screen-daily-lb .coins-display {
+  white-space: nowrap;
+  font-size: 12px;
 }
 
 .cards {
@@ -1056,6 +1069,74 @@ canvas.swatch.snd-preview {
   touch-action: none;
 }
 .lane-btn:active { background: rgba(84, 240, 255, 0.3); }
+
+/* --- v1.3.109 : carte Course du Jour (menu, 390×844) --- */
+.daily-track-card {
+  width: 100%;
+  max-width: 360px;
+  background: linear-gradient(160deg, rgba(36, 48, 96, 0.95), rgba(16, 22, 48, 0.96));
+  border: 1px solid rgba(255, 213, 74, 0.45);
+  border-radius: 16px;
+  padding: 12px 14px 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  text-align: left;
+}
+.daily-track-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.daily-track-kicker {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #ffd54a;
+  font-weight: 700;
+}
+.daily-track-date {
+  font-size: 18px;
+  font-weight: 800;
+  margin-top: 2px;
+}
+.daily-track-pill {
+  flex: 0 0 auto;
+  background: rgba(84, 240, 255, 0.14);
+  color: #54f0ff;
+  border: 1px solid rgba(84, 240, 255, 0.4);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.daily-track-meta,
+.daily-track-stats {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: #c9d4ff;
+}
+.daily-track-streak {
+  color: #ffb020;
+  font-weight: 700;
+}
+.daily-track-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.daily-track-actions .btn {
+  min-width: 0;
+  flex: 1;
+  padding: 10px 12px;
+  font-size: 15px;
+}
+#screen-daily-lb .cards {
+  width: 100%;
+  max-width: 560px;
+}
 
 /* --- v1.3.36 : bannière événement week-end (menu, visible samedi/dimanche uniquement) --- */
 #btn-daily {

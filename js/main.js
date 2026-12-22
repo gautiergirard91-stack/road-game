@@ -10,11 +10,11 @@ import { restoreGoogleSession, setAuthToken, getAuthToken } from './auth.js';
 import { initAppCheck, installAppCheckFetch, warmAppCheck } from './appcheck.js';
 import { logEvent } from './analytics.js';
 import { pushCloud, accountKey } from './cloud-sync.js';
-import { show, refreshCoins, refreshStatus, renderDifficultyPicker, renderLevels, renderAchievements, renderChallenges, updateSoundBtn, updateMusicBtn, applySeasonIcon } from './ui-progress.js';
+import { show, refreshCoins, refreshStatus, renderDifficultyPicker, renderLevels, renderAchievements, renderChallenges, updateSoundBtn, updateMusicBtn, applySeasonIcon, renderDailyLeaderboard } from './ui-progress.js';
 import { renderShop, showShopPage, renderGarage, restorePurchasesFromUi, refreshSupporterBadges } from './ui-shop.js';
 import { initBilling, onBillingChange } from './billing.js';
 import { renderLeaderboard, renderLbScope, renderLbFilter, renderLbLevelFilter, renderFriends, addFriendFromInput, lbSortLabel, saveLbFilters } from './ui-leaderboard.js';
-import { startTutorial, startLevel, openLevel, togglePause, hideContinue, loop } from './session.js';
+import { startTutorial, startLevel, startDailyTrack, openLevel, togglePause, hideContinue, loop } from './session.js';
 import { renderSettings, syncAccessCheckboxes, wireAccessCheckboxes, openTimingHelp, updateServerStatus, applyUiPrefs } from './ui-settings.js';
 import { noteRestoredPseudo, updatePseudoSaveState, updateGoogleStatus } from './ui-auth.js';
 import { renderReplays } from './replays-ui.js';
@@ -94,6 +94,35 @@ on('btn-play', 'click', () => {
   renderDifficultyPicker();
   renderLevels();
   show('screen-levels');
+});
+on('btn-daily-play', 'click', () => {
+  sfx.click();
+  if (!app.save.tutorialDone) {
+    store.setTutorialDone();
+    startTutorial();
+    return;
+  }
+  startDailyTrack();
+});
+on('btn-daily-lb', 'click', () => {
+  sfx.click();
+  app.dailyLbFrom = 'screen-menu';
+  renderDailyLeaderboard();
+  show('screen-daily-lb');
+});
+on('btn-lb-daily', 'click', () => {
+  sfx.click();
+  app.dailyLbFrom = 'screen-leaderboard';
+  renderDailyLeaderboard();
+  show('screen-daily-lb');
+});
+on('btn-daily-lb-back', 'click', () => {
+  sfx.click();
+  show(app.dailyLbFrom === 'screen-leaderboard' ? 'screen-leaderboard' : 'screen-menu');
+});
+on('btn-daily-lb-play', 'click', () => {
+  sfx.click();
+  startDailyTrack();
 });
 on('btn-daily', 'click', () => {
   sfx.click();
@@ -233,6 +262,16 @@ on('btn-resume', 'click', () => togglePause(false));
 on('btn-quit', 'click', () => {
   if (app.game) app.game.running = false;
   $('#pause-overlay').classList.remove('active');
+  if (app.tutActive) {
+    app.tutActive = false;
+    app.tut = null;
+    const tutBanner = $('#tut-banner');
+    if (tutBanner) tutBanner.classList.add('hidden');
+  }
+  if (app.currentLevel && app.currentLevel.daily) {
+    show('screen-menu');
+    return;
+  }
   renderLevels();
   show('screen-levels');
 });

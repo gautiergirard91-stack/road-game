@@ -834,7 +834,7 @@ console.log('W. v1.3.45 : wideWindows hors classement en ligne (garde client + f
   const srTop = await lb.getSpeedrunTop('all');
   ok('getSpeedrunTop exclut aussi wideWindows', srTop.every((e) => e.pseudo !== 'Wide'));
 
-  ok('database.rules.json : les 3 règles .write rejettent wideWindows==true', (rules.match(/wideWindows'\)\.val\(\) != true/g) || []).length === 4); // v1.3.81 : + nœud seasons
+  ok('database.rules.json : les règles .write rejettent wideWindows==true', (rules.match(/wideWindows'\)\.val\(\) != true/g) || []).length === 5); // v1.3.81 seasons + v1.3.109 dailyLeaderboard
 
   const pauseHtml = html.slice(html.indexOf('id="pause-overlay"'), html.indexOf('id="continue-overlay"'));
   ok('index.html : #btn-pause-retry présent UNE FOIS et dans pause-overlay', (html.match(/id="btn-pause-retry"/g) || []).length === 1 && pauseHtml.includes('btn-pause-retry'));
@@ -1532,7 +1532,7 @@ console.log('AV. v1.3.72 : le service worker ne touche plus aux requêtes cross-
 
   // GET RTDB en no-store
   const n = (lbSrc.match(/cache: 'no-store'/g) || []).length;
-  ok('leaderboard.js : cache: \'no-store\' sur les 11 GET RTDB (v1.3.81 seasons, v1.3.82 duels, v1.3.86 friendRequests x2) (ping x2, scores x2, challenges, speedrun x2)', n === 11);
+  ok('leaderboard.js : cache: \'no-store\' sur les GET RTDB (v1.3.81 seasons, v1.3.82 duels, v1.3.86 friendRequests x2, v1.3.109 daily) (ping x2, scores x2, challenges, speedrun x2)', n === 12);
   ok('leaderboard.js : les POST (submitScore/submitSpeedrun) restent des POST (non concernés par le cache)', (lbSrc.match(/method: 'POST'/g) || []).length >= 3);
   ok('cloudsave.js : GET players/<uid> en no-store (sauvegarde cloud fraîche)', csSrc.includes("fetch(url(`/players/${key(account)}`, idToken), { cache: 'no-store' })"));
 }
@@ -1559,7 +1559,7 @@ console.log('AW. v1.3.73 : speedrun d\'un niveau verrouillé tant qu\'il n\'a pa
   ok('main.js : persistance accepte sort=\'reaction\' + label appliqué à l\'ouverture du classement', mainSrc.includes("o.sort === 'score' || o.sort === 'time' || o.sort === 'reaction'") && mainSrc.includes('sortBtn.textContent = lbSortLabel()'));
 
   // verrou speedrun : terminé = mode normal uniquement
-  ok('main.js : v1.3.77 — markCleared sans condition de mode (un seul mode) + guard !isReplay (v1.3.90)', mainSrc.includes('if (stats.completed && !isReplay) store.markCleared(level.id);') && !mainSrc.includes('!sr) store.markCleared'));
+  ok('main.js : v1.3.77 — markCleared sans condition de mode (un seul mode) + guard !isReplay (v1.3.90)', mainSrc.includes('if (stats.completed && !isReplay && !level.daily) store.markCleared(level.id);') && !mainSrc.includes('!sr) store.markCleared'));
   ok('main.js : v1.3.77 — gate speedrun SUPPRIMÉE (plus de srLocked / « Speedrun verrouillé » / save.speedrun)', !mainSrc.includes('srLocked') && !mainSrc.includes('Speedrun verrouillé') && !mainSrc.includes('save.speedrun'));
   ok('main.js : v1.3.77 — gate speedrun SUPPRIMÉE (plus de srLocked / « Speedrun verrouillé » / save.speedrun)', !mainSrc.includes('srLocked') && !mainSrc.includes('Speedrun verrouillé') && !mainSrc.includes('save.speedrun'));
 }
@@ -1681,7 +1681,7 @@ console.log('BA. v1.3.77 : MODE UNIQUE (standard+speedrun fusionnés) — chrono
   ok('index.html : plus de btn-mode-* + label « Mode unique » + HUD #hud-time + écran fin #over-time', !html.includes('btn-mode-speedrun') && !html.includes('btn-mode-normal') && html.includes('Mode unique') && html.includes('id="hud-time"') && html.includes('id="over-time"'));
   ok('main.js : plus de save.speedrun / srLocked / btn-mode / continueCost', !mainSrc.includes('save.speedrun') && !mainSrc.includes('srLocked') && !mainSrc.includes('btn-mode') && !mainSrc.includes('continueCost'));
   ok('main.js : startLevel passe speedrun: true (chrono + bonus vitesse actifs) + chrono live dans le HUD (setInterval #hud-time)', mainSrc.includes('speedrun: true,') && mainSrc.includes('hudTimer = setInterval') && mainSrc.includes("$('#hud-time')"));
-  ok('main.js : onGameEnd envoie le score (sans continuer, score plausible) ET le temps (si terminé) + markCleared sans !sr', mainSrc.includes('const scoreBoard = !isReplay && !usedContinue && plausible && canSubmitToLeaderboard(save);') && mainSrc.includes('if (stats.completed && !isReplay && plausible && canSubmitToLeaderboard(save)) {') && mainSrc.includes('if (stats.completed && !isReplay) store.markCleared(level.id);'));
+  ok('main.js : onGameEnd envoie le score (sans continuer, score plausible) ET le temps (si terminé) + markCleared sans !sr', mainSrc.includes('const scoreBoard = !isReplay && !usedContinue && plausible && canSubmitToLeaderboard(save);') && mainSrc.includes('if (stats.completed && !isReplay && !level.daily && plausible && canSubmitToLeaderboard(save)) {') && mainSrc.includes('if (stats.completed && !isReplay && !level.daily) store.markCleared(level.id);'));
   ok('main.js : over-rank = rang score + rang temps (readRank + readTimeRank, join « · »), écran fin score + #over-time avec record', mainSrc.includes('readTimeRank') && mainSrc.includes("parts.join(' · ')") && mainSrc.includes("$('#over-time')") && mainSrc.includes('nouveau record'));
   ok('main.js : continuer = +2 s au chrono (penaltyMs += 2000, label « +2 s », plus de store.spend)', mainSrc.includes('game.penaltyMs = (game.penaltyMs || 0) + 2000') && mainSrc.includes('+2 s') && !mainSrc.includes('store.spend(save.difficulty, cost)'));
   ok('game.js : raté = +0,5 s (penaltyMs += 500, popup « RATÉ +0,5 s ») + timeMs final = elapsed + pénalités', gameSrc.includes('this.penaltyMs += 500;') && gameSrc.includes('RATÉ +0,5 s') && gameSrc.includes('(this.elapsed + this.penaltyMs / 1000)'));
@@ -1756,7 +1756,7 @@ console.log('BB. v1.3.78 : mesure au dernier tap + départage des égalités + a
   // --- main.js : envois enrichis + départage écran de fin + indicateur ±ms ---
   const mainSrc2 = ALL_JS;
   ok('main.js : submitScore/submitSpeedrun envoient lines: linesCount + misses + biasMs (+ avgMs/score côté speedrun)',
-    (mainSrc2.match(/lines: linesCount/g) || []).length >= 2 && (mainSrc2.match(/biasMs: biasReaction\(stats\)/g) || []).length === 2 && mainSrc2.includes('misses: stats.misses || 0'));
+    (mainSrc2.match(/lines: linesCount/g) || []).length >= 2 && (mainSrc2.match(/biasMs: biasReaction\(stats\)/g) || []).length === 3 && mainSrc2.includes('misses: stats.misses || 0'));
   ok('main.js : over-rank + branche reaction utilisent compareEntries (≥3 appels)', (mainSrc2.match(/compareEntries\(a, b, '(score|time|reaction)'\)/g) || []).length >= 3);
   ok('main.js : écran de fin affiche le biais signé ±ms (trop tôt / trop tard) #31', mainSrc2.includes("bias < 0 ? '−' : '+'") && mainSrc2.includes('trop tôt') && mainSrc2.includes('trop tard'));
 }
@@ -1772,7 +1772,7 @@ console.log('BC. v1.3.79 : replays vérifiables (#30) — enregistrement taps, h
   const html = fsB3.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
   ok('game.js : replay initialisé (seed+mode+taps) + replayPlay + rejoue auto dans update() + tap(zone, auto) protégé',
-    gameSrc.includes('this.replay = { seed: levelSeed(') && gameSrc.includes('this.replayPlay = opts.replay || null;') && gameSrc.includes('while (this.replayIdx < this.replayPlay.taps.length') && gameSrc.includes("if (this.replayPlay && !auto) return;"));
+    gameSrc.includes('this.replay = { seed: runSeed(') && gameSrc.includes('this.replayPlay = opts.replay || null;') && gameSrc.includes('while (this.replayIdx < this.replayPlay.taps.length') && gameSrc.includes("if (this.replayPlay && !auto) return;"));
   ok('game.js : taps enregistrés (tap dt signé, crosswalk, miss) + swipes bloqués en replay',
     (gameSrc.match(/this\.replay\.taps\.push\(/g) || []).length >= 3 && gameSrc.includes("if (this.replayPlay) return; // v1.3.79 : replay = lecture seule"));
   ok('store.js : replays dans defaults + sanitize replayMap + getReplay/setReplay (garde le meilleur timeMs)',
@@ -1784,11 +1784,11 @@ console.log('BC. v1.3.79 : replays vérifiables (#30) — enregistrement taps, h
     return r && r.timeMs === 9000 && r.taps.length === 1;
   })());
   ok('main.js : replayHash (SHA-256 crypto.subtle + repli FNV 64 hex) + hash ajouté aux 2 envois + lastRun + btn-replay',
-    mainSrc.includes('crypto.subtle.digest') && (mainSrc.match(/hash: replayHashHex/g) || []).length === 2 && (mainSrc.includes('let lastRun = null;') || mainSrc.includes('lastRun: null')) && mainSrc.includes("on('btn-replay', 'click'") && html.includes('id="btn-replay"'));
+    mainSrc.includes('crypto.subtle.digest') && (mainSrc.match(/hash: replayHashHex/g) || []).length === 3 && (mainSrc.includes('let lastRun = null;') || mainSrc.includes('lastRun: null')) && mainSrc.includes("on('btn-replay', 'click'") && html.includes('id="btn-replay"'));
   ok('main.js : startLevel(level, replayRep) + badge ▶ REPLAY + entrée joueur ignorée en replay (pointerdown + clavier)',
     mainSrc.includes('function startLevel(level, replayRep = null)') && mainSrc.includes('▶ REPLAY ·') && mainSrc.includes('if (game && game.replayPlay) return; // v1.3.79 : replay = lecture seule') && mainSrc.includes("game.replayPlay && action !== 'retry'"));
   ok('leaderboard.js : rate-limit doux client — MIN_WRITE_GAP_MS 3000 + gap check dans submitScore ET submitSpeedrun + _setLastWriteAt exporté',
-    lbSrc.includes('let MIN_WRITE_GAP_MS = 3000;') && (lbSrc.match(/Date\.now\(\) - lastOnlineWriteAt < MIN_WRITE_GAP_MS/g) || []).length === 4 && lbSrc.includes('export function _setWriteGap')); // v1.3.81 : + submitSeason
+    lbSrc.includes('let MIN_WRITE_GAP_MS = 3000;') && (lbSrc.match(/Date\.now\(\) - lastOnlineWriteAt < MIN_WRITE_GAP_MS/g) || []).length === 5 && lbSrc.includes('export function _setWriteGap')); // v1.3.81 : + submitSeason ; v1.3.109 : + submitDailyScore
   {
     // fonctionnel : 2 submitScore rapprochées -> 1 seul POST, la 2e est en file (anti-flood #30d)
     const posts = [];

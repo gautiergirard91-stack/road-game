@@ -35,6 +35,17 @@
         }
       }
     },
+    "dailyLeaderboard": {
+      ".read": true,
+      "$day": {
+        "$id": {
+          ".write": "$day.matches(/^\\d{4}-\\d{2}-\\d{2}$/) && !data.exists() && newData.exists() && newData.hasChildren(['pseudo','score','level','mode','date','lines','day']) && auth != null && newData.child('uid').val() == auth.uid && newData.child('day').val() == $day && newData.child('score').val() <= 1000000 && newData.child('lines').val() >= 1 && newData.child('lines').val() <= 10000 && newData.child('score').val() <= newData.child('lines').val() * 250 && newData.child('pseudo').val().length <= 16 && newData.child('aids').val() != true && newData.child('wideWindows').val() != true"
+        },
+        ".indexOn": [
+          "score"
+        ]
+      }
+    },
     "challenges": {
       ".read": true,
       "$day": {

@@ -281,8 +281,19 @@ export const SPECIAL_LEVELS = [
   { id: 205, name: 'Maîtrise', theme: 'neon', diff: 'pilote', speed: 600, lines: 40, gapMin: 290, gapMax: 400, w: { dash: 0.3, band: 0.35, chevron: 0.35 }, pDouble: 0.35, cost: 0, special: true, hideGuideLine: true, unlockAfter: 15, prevSpecial: 204, payoutAs: 15, tuneAs: 14 },
 ];
 
+export const DAILY_LEVEL_ID = 800;
+
 export function findLevelById(id) {
   const n = Number(id);
+  if (n === DAILY_LEVEL_ID) {
+    // Import différé évité : le niveau du jour est reconstruit par js/daily.js côté appelant.
+    // Repli statique pour les modules qui n'ont que data.js (thème/mode seront écrasés au lancement).
+    return {
+      id: DAILY_LEVEL_ID, name: 'Course du Jour', theme: 'autoroute', diff: 'auto',
+      speed: 400, lines: 32, gapMin: 340, gapMax: 500, w: { dash: 0.5, band: 0.25, chevron: 0.25 },
+      pDouble: 0.25, cost: 0, daily: true, payoutAs: 8,
+    };
+  }
   return LEVELS.find((l) => l.id === n)
     || SPECIAL_LEVELS.find((l) => l.id === n)
     || (ENDLESS_LEVEL.id === n ? ENDLESS_LEVEL : null)

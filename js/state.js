@@ -24,6 +24,7 @@ export const app = {
   lbLevelFilter: 'all',
   lbSort: 'score',
   lbScope: 'all',
+  dailyLbFrom: 'screen-menu',
   lbFiltersLoaded: false,
   keyCapture: null,
   calib: null,

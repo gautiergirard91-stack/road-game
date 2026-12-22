@@ -1,6 +1,7 @@
 import { app } from './state.js';
 import { $, $$, on, escapeHtml, toast } from './dom.js';
 import { LEVELS, THEMES, SKINS, EFFECTS, DIFFICULTIES, CURRENCIES, WINDOWS, ACHIEVEMENTS, THEME_SHOP, ENDLESS_LEVEL, WEEKEND_LEVEL, WEEKLY_LEVEL, SPECIAL_LEVELS, PACKS, SOUND_PACKS } from './data.js';
+import { generateDailyTrack, utcDayKey, formatUtcCountdown } from './daily.js';
 import { Game, CAR_STYLE_LABEL, renderCarPreview, renderEffectPreview, renderThemePreview, renderPackPreview, renderSoundPreview } from './game.js';
 import * as store from './store.js';
 import { sfx, setEnabled, setMusicEnabled, unlockAudio, pauseAudio, resumeAudio, applySoundPack, setMusicCombo, musicComboForJudge, musicSting, musicVictory, scheduleLineBeat, clearLineBeats, musicKick, musicLineAnchor } from './audio.js';
@@ -143,6 +144,32 @@ export function updateDailyCard() {
     : `Défi du jour : ${lvl ? lvl.name : 'niveau ' + dc.levelId} — ${dc.label}`;
 }
 
+let dailyTick = 0;
+export function updateDailyTrackCard() {
+  const card = $('#daily-track-card');
+  if (!card) return;
+  const today = utcDayKey();
+  const track = generateDailyTrack(today);
+  const st = store.getDaily();
+  const dateEl = $('#daily-track-date');
+  const modEl = $('#daily-track-mod');
+  const themeEl = $('#daily-track-theme');
+  const countEl = $('#daily-track-count');
+  const bestEl = $('#daily-track-best');
+  const streakEl = $('#daily-track-streak');
+  if (dateEl) dateEl.textContent = today;
+  if (modEl) modEl.textContent = track.modifierName;
+  if (themeEl) themeEl.textContent = `${track.themeName} · ${track.speedLabel}`;
+  if (countEl) countEl.textContent = `⏱ ${formatUtcCountdown()}`;
+  if (bestEl) bestEl.textContent = st.todayBestScore > 0 ? `Record : ${st.todayBestScore}` : 'Record : —';
+  if (streakEl) streakEl.textContent = `🔥 ${st.streak || 0}`;
+  if (!dailyTick) {
+    dailyTick = setInterval(() => {
+      if (app.currentScreen === 'screen-menu') updateDailyTrackCard();
+    }, 1000);
+  }
+}
+
 export function show(id) {
   app.currentScreen = id;
   $$('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
@@ -150,6 +177,8 @@ export function show(id) {
   if (gc) gc.classList.toggle('hidden', id !== 'screen-game'); // v1.3.66 : canvas visible UNIQUEMENT en jeu (sinon sa dernière frame transparaît sous les menus)
   const hud = $('#hud');
   if (hud) hud.classList.toggle('hidden', id !== 'screen-game' || !!app.sharedReplay);
+  const laneBtns = $('#lane-btns');
+  if (laneBtns && id !== 'screen-game') laneBtns.classList.add('hidden');
   // la bannière de tutoriel ne s'affiche que si un tutoriel est réellement actif
   const tutBanner = $('#tut-banner');
   if (tutBanner) tutBanner.classList.toggle('hidden', id !== 'screen-game' || !app.tutActive);
@@ -157,6 +186,7 @@ export function show(id) {
     refreshStatus();
     updateWeekendBanner();
     updateDailyCard();
+    updateDailyTrackCard();
     updateTier();
   }
 }
@@ -361,4 +391,46 @@ export async function renderDuels() {
     el.innerHTML = '<div class="card-sub">Duels indisponibles (hors ligne ?)</div>';
   }
 }
+export async function renderDailyLeaderboard() {
+  const today = utcDayKey();
+  const track = generateDailyTrack(today);
+  const meta = $('#daily-lb-meta');
+  const src = $('#daily-lb-source');
+  const list = $('#daily-lb-list');
+  if (meta) meta.textContent = `${today} · ${track.themeName} · ${track.modifierName} · ${track.lines} lignes`;
+  if (list) list.innerHTML = '<div class="card-sub">Chargement…</div>';
+  try {
+    const top = await leaderboard.getDailyTop(today);
+    const st = leaderboard.getLbStatus();
+    if (src) {
+      src.textContent = st.source === 'firebase'
+        ? `${st.count} score(s) en ligne`
+        : (st.error ? `⚠ ${st.error}` : 'Classement local (hors ligne ou serveur indisponible)');
+    }
+    if (!list) return;
+    list.innerHTML = '';
+    const localBest = store.getDaily().todayBestScore;
+    if (!top.length) {
+      list.innerHTML = localBest > 0
+        ? `<div class="card lb-row"><span class="lb-rank">★</span><span class="lb-name">Toi (local)</span><span class="lb-score">${localBest}</span></div>`
+        : '<div class="card-sub">Aucun score pour aujourd\'hui — sois le premier !</div>';
+      return;
+    }
+    top.forEach((e, i) => {
+      const row = document.createElement('div');
+      row.className = 'card lb-row';
+      row.innerHTML = `<span class="lb-rank">${i + 1}</span><span class="lb-name">${escapeHtml(e.pseudo || 'Anonyme')}</span><span class="lb-score">${e.score}</span>`;
+      list.appendChild(row);
+    });
+  } catch {
+    if (src) src.textContent = 'Classement indisponible (hors ligne).';
+    if (list) {
+      const localBest = store.getDaily().todayBestScore;
+      list.innerHTML = localBest > 0
+        ? `<div class="card lb-row"><span class="lb-rank">★</span><span class="lb-name">Toi (local)</span><span class="lb-score">${localBest}</span></div>`
+        : '<div class="card-sub">Classement indisponible (hors ligne).</div>';
+    }
+  }
+}
+
 // v1.3.80 : #29 — infobulle « 0 ms » (schéma)

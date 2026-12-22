@@ -1,6 +1,7 @@
 import { app } from './state.js';
 import { $, $$, on, escapeHtml, toast } from './dom.js';
-import { LEVELS, THEMES, SKINS, EFFECTS, DIFFICULTIES, CURRENCIES, WINDOWS, ACHIEVEMENTS, THEME_SHOP, ENDLESS_LEVEL, WEEKEND_LEVEL, WEEKLY_LEVEL, SPECIAL_LEVELS, PACKS, SOUND_PACKS } from './data.js';
+import { LEVELS, THEMES, SKINS, EFFECTS, DIFFICULTIES, CURRENCIES, WINDOWS, ACHIEVEMENTS, THEME_SHOP, ENDLESS_LEVEL, WEEKEND_LEVEL, WEEKLY_LEVEL, SPECIAL_LEVELS, PACKS, SOUND_PACKS, DAILY_LEVEL_ID } from './data.js';
+import { dailyLevelForDate, dailyLevelMatchingSeed, utcDayKey, dailyHudLabel, generateDailyTrack } from './daily.js';
 import { Game, CAR_STYLE_LABEL, renderCarPreview, renderEffectPreview, renderThemePreview, renderPackPreview, renderSoundPreview } from './game.js';
 import * as store from './store.js';
 import { sfx, setEnabled, setMusicEnabled, unlockAudio, pauseAudio, resumeAudio, applySoundPack, setMusicCombo, musicComboForJudge, musicSting, musicVictory, scheduleLineBeat, clearLineBeats, musicKick, musicLineAnchor, playPerfectCombo, feverChime } from './audio.js';
@@ -88,7 +89,7 @@ export const TUT_LEVEL = { ...ENDLESS_LEVEL, id: 0, name: 'Tutoriel', speed: 230
 
 
 export function lessonFor(level) {
-  if (!level || level.endless || level.weekend || level.weekly) return null;
+  if (!level || level.endless || level.weekend || level.weekly || level.daily) return null;
   if (level.special) return null;
   if (level.id === 4 && !app.save.tutorialCross) return 'cross';
   if (level.id === 6 && !app.save.tutorialPermis) return 'permis';
@@ -226,7 +227,29 @@ on('btn-share', 'click', async () => { // v1.3.81 #18 : carte de score partageab
   }
 });
 
+function resolveDailyLevel(level, replayRep) {
+  if (!level || !(level.daily || level.id === DAILY_LEVEL_ID)) return level;
+  if (replayRep && Number.isFinite(Number(replayRep.seed))) {
+    return dailyLevelMatchingSeed(replayRep.seed, replayRep.dailyDate || utcDayKey());
+  }
+  return dailyLevelForDate(utcDayKey());
+}
+
+export function startDailyTrack(replayRep = null) {
+  startLevel(dailyLevelForDate(utcDayKey()), replayRep);
+}
+
+function clearTutorialOverlay() {
+  if (!app.tutActive) return;
+  app.tutActive = false;
+  app.tut = null;
+  const tutBanner = $('#tut-banner');
+  if (tutBanner) tutBanner.classList.add('hidden');
+}
+
 export function startLevel(level, replayRep = null) {
+  clearTutorialOverlay();
+  level = resolveDailyLevel(level, replayRep);
   app.currentLevel = level;
   const lockedMode = replayRep && replayRep.mode
     ? replayRep.mode
@@ -250,7 +273,7 @@ export function startLevel(level, replayRep = null) {
     }
   }
   $('#pause-overlay').classList.remove('active');
-  hudLevel.textContent = level.special ? `★ ${level.name}` : `${level.id}. ${level.name}`;
+  hudLevel.textContent = level.daily ? dailyHudLabel(generateDailyTrack(level.dailyDate || utcDayKey())) : (level.special ? `★ ${level.name}` : `${level.id}. ${level.name}`);
   if (replayRep) hudLevel.textContent = '▶ REPLAY · ' + hudLevel.textContent; // v1.3.79 : badge mode lecture
   if (app.save.training && !replayRep) hudLevel.textContent = '🎓 ENTRAÎNEMENT · ' + hudLevel.textContent; // v1.3.82 #1
   if (level.hideGuideLine && !replayRep) toast('Sans repère : juge les lignes à l’œil, sans la ligne d’aide.');
@@ -317,24 +340,26 @@ export async function onGameEnd(stats, level) {
   const isReplay = !!(app.game && app.game.replayPlay); // v1.3.79 : un replay ne renvoie RIEN au classement
   let replayHashHex = null; // v1.3.79 : hash du replay soumis avec les entrées (#30)
   if (stats.completed && !isReplay && app.game && app.game.replay) {
-    const rep = { seed: levelSeed(level.id, runMode), mode: runMode, lines: linesCount, score: stats.score, timeMs: stats.timeMs || 0, taps: (app.game.replay.taps || []).slice(0, 10000) };
+    const runSeed = Number.isFinite(Number(level.seed)) ? (Number(level.seed) >>> 0) : levelSeed(level.id, runMode);
+    const rep = { seed: runSeed, mode: runMode, lines: linesCount, score: stats.score, timeMs: stats.timeMs || 0, taps: (app.game.replay.taps || []).slice(0, 10000), dailyDate: level.dailyDate || undefined };
     replayHashHex = await replayHash(rep);
     rep.hash = replayHashHex;
     store.setReplay(runMode, level.id, rep); // v1.3.79 : replay local du meilleur run
     app.lastRun = { mode: runMode, levelId: level.id };
   }
   if (!isReplay && app.game && app.game.replay) { // v1.3.90 : historique des 10 dernières parties (menu 🎞 Replays)
-    store.pushReplay({ seed: levelSeed(level.id, runMode), mode: runMode, levelId: level.id, levelName: level.name, score: stats.score, timeMs: stats.timeMs || 0, completed: !!stats.completed, reason: stats.reason || '', lines: linesCount, taps: (app.game.replay.taps || []).slice(0, 10000), carId: app.save.skin || 'default', playerName: app.save.pseudo || 'Pilote', perfectCount: stats.perfects || 0, comboMax: stats.bestCombo || app.game.bestCombo || 0 });
+    const runSeed = Number.isFinite(Number(level.seed)) ? (Number(level.seed) >>> 0) : levelSeed(level.id, runMode);
+    store.pushReplay({ seed: runSeed, mode: runMode, levelId: level.id, levelName: level.name, score: stats.score, timeMs: stats.timeMs || 0, completed: !!stats.completed, reason: stats.reason || '', lines: linesCount, taps: (app.game.replay.taps || []).slice(0, 10000), carId: app.save.skin || 'default', playerName: app.save.pseudo || 'Pilote', perfectCount: stats.perfects || 0, comboMax: stats.bestCombo || app.game.bestCombo || 0, dailyDate: level.dailyDate || undefined });
     app.lastShareReplay = store.listReplays()[0];
   }
   const usedContinue = app.continuesThisRun > 0;
   const plausible = scoreIsPlausible(level, stats);
-  const firstClear = !!stats.completed && !store.getBest(runMode, level.id) && !store.isCleared(level.id);
+  const firstClear = !!stats.completed && !level.daily && !store.getBest(runMode, level.id) && !store.isCleared(level.id);
   const isRecord = !isReplay && !usedContinue && plausible ? store.setBest(runMode, level.id, stats.score) : false; // un replay, un continuer ou un score impossible ne deviennent pas le record
   const isTimeRecord = stats.completed && !isReplay ? store.setBestTime(runMode, level.id, stats.timeMs || 0) : false; // v1.3.77 + v1.3.90 : pas en replay
   if (!isReplay) store.addTotals({ runs: 1, perfects: stats.perfects, overtakes: stats.overtakes || 0 }); // v1.3.90
   // v1.3.17 : niveau "terminé" = partie complétée en entier (débloque l'achat du suivant)
-  if (stats.completed && !isReplay) store.markCleared(level.id); // v1.3.77 + v1.3.90
+  if (stats.completed && !isReplay && !level.daily) store.markCleared(level.id); // v1.3.77 + v1.3.90 ; Course du Jour hors campagne
   // v1.3.35 : étoiles du niveau (1 terminé / 2 si >=60% PARFAIT / 3 full parfait) — on garde le max
   const stars = stats.completed ? starsFor(stats) : 0;
   if (!isReplay && stars > (app.save.stars[level.id] || 0)) store.setStars(level.id, stars); // v1.3.90
@@ -363,7 +388,16 @@ export async function onGameEnd(stats, level) {
   // v1.3.71 : promesse d'envoi conservée pour ATTENDRE la fin de l'écriture avant de lire le rang
   let submitP = null;
   const scoreBoard = !isReplay && !usedContinue && plausible && canSubmitToLeaderboard(app.save);
-  if (scoreBoard) { // score en ligne : pas de continuer, pas de score impossible, aides déjà filtrées par canSubmitToLeaderboard
+  if (scoreBoard && level.daily) {
+    const day = level.dailyDate || utcDayKey();
+    submitP = leaderboard
+      .submitDailyScore(day, { pseudo: app.save.pseudo, uid: app.save.uid || '', score: stats.score, level: level.name, levelId: DAILY_LEVEL_ID, mode: runMode, date: Date.now(), day, avgMs: avgReaction(stats) ?? undefined, lines: linesCount, misses: stats.misses || 0, biasMs: biasReaction(stats) ?? undefined, hash: replayHashHex ?? undefined }, getAuthToken())
+      .then(() => {
+        const st2 = leaderboard.getLbStatus();
+        if (st2 && st2.writeError) toast(`⚠️ Envoi refusé : ${st2.writeError}`);
+      })
+      .catch(() => {});
+  } else if (scoreBoard) { // score en ligne : pas de continuer, pas de score impossible, aides déjà filtrées par canSubmitToLeaderboard
     // v1.3.19 : en speedrun le score est un temps -> pas de classement global (record local bestTime)
     submitP = leaderboard
       // v1.3.32 : uid + jeton -> règles RTDB vérifient uid == auth.uid (anti-usurpation)
@@ -388,7 +422,7 @@ export async function onGameEnd(stats, level) {
     else if (!app.save.uid) toast('🏆 Pour apparaître dans le classement, connecte Google depuis le bouton Classement — ce résultat y sera envoyé et lié à ton compte');
   }
   let submitSrP = null;
-  if (stats.completed && !isReplay && plausible && canSubmitToLeaderboard(app.save)) { // le chrono part même après un continuer : les +2 s sont dans le temps
+  if (stats.completed && !isReplay && !level.daily && plausible && canSubmitToLeaderboard(app.save)) { // le chrono part même après un continuer : les +2 s sont dans le temps
     // v1.3.31 : classement speedrun dédié (nœud /speedrun/<levelId>, temps en ms, tri croissant)
     submitSrP = leaderboard
       .submitSpeedrun(level.id, { pseudo: app.save.pseudo, uid: app.save.uid || '', timeMs: stats.timeMs || 0, level: level.name, levelId: level.id, mode: runMode, date: Date.now(), lines: linesCount, avgMs: avgReaction(stats) ?? undefined, misses: stats.misses || 0, score: stats.score, biasMs: biasReaction(stats) ?? undefined, hash: replayHashHex ?? undefined }, getAuthToken()) // v1.3.54 : mode réel ; v1.3.78 : champs de départage ; v1.3.79 : hash replay
@@ -468,6 +502,15 @@ export async function onGameEnd(stats, level) {
   if (!isReplay && coins > 0) { // v1.3.90
     store.addCoins(app.save.difficulty, coins);
     sfx.coin();
+  }
+  if (!isReplay && level.daily) {
+    store.noteDailyScore(stats.score);
+    if (stats.completed && !usedContinue) {
+      const dailyRes = store.finishDailyTrack(stats.score);
+      refreshCoins();
+      if (dailyRes.reward > 0) toast(`📅 Course du Jour terminée : +${dailyRes.reward} 🪙 · série 🔥 ${dailyRes.streak}`);
+      else toast(`📅 Course du Jour · série 🔥 ${dailyRes.streak}`);
+    }
   }
   $('#hud-coins').textContent = `${cur(app.save.difficulty).icon} ${store.getWallet(app.save.difficulty)}`;
   // défi du jour (même défi pour tous, dérivé de la date)
@@ -558,7 +601,7 @@ export async function onGameEnd(stats, level) {
     // v1.3.90 : plus de compte à rebours auto — avance manuelle via « ▶ Niveau suivant » (bouton) ou Niveaux/Menu
     if (isReplay) $('#over-title').textContent = '▶ Replay terminé';
     else {
-      const next = level.special ? SPECIAL_LEVELS.find((l) => l.prevSpecial === level.id) : LEVELS.find((l) => l.id === level.id + 1);
+      const next = level.daily ? null : (level.special ? SPECIAL_LEVELS.find((l) => l.prevSpecial === level.id) : LEVELS.find((l) => l.id === level.id + 1));
       const bn = $('#btn-over-next');
       if (bn) bn.classList.toggle('hidden', !(stats.completed && next));
     }
