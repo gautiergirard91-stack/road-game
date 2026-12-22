@@ -2,7 +2,7 @@ import { app } from './state.js';
 import { $, on, toast } from './dom.js';
 import { LEVELS, SPECIAL_LEVELS } from './data.js';
 import * as store from './store.js';
-import { sfx, setEnabled, setMusicEnabled, applySoundPack } from './audio.js';
+import { sfx, setEnabled, setMusicEnabled, applySoundPack, setAudioOffsetMs, stopRhythmGroove } from './audio.js';
 import { dailyChallenge, fmtTime } from './core.js';
 import * as leaderboard from './leaderboard.js';
 import * as cloudsave from './cloudsave.js';
@@ -45,6 +45,7 @@ window.addEventListener('error', (e) => {
 
 setEnabled(app.save.sound);
 applySoundPack(app.save.soundPack || 'default');
+setAudioOffsetMs(app.save.audioOffsetMs || 0);
 const loginBonus = store.touchLogin();
 if (loginBonus.reward > 0) {
   setTimeout(() => toast(`🔥 ${loginBonus.streak} jour${loginBonus.streak > 1 ? 's' : ''} de suite ! +${loginBonus.reward} 🪙`), 800);

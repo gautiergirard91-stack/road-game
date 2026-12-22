@@ -25,6 +25,7 @@ const defaults = () => ({
   leftHanded: false, // v1.3.82 #8 : mode gaucher (zones + swipes inversés)
   windowLevel: 'standard', // v1.3.82 #11 : 'standard' | 'large' | 'xlarge' — hors classement si != standard
   latencyOffsetMs: 0, // v1.3.82 #5 : calibration latence (locale, jamais envoyée) — hors classement si != 0
+  audioOffsetMs: 0, // v1.3.111 : décalage audio Bluetooth (−150..+150 ms), local, n'affecte pas le classement
   speedrun: false,
   verticalZones: false, // v1.3.76 : zones tactiles HAUT/BAS (défaut false = gauche/droite : gauche=AV ⬅, droite=AR ➡)
   sound: true,
@@ -110,6 +111,7 @@ function replayMap(v) {
         score: num(r.score, 0),
         timeMs: num(r.timeMs, 0),
         hash: str(r.hash, ''),
+        rhythm: r.rhythm === 1 || r.rhythm === true ? 1 : 0,
         taps: r.taps.slice(0, 10000).filter((t) => t && typeof t === 'object' && typeof t.t === 'number'),
       };
     }
@@ -146,6 +148,7 @@ function sanitize(s) {
   s.leftHanded = bool(s.leftHanded);
   s.windowLevel = ['standard', 'large', 'xlarge'].includes(s.windowLevel) ? s.windowLevel : 'standard';
   s.latencyOffsetMs = Math.max(-100, Math.min(100, num(s.latencyOffsetMs, 0)));
+  s.audioOffsetMs = Math.max(-150, Math.min(150, Math.round(num(s.audioOffsetMs, 0))));
   s.bigTargets = bool(s.bigTargets); // v1.3.80
   s.reduceAnims = bool(s.reduceAnims);
   s.reduceFx = bool(s.reduceFx);
@@ -425,6 +428,7 @@ export function pushReplay(rep) { // ajoute en tête, garde 10 max
     perfectCount: rep.perfectCount | 0,
     comboMax: rep.comboMax | 0,
     dailyDate: typeof rep.dailyDate === 'string' ? rep.dailyDate : undefined,
+    rhythm: rep.rhythm === 1 || rep.rhythm === true ? 1 : 0,
   };
   a.unshift(entry);
   while (a.length > 10) a.pop(); // v1.3.90 : 10 dernières parties max
@@ -441,6 +445,7 @@ export function setVibrate(on) { save.vibrate = on === undefined ? true : Boolea
 export function setLeftHanded(on) { save.leftHanded = Boolean(on); persist(); } // v1.3.82 #8
 export function setWindowLevel(v) { save.windowLevel = ['standard', 'large', 'xlarge'].includes(v) ? v : 'standard'; persist(); } // v1.3.82 #11
 export function setLatencyOffsetMs(ms) { save.latencyOffsetMs = Math.max(-100, Math.min(100, Math.round(Number(ms) || 0))); persist(); } // v1.3.82 #5
+export function setAudioOffsetMs(ms) { save.audioOffsetMs = Math.max(-150, Math.min(150, Math.round(Number(ms) || 0))); persist(); } // v1.3.111
 export function getMedal(mode, levelId) { return (save.medals || {})[bestKey(mode, levelId)] || 0; } // v1.3.81 #22
 export function setMedal(mode, levelId, m) { // garde la meilleure (1=or est le minimum)
   if (![1, 2, 3].includes(m)) return;

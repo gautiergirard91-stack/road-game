@@ -1,6 +1,6 @@
 # 🔔 BLOC DE RAPPEL — checklist de test après CHAQUE mise à jour
 
-> Version de référence : **v1.3.110**, cache **`roadtap-v116`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
+> Version de référence : **v1.3.111**, cache **`roadtap-v117`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
 
 ## 1. Arrêter l'ancien serveur
 
@@ -19,7 +19,17 @@ python3 -m http.server 8080
 
 `http://localhost:8080` puis **Ctrl+Shift+R** (obligatoire après un bump de `CACHE`). Téléphone (même Wi-Fi) : `http://<IP-du-PC>:8080`.
 
-## 4. Checklist v1.3.110 (~10 min)
+## 4. Checklist v1.3.111 (~10 min)
+
+### Sprint 7 — Synchronisation BPM réelle
+- [ ] Niveau 1 : groove audible, kick sur les temps, PARFAIT aligné avec le beat
+- [ ] Pause / onglet caché / menu : le groove s’arrête ; reprise propre
+- [ ] Paramètres → Avancé : **Décalage audio (Bluetooth)** −150…+150 ms, persisté
+- [ ] Effets visuels réduits : plus de pulse sur la ligne de jugement
+- [ ] Ancien replay / fantôme : toujours jouable
+- [ ] Ctrl+Shift+R après bump `roadtap-v117`
+
+## 4bis. Checklist v1.3.110 (~10 min)
 
 ### Sprint 6 — Défis fantômes
 - [ ] Ancien lien `?replay=` : sélecteur **Regarder le replay** / **👻 Affronter ce fantôme**

@@ -21,6 +21,7 @@ export function shareableRunFrom(rep, extras = {}) {
     carId: extras.carId || rep.carId || app.save.skin || 'default',
     playerName: extras.playerName || rep.playerName || app.save.pseudo || 'Pilote',
     completed: extras.completed ?? rep.completed ?? true,
+    rhythm: extras.rhythm ?? rep.rhythm ?? 0,
     taps: rep.taps,
   };
 }

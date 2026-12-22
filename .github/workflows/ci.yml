@@ -37,5 +37,7 @@ jobs:
         run: node tests/sprint5.test.mjs
       - name: Sprint 6 (défis fantômes)
         run: node tests/sprint6.test.mjs
+      - name: Sprint 7 (synchronisation BPM réelle)
+        run: node tests/sprint7.test.mjs
       - name: Audit statique (IDs HTML↔JS, imports↔exports, assets SW, manifest)
         run: node tools/audit.mjs

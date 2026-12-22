@@ -54,6 +54,8 @@ Hors `LEVELS` : Survie ∞ (id 99, vitesse 300, génération qui continue), Week
 
 **Course du Jour** (v1.3.109) : piste mondiale seedée par `YYYY-MM-DD` UTC. Thème, longueur, vitesse, pattern et modificateur (`Classique`, `Sans repère`, `Rythme+`) identiques pour tous. Complétion : +120 🪙 une fois par jour, série 🔥. Classement `/dailyLeaderboard/<date>`.
 
+**Synchronisation BPM** (v1.3.111) : chaque palier a un tempo musical (Auto école 102–112, Permis A 116–128, Pilote 130–145). Les arrivées de lignes sont calées sur la grille ; le groove WebAudio est schedulé en lookahead. Course du Jour : BPM déterministe depuis la seed. Survie : le BPM monte par paliers. Décalage Bluetooth dans Paramètres → Avancé.
+
 **Défi fantôme** (v1.3.110) : un replay partagé (`?replay=` ou `?challenge=`) peut être regardé ou affronté. Le fantôme rejoue les taps de l’ami sur la même seed ; le score live se compare au tien. Cosmétique / social uniquement, aucun avantage de gameplay.
 
 ## 📊 Simulation d'équilibrage
