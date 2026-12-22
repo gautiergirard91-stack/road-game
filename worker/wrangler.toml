@@ -1,0 +1,45 @@
+# Road Tap Racer — API Worker (anti-triche + Play Billing)
+# Déploiement : voir worker/README.md
+# Format ES modules (export default { fetch }).
+
+name = "roadtap-api"
+main = "src/index.js"
+compatibility_date = "2026-12-22"
+workers_dev = true
+upload_source_maps = true
+
+# Route production (décommenter APRÈS avoir créé le hostname api.roadtap.uk
+# dans Cloudflare — Custom Domain du Worker, enregistrement DNS proxied / orange) :
+# [[routes]]
+# pattern = "api.roadtap.uk/*"
+# zone_name = "roadtap.uk"
+
+[observability]
+enabled = true
+
+  [observability.logs]
+  enabled = true
+
+  [observability.traces]
+  enabled = true
+  head_sampling_rate = 0.05
+
+# Variables non secrètes (surchargeables dans le dashboard).
+# ENV=dev autorise CORS depuis http://localhost:* et http://127.0.0.1:* .
+[vars]
+ENV = "production"
+FIREBASE_DB_URL = "https://realtime-database-5fd49-default-rtdb.europe-west1.firebasedatabase.app"
+
+# Secrets (JAMAIS dans ce fichier ni dans git) :
+#   npx wrangler secret put FIREBASE_SERVICE_ACCOUNT_JSON
+#   npx wrangler secret put GOOGLE_PLAY_SERVICE_ACCOUNT_JSON
+# FIREBASE_DB_URL peut aussi être un secret si tu préfères ne pas le laisser en vars.
+# Sans ces secrets, /api/health et la validation anti-triche restent disponibles ;
+# l'écriture RTDB et /api/billing/verify répondent alors 503.
+
+[env.dev]
+name = "roadtap-api-dev"
+
+  [env.dev.vars]
+  ENV = "dev"
+  FIREBASE_DB_URL = "https://realtime-database-5fd49-default-rtdb.europe-west1.firebasedatabase.app"
