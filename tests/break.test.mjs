@@ -1746,10 +1746,10 @@ console.log('BB. v1.3.78 : mesure au dernier tap + départage des égalités + a
     const rules = JSON.parse(fsB2.readFileSync(new URL('../database.rules.json', import.meta.url), 'utf8')).rules;
     const wS = rules.scores['$mode']['$id']['.write'];
     const wR = rules.speedrun['$level']['$id']['.write'];
-    ok("rules scores : hasChildren exige 'lines' + score <= lines*250 + hash 64 hex optionnel + avgMs/biasMs/misses bornés",
-      wS.includes("'lines'") && wS.includes("newData.child('score').val() <= newData.child('lines').val() * 250") && wS.includes("matches(/^[0-9a-f]{64}$/)") && wS.includes("'biasMs'"));
-    ok("rules speedrun : hasChildren exige 'lines' + timeMs >= lines*400 (borne basse anti-bot) + score <= lines*250 si présent",
-      wR.includes("'lines'") && wR.includes("newData.child('timeMs').val() >= newData.child('lines').val() * 400") && wR.includes("newData.child('score').val() <= newData.child('lines').val() * 250"));
+    ok("rules scores : hasChildren exige 'lines' + score <= lines*600 + hash 64 hex optionnel + avgMs/biasMs/misses bornés",
+      wS.includes("'lines'") && wS.includes("newData.child('score').val() <= newData.child('lines').val() * 600") && wS.includes("matches(/^[0-9a-f]{64}$/)") && wS.includes("'biasMs'"));
+    ok("rules speedrun : hasChildren exige 'lines' + timeMs >= lines*400 (borne basse anti-bot) + score <= lines*600 si présent",
+      wR.includes("'lines'") && wR.includes("newData.child('timeMs').val() >= newData.child('lines').val() * 400") && wR.includes("newData.child('score').val() <= newData.child('lines').val() * 600"));
     ok("rules : !data.exists() + auth.uid conservés (audit §12) sur scores et speedrun", wS.includes('!data.exists()') && wS.includes('auth.uid') && wR.includes('!data.exists()') && wR.includes('auth.uid'));
   }
 
