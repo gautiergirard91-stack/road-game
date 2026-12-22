@@ -14,6 +14,7 @@ import { logEvent } from './analytics.js';
 import { VERSION } from './config.js';
 import { startLevel } from './session.js';
 import { show } from './ui-progress.js';
+import { shareReplayRun, shareableRunFrom } from './replay-share.js';
 
 on('btn-replay', 'click', () => { // v1.3.79 : rejoue le meilleur run enregistré (mode lecture, hors classement)
   if (!app.lastRun) return;
@@ -58,6 +59,15 @@ export function renderReplays() {
       sfx.click();
       startLevel(lvl, r); // v1.3.90 : r sert de replayPlay (taps rejoués à leur instant)
     });
+    const share = document.createElement('button');
+    share.className = 'btn small';
+    share.textContent = '🔗';
+    share.title = 'Partager le lien du replay';
+    share.addEventListener('click', () => {
+      const packed = shareableRunFrom(r);
+      if (!packed) { toast('⚠️ Ce replay n’a pas de taps enregistrés'); return; }
+      shareReplayRun(packed);
+    });
     const dl = document.createElement('button');
     dl.className = 'btn small';
     dl.textContent = '💾';
@@ -69,6 +79,7 @@ export function renderReplays() {
     del.title = 'Supprimer ce replay';
     del.addEventListener('click', () => { store.deleteReplay(r.id); sfx.click(); renderReplays(); });
     row.appendChild(watch);
+    row.appendChild(share);
     row.appendChild(dl);
     row.appendChild(del);
     el.appendChild(row);

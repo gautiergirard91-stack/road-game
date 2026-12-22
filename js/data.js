@@ -50,7 +50,7 @@ export const THEMES = {
     road: '#2a3550', edge: '#c00', line: '#ffffff', lineEdge: '#500', centerLine: '#0a0',
   },
   ete: {
-    id: 'ete', name: '🏖️ Été', scenery: 'buildings', night: false,
+    id: 'ete', name: '🏖️ Été', scenery: 'palms', night: false,
     skyTop: '#4fc3f7', skyBottom: '#fff9c4', shoulder: '#f4d47c',
     road: '#5a6270', edge: '#fff59d', line: '#ffffff', lineEdge: '#8a7b00', centerLine: '#ff9800',
   },

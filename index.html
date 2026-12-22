@@ -45,6 +45,17 @@
     <button id="tut-quit" class="btn secondary">✖ Quitter le tutoriel</button>
   </div>
 
+  <div id="replay-chrome" class="hidden">
+    <div id="replay-banner">Replay</div>
+    <div id="replay-controls">
+      <button class="btn small" id="btn-rp-play" aria-label="Lecture / pause">Pause</button>
+      <button class="btn small" id="btn-rp-restart" aria-label="Recommencer le replay">Restart</button>
+      <button class="btn small" id="btn-rp-speed" aria-label="Vitesse">1×</button>
+      <input id="rp-progress" type="range" min="0" max="1000" value="0" aria-label="Progression du replay">
+      <button class="btn small" id="btn-rp-playlevel">Jouer ce niveau</button>
+    </div>
+  </div>
+
   <div id="hud" class="hidden">
     <div id="hud-score">0</div>
     <div id="hud-combo"></div>
@@ -223,7 +234,7 @@
       <h2>🎞 Replays</h2>
       <div class="coins-display">🪙 0</div>
     </header>
-    <p class="card-sub">Tes 10 dernières parties — regarde-les (▶) ou télécharge-les sur ton PC (💾 .json).</p>
+    <p class="card-sub">Tes 10 dernières parties — regarde-les (▶), partage le lien (🔗) ou télécharge le .json (💾).</p>
     <div id="replays-list" class="cards"></div>
   </section>
 
@@ -293,6 +304,7 @@
       <div id="over-coins" class="coins-earned"></div>
       <div id="over-rank" class="card-sub"></div> <!-- v1.3.70 : place au classement avec le score/temps du run -->
       <button id="btn-replay" class="btn small hidden">▶ Voir mon replay</button> <!-- v1.3.79 : rejoue le meilleur run (mode lecture, hors classement) -->
+      <button id="btn-share-replay" class="btn">🔗 Partager le replay</button>
       <button id="btn-share" class="btn secondary">📤 Partager mon score</button> <!-- v1.3.81 #18 : carte de score partageable -->
       <button class="btn big hidden" id="btn-over-next">▶ Niveau suivant</button> <!-- v1.3.90 : avance MANUELLE (le compte à rebours auto est supprimé) -->
       <button class="btn big" id="btn-retry">↻ Rejouer</button>

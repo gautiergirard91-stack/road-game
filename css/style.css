@@ -1224,3 +1224,47 @@ html[data-textsize='large'] body { font-size: 19px; }
   font-size: 14px;
   font-weight: 700;
 }
+
+#replay-chrome {
+  position: fixed;
+  top: calc(8px + env(safe-area-inset-top));
+  left: 8px;
+  right: 8px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+#replay-chrome.hidden { display: none !important; }
+#replay-banner {
+  pointer-events: none;
+  background: rgba(13, 18, 38, 0.88);
+  border: 1px solid rgba(84, 240, 255, 0.35);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+#replay-controls {
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  background: rgba(13, 18, 38, 0.82);
+  border-radius: 12px;
+  padding: 8px;
+}
+#rp-progress {
+  flex: 1 1 120px;
+  min-width: 90px;
+  accent-color: #54f0ff;
+}
+#btn-rp-playlevel {
+  background: #ffd54a;
+  color: #0d1226;
+  font-weight: 800;
+}
