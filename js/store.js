@@ -62,6 +62,7 @@ const defaults = () => ({
   friendRequestsOut: {}, // v1.3.86 : demandes d'amis envoyées — { toUid: { pseudo, date } } (statut relu côté serveur)
   bigTargets: false, // v1.3.80 : #6 gros doigts — zones 60/40 + seuil de swipe 25 px
   reduceAnims: false, // v1.3.80 : #15 animations réduites (photosensibilité) — pas de shake/particules/flash
+  reduceFx: false, // v1.3.108 : effets visuels réduits (shake + flash Fever)
   highContrast: false, // v1.3.80 : #16 thème contraste élevé (fond noir, lignes blanches)
   textSize: 'medium', // v1.3.80 : #17 'small' | 'medium' | 'large'
   hitMarker: false, // v1.3.80 : #27 flash de la ligne au moment 0 ms — HORS classement (aids)
@@ -145,6 +146,7 @@ function sanitize(s) {
   s.latencyOffsetMs = Math.max(-100, Math.min(100, num(s.latencyOffsetMs, 0)));
   s.bigTargets = bool(s.bigTargets); // v1.3.80
   s.reduceAnims = bool(s.reduceAnims);
+  s.reduceFx = bool(s.reduceFx);
   s.highContrast = bool(s.highContrast);
   s.textSize = ['small', 'medium', 'large'].includes(s.textSize) ? s.textSize : 'medium';
   s.hitMarker = bool(s.hitMarker);
@@ -363,6 +365,7 @@ export function setSpeedrun(on) {
 // v1.3.76 : zones de tap verticales haut/bas (défaut = gauche/droite)
 export function setBigTargets(on) { save.bigTargets = Boolean(on); persist(); } // v1.3.80 #6
 export function setReduceAnims(on) { save.reduceAnims = Boolean(on); persist(); } // v1.3.80 #15
+export function setReduceFx(on) { save.reduceFx = Boolean(on); persist(); } // v1.3.108
 export function setHighContrast(on) { save.highContrast = Boolean(on); persist(); } // v1.3.80 #16
 export function setTextSize(v) { save.textSize = ['small', 'medium', 'large'].includes(v) ? v : 'medium'; persist(); } // v1.3.80 #17
 export function setHitMarker(on) { save.hitMarker = Boolean(on); persist(); } // v1.3.80 #27 (hors classement)

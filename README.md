@@ -2,7 +2,7 @@
 
 Jeu d'arcade de rythme **façon Piano Tiles** : une voiture roule sur une route et le joueur tape au moment où les **roues atteignent une ligne blanche**. Jugement PARFAIT / BIEN / OK, combo sur PARFAIT, score et chrono.
 
-Version courante : **v1.3.107** (`js/config.js`), cache service worker **`roadtap-v113`**, sonde `version.json` = `1.3.107`.
+Version courante : **v1.3.108** (`js/config.js`), cache service worker **`roadtap-v114`**, sonde `version.json` = `1.3.108`.
 
 Le jeu est une **PWA** vanilla (HTML5 Canvas 2D + modules ES, zéro dépendance, zéro build) : jouable dans un navigateur moderne, installable, hors ligne après le premier chargement. Hébergé sur [https://roadtap.uk](https://roadtap.uk). Publiable sur Google Play via TWA une fois les Digital Asset Links finalisés.
 
@@ -12,6 +12,7 @@ On **joue sans compte et sans pseudo**. Le classement en ligne et la sauvegarde 
 
 - **Mode unique** (depuis v1.3.77) : score + chrono. Raté = **+0,5 s**. Continuer = **+2 s** (un bouton, pas de pièces, pas de pub). Une partie qui a utilisé Continuer n’envoie pas le score et ne valide pas le défi du jour ; le chrono compte les +2 s.
 - **Jugement** : PARFAIT ±45 ms, BIEN ±100 ms, OK ±160 ms. Combo uniquement sur PARFAIT (plafond ×3). Points de base : 100 / 60 / 25.
+- **Mode Fever** (v1.3.108) : jauge PARFAIT/BIEN/RATÉ ; à 100 %, 7,5 s de bonus ×1.5 sur les hits de ligne. Les pièces restent sur le score de base.
 - **Vies** : 3 ❤️ en Auto école, 5 en Permis A / Pilote. Ligne manquée **ou clic dans le vide** = −1 ❤️. Au dernier raté : overlay Continuer / Recommencer / Abandonner. Au **premier** game over, un bouton propose l’entraînement (vies infinies, hors classement).
 - **Difficulté collée au palier** : niveaux 1–5 Auto école (tap partout), 6–10 Permis A (chaque ligne deux fois, essieux AV/AR), 11–15 Pilote (voies manuelles). Le sélecteur de difficulté ne change que la **Survie ∞**.
   - **Auto école** : tap n'importe où.

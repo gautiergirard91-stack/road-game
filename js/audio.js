@@ -95,6 +95,11 @@ export function tapFreq(combo) {
   const c = Number.isFinite(combo) ? Math.max(0, combo) : 0;
   return Math.round(300 * Math.pow(2, Math.min(c, 24) / 12)); // 300 Hz -> 1200 Hz max
 }
+// v1.3.108 : montée harmonique douce sur les PARFAIT consécutifs, plafonnée à 12
+export function perfectHarmonicFreq(combo) {
+  const c = Number.isFinite(combo) ? Math.max(0, combo) : 0;
+  return Math.round(880 * Math.pow(2, Math.min(c, 12) / 24));
+}
 export function musicLayers(combo) {
   const i = comboIntensity(combo);
   return { kick: i > 0.05, hat8: i > 0.25, snare: i > 0.45, bass: i > 0.2, pad: i > 0.4, arp: i > 0.6, hat16: i > 0.8 };
@@ -394,6 +399,20 @@ export function musicVictory() {
   } catch {
     /* audio indisponible */
   }
+}
+
+export function playPerfectCombo(combo) {
+  sfx.perfect();
+  const f = perfectHarmonicFreq(combo);
+  tone(f * 1.5, 0.11, 'sine', 0.07, 0.02);
+  tone(f * 2, 0.09, 'triangle', 0.04, 0.045);
+}
+
+export function feverChime() {
+  tone(523.25, 0.1, 'triangle', 0.16);
+  tone(783.99, 0.14, 'sine', 0.14, 0.06);
+  tone(1046.5, 0.2, 'sine', 0.12, 0.12);
+  tone(1318.5, 0.16, 'triangle', 0.08, 0.18);
 }
 
 export const sfx = {

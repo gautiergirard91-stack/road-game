@@ -621,6 +621,13 @@ canvas.swatch.snd-preview {
   pointer-events: none;
 }
 
+#hud-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 90px;
+}
+
 #hud-score {
   font-size: 30px;
   font-weight: 800;
@@ -629,11 +636,48 @@ canvas.swatch.snd-preview {
   min-width: 90px;
 }
 
+#hud-fever {
+  width: 104px;
+  pointer-events: none;
+}
+#hud-fever-label {
+  min-height: 14px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #ffd54a;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+}
+#hud-fever-track {
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(8, 12, 28, 0.55);
+  overflow: hidden;
+  border: 1px solid rgba(255, 213, 74, 0.35);
+}
+#hud-fever-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #54f0ff, #ffd54a);
+  border-radius: 99px;
+}
+#hud-fever.fever-on #hud-fever-fill {
+  background: linear-gradient(90deg, #ffd54a, #fff4c2);
+}
+#hud-fever.fever-on #hud-fever-label {
+  color: #fff4c2;
+}
+
 #hud-combo {
-  font-size: 22px;
+  font-size: 18px;
   font-weight: 800;
   color: #ffd54a;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  white-space: nowrap;
+  padding-top: 6px;
+}
+@media (min-width: 420px) {
+  #hud-combo { font-size: 22px; }
 }
 
 #hud-right {
@@ -1231,6 +1275,9 @@ canvas.swatch.garage-preview {
 /* --- v1.3.80 : accessibilité (#15/#17/#19/#29) --- */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 body.reduce-anims *, body.reduce-anims *::before, body.reduce-anims *::after { transition: none !important; animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  body *, body *::before, body *::after { transition: none !important; animation: none !important; }
+}
 html[data-textsize='small'] body { font-size: 13px; }
 html[data-textsize='large'] body { font-size: 19px; }
 .modal { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: flex; align-items: center; justify-content: center; z-index: 60; padding: 16px; }

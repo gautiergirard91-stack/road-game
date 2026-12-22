@@ -2,7 +2,7 @@
 
 **Règle d'or** : aucun achat ne donne d'avantage en jeu (pas de niveaux, vies, points, power-ups achetables). Le gameplay reste identique pour tous.
 
-État du code **v1.3.107** : aucune pub. Achats in-app **cosmétiques uniquement** via Google Play Billing (TWA Android). Économie de pièces inchangée pour les 29 voitures gratuites.
+État du code **v1.3.108** : aucune pub. Achats in-app **cosmétiques uniquement** via Google Play Billing (TWA Android). Économie de pièces inchangée pour les 29 voitures gratuites.
 
 ## Revenus actuels (gratuits, en jeu)
 

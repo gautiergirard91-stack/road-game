@@ -46,7 +46,9 @@ Hors `LEVELS` : Survie ∞ (id 99, vitesse 300, génération qui continue), Week
 
 **Règles communes** : PARFAIT ±45 / BIEN ±100 / OK ±160 ms ; combo ×(1 + 0,05·combo, max ×3) **uniquement sur PARFAIT de ligne** ; raté = −1 ❤️ et **+0,5 s** ; dernier raté = Continuer **+2 s** (hors classement). Mode unique score + chrono. Dépassement Pilote : points + vitesse, combo inchangé. Bloqué dans le trafic : −1 ❤️.
 
-**Gains** (`coinsForResult`, v1.3.105) : `round(score/14) + 1×PARFAIT + (terminé ? 40+8×min(id,15) : 0)` + bonus full PARFAIT `90+20×min(id,15)`. Premier clear : `60+12×min(id,15)`. Week-end : ×2. Bonus réaction possible ensuite. Les ids 100 et 900 utilisent le plafond 15.
+**Gains** (`coinsForResult`, v1.3.105) : `round(score/14) + 1×PARFAIT + (terminé ? 40+8×min(id,15) : 0)` + bonus full PARFAIT `90+20×min(id,15)`. Premier clear : `60+12×min(id,15)`. Week-end : ×2. Bonus réaction possible ensuite. Les ids 100 et 900 utilisent le plafond 15. v1.3.108 : le Mode Fever multiplie le **score** des hits de ligne (×1.5) ; les pièces restent calculées sur le score de base.
+
+**Mode Fever** (v1.3.108) : jauge 0..100 (PARFAIT +14, BIEN +4, RATÉ −18). À 100 %, Fever 7,5 s avec drain linéaire. Reset à chaque run.
 
 **Rétention** : 27 succès, records, défi du jour, quêtes hebdo, streak, saison, classement, 10 replays locaux. Tutoriel : 3 gestes puis leçons aux niveaux 4, 6 et 11.
 
