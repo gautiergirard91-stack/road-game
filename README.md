@@ -73,6 +73,7 @@ MENTIONS_LEGALES.md / mentions-legales.html  Mentions légales (https://roadtap.
 tests/                   core, smoke, tutorial, break, auth, appcheck
 tools/                   audit.mjs, make_icons.py, make_store_assets.mjs, balance_sim.mjs
 store/                   Pack Google Play (icône, bannière, captures, fiche FR)
+android/                 Projet TWA Bubblewrap (`uk.roadtap.game`) + guide Play
 ```
 
 ## ▶️ Lancer en local
@@ -98,7 +99,7 @@ Le jeu reste un site ; un AAB TWA l’ouvre en plein écran. Compte Play Console
 
 Dépôt déjà en place : `CNAME` = `roadtap.uk`, `.nojekyll`, Pages sur `main` / racine, DNS Cloudflare CNAME `@` → `gautiergirard91-stack.github.io` en **DNS only**. `.well-known/assetlinks.json` et la copie racine `assetlinks.json` utilisent `uk.roadtap.game`. Seule l’URL `https://roadtap.uk/.well-known/assetlinks.json` sert à la TWA. L’empreinte SHA-256 est encore `REMPLACER_PAR_L_EMPREINTE_SHA256_DE_LA_CLE_DE_SIGNATURE` — à remplacer avec la clé Play, jamais une valeur inventée.
 
-Bubblewrap : `bubblewrap init --manifest https://roadtap.uk/manifest.webmanifest` (application ID `uk.roadtap.game`) puis `bubblewrap build`. Fiche store : `https://roadtap.uk/privacy.html` + `cgu.html` + `mentions-legales.html`, pas de pub, pas d’achat in-app. Contact public : `contact@roadtap.uk`. Éditeur anonyme LCEN (`docs/LEGAL.md`).
+Projet TWA prêt : `android/` (Bubblewrap, package `uk.roadtap.game`). Guide pas à pas (keystore, AAB local ou GitHub Actions, Play Console, SHA-256, tests sans téléphone) : [`android/RELEASE_PLAY_STORE.md`](android/RELEASE_PLAY_STORE.md). Fiche store : `https://roadtap.uk/privacy.html` + `cgu.html` + `mentions-legales.html`, pas de pub, pas d’achat in-app. Contact public : `contact@roadtap.uk`. Éditeur anonyme LCEN (`docs/LEGAL.md`).
 
 Mises à jour web : bumper `VERSION` (`js/config.js`), `CACHE` (`sw.js`, `roadtap-vN` +1) et `version.json`, puis pousser. Rebuild TWA seulement si manifest/domaine change.
 
