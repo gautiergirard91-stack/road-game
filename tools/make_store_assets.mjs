@@ -676,6 +676,70 @@ async function captureGameplay(page, origin, levelId, rawName) {
   `);
 }
 
+async function capturePiloteOvertake(page, origin, rawName) {
+  await prepareGamePage(page, origin, { width: 765, height: 1360, dpr: 1080 / 765 });
+  await page.evaluate(`
+    (async () => {
+      const { LEVELS } = await import('/js/data.js');
+      const { openLevel } = await import('/js/session.js');
+      openLevel(LEVELS.find((l) => l.id === 11));
+    })()
+  `);
+  await waitFor(page, `document.getElementById('hud') && !document.getElementById('hud').classList.contains('hidden')`);
+  await startAutoTap(page);
+  await waitFor(
+    page,
+    `(() => {
+      const g = window.__rtr && window.__rtr.game;
+      if (!g || !g.running || g.mode !== 'pilote') return false;
+      if (g.carXFrac < 0.55) return false;
+      return (g.sameDir || []).some((c) => {
+        if (c.overtaken) return false;
+        const sy = g.wheelY + g.distance - c.p;
+        return sy > g.wheelY - 280 && sy < g.wheelY + 40;
+      });
+    })()`,
+    20000
+  );
+  await page.evaluate(`window.__rtr.game.swipeLeft()`);
+  await waitFor(
+    page,
+    `(() => {
+      const overlay = document.getElementById('continue-overlay');
+      if (overlay && overlay.classList.contains('active')) return false;
+      const g = window.__rtr && window.__rtr.game;
+      if (!g || !g.running || g.paused) return false;
+      if (g.carXFrac > 0.42) return false;
+      const target = (g.sameDir || []).find((c) => c.overtaken);
+      if (!target) return false;
+      const sy = g.wheelY + g.distance - target.p;
+      const alongside = sy > g.wheelY - 80 && sy < g.wheelY + 190;
+      const bonus = (g.popups || []).some((p) => /DÉPASSEMENT/.test(p.text) && p.life > 0.35);
+      return alongside && bonus;
+    })()`,
+    4000
+  );
+  await setViewport(page, 765, 1360, 1080 / 765);
+  await page.evaluate(`
+    (() => {
+      const g = window.__rtr && window.__rtr.game;
+      if (!g) return;
+      g.paused = true;
+      g.popups = (g.popups || []).filter((p) => /DÉPASSEMENT/.test(p.text));
+      if (typeof g.render === 'function') g.render();
+    })()
+  `);
+  await sleep(60);
+  fs.writeFileSync(path.join(RAW, rawName), await page.screenshot());
+  await stopAutoTap(page);
+  await page.evaluate(`
+    (() => {
+      const g = window.__rtr && window.__rtr.game;
+      if (g) g.running = false;
+    })()
+  `);
+}
+
 async function captureUi(page, origin, rawName, setupExpr, readyExpr) {
   await prepareGamePage(page, origin);
   await page.evaluate(setupExpr);
@@ -802,13 +866,34 @@ async function copyArtifacts() {
   }
 }
 
+async function rebuildShot03(page, origin) {
+  if (!fs.existsSync(path.join(RAW, 'tier-auto.png')) || !fs.existsSync(path.join(RAW, 'tier-permis.png'))) {
+    throw new Error('tranches Auto école / Permis A manquantes');
+  }
+  await capturePiloteOvertake(page, origin, 'tier-pilote.png');
+  page._origin = origin;
+  await renderHtmlPng(page, tiersHtml(origin), 1080, 1920, path.join(SHOTS, '03-niveaux-survie.png'));
+  fs.copyFileSync(path.join(SHOTS, '03-niveaux-survie.png'), path.join(RAW, '03-niveaux-survie.png'));
+  assertPng(path.join(RAW, 'tier-pilote.png'), 1080, 1920, 4 * 1024 * 1024);
+  assertPng(path.join(SHOTS, '03-niveaux-survie.png'), 1080, 1920);
+  fs.mkdirSync(ARTIFACTS, { recursive: true });
+  fs.copyFileSync(path.join(SHOTS, '03-niveaux-survie.png'), path.join(ARTIFACTS, '03-niveaux-survie.png'));
+}
+
 async function main() {
   fs.mkdirSync(RAW, { recursive: true });
+  const only03 = process.argv.includes('--only-03');
   const { server, origin } = await startStaticServer();
   const chrome = await launchChrome();
   const { page } = chrome;
   page._origin = origin;
   try {
+    if (only03) {
+      console.log('→ capture Pilote : dépassement');
+      await rebuildShot03(page, origin);
+      console.log('OK 03-niveaux-survie.png');
+      return;
+    }
     console.log('→ icône 512');
     await renderHtmlPng(page, iconHtml(origin), 512, 512, path.join(STORE, 'icon-512.png'));
 
@@ -824,7 +909,7 @@ async function main() {
     console.log('→ tranches de difficulté');
     await captureGameplay(page, origin, 1, 'tier-auto.png');
     await captureGameplay(page, origin, 6, 'tier-permis.png');
-    await captureGameplay(page, origin, 11, 'tier-pilote.png');
+    await capturePiloteOvertake(page, origin, 'tier-pilote.png');
 
     console.log('→ capture défis');
     await captureUi(
