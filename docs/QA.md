@@ -1,6 +1,6 @@
 # ✅ Assurance qualité
 
-> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.111** (`CACHE` `roadtap-v117`, `version.json` `1.3.111`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.111 restent décochées tant que la QA appareil n’a pas été faite.
+> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.112** (`CACHE` `roadtap-v118`, `version.json` `1.3.112`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.112 restent décochées tant que la QA appareil n’a pas été faite.
 
 ## Processus de test
 
@@ -18,6 +18,7 @@
    - `node tests/sprint5.test.mjs` — Sprint 5 Course du Jour mondiale
    - `node tests/sprint6.test.mjs` — Sprint 6 défis fantômes
    - `node tests/sprint7.test.mjs` — Sprint 7 synchronisation BPM réelle
+   - `node tests/sprint8.test.mjs` — Sprint 8 Passe de Route / saisons cosmétiques
    - `node tools/audit.mjs` — IDs HTML↔JS, imports, assets SW, manifest, secrets, `version.json` == `VERSION`
 2. **Checklist manuelle** : `TESTING.md` (bloc de rappel après chaque mise à jour).
 3. **Tests appareils** : au minimum 1 Android (Chrome) + 1 iPhone (Safari) + 1 desktop, en portrait, avec et sans service worker (hors ligne).
@@ -1015,3 +1016,17 @@ Ouvrir une issue GitHub avec : comportement attendu / observé, appareil + navig
 - [ ] Effets visuels réduits : pulse désactivé.
 - [ ] Anciens liens `?replay=` toujours lisibles.
 - [ ] CI : sprint7 + audit.
+
+## v1.3.112 — Sprint 8 saisons cosmétiques (Passe de Route)
+
+- Saison mensuelle UTC `YYYY-MM` : 12 thèmes (Hiver Polaire, Côte d’Azur, Désert Solaire, Autoroute d’Automne, Néon Tokyo…).
+- 15 paliers d’XP gagnés en jouant (clear, PARFAIT, Fever, Course du Jour, défi fantôme). Voie Gratuite + Voie Supporter (Pack Supporter).
+- Réclamer / Tout réclamer idempotents. Rollover mensuel : XP et claims du mois reset, cosmétiques déjà obtenus conservés.
+- SW `roadtap-v118`.
+- [ ] Accueil : bannière Passe de Route (nom de saison, palier X/15, pastille si récompense prête).
+- [ ] Écran Passe : jours restants UTC, barre XP, 15 paliers, Réclamer, Tout réclamer, 390×844.
+- [ ] Non-supporter : Voie Supporter verrouillée + CTA Boutique Soutenir & Cosmétiques.
+- [ ] Pack Supporter : Voie Supporter réclamable, aucun avantage de gameplay.
+- [ ] Palier 15 gratuit : traînée de saison équipable au Garage / Boutique.
+- [ ] Changement de mois : progression reset, traînées/badges/titres déjà réclamés conservés.
+- [ ] CI : sprint8 + audit.

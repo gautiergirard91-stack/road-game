@@ -91,6 +91,7 @@
     <div id="weekend-banner" class="hidden"><span id="weekend-banner-text"></span></div>
     <div id="menu-tier" class="card-sub"></div> <!-- v1.3.81 #23 : tier actuel (médailles) -->
     <div id="menu-supporter" class="supporter-badge hidden">★ Supporter</div>
+    <div id="menu-season-title" class="season-equipped-title hidden"></div>
     <div class="coins-display">🪙 0</div>
     <div id="daily-track-card" class="daily-track-card">
       <div class="daily-track-head">
@@ -113,6 +114,16 @@
         <button class="btn secondary" id="btn-daily-lb">Classement</button>
       </div>
     </div>
+    <button class="season-pass-card" id="season-pass-card" type="button">
+      <span id="season-pass-dot" class="season-pass-dot hidden" aria-hidden="true"></span>
+      <div class="season-pass-kicker" id="season-pass-meta">Passe de Route</div>
+      <div class="season-pass-name" id="season-pass-name">Saison</div>
+      <div class="season-pass-row">
+        <span id="season-pass-tier">Palier 1/15</span>
+        <span id="season-pass-days">—</span>
+      </div>
+      <div class="season-pass-track"><div id="season-pass-fill"></div></div>
+    </button>
     <button class="btn big" id="btn-play">▶ Jouer</button>
     <button class="btn secondary" id="btn-daily">Défi du jour</button>
     <button class="btn" id="btn-shop">🛒 Boutique</button>
@@ -243,6 +254,14 @@
       <p class="card-sub garage-sub">Traînée cosmétique — aucun effet sur le timing.</p>
       <div id="garage-trails" class="trail-picker"></div>
     </div>
+    <div class="season-picker-wrap hidden">
+      <p class="card-sub garage-sub">Badges de saison</p>
+      <div id="garage-season-badges" class="trail-picker"></div>
+    </div>
+    <div class="season-picker-wrap hidden">
+      <p class="card-sub garage-sub">Titres de saison</p>
+      <div id="garage-season-titles" class="trail-picker"></div>
+    </div>
   </section>
 
   <section id="screen-leaderboard" class="screen">
@@ -276,6 +295,26 @@
     <div id="lb-level-filter"></div>
     <div id="leaderboard-list" class="cards"></div>
     <button class="btn secondary" id="btn-lb-daily">📅 Classement du Jour</button>
+  </section>
+
+  <section id="screen-season" class="screen">
+    <header class="topbar">
+      <button class="btn back" id="btn-season-back">←</button>
+      <h2>Passe de Route</h2>
+      <div class="coins-display">🪙 0</div>
+    </header>
+    <div class="season-screen-hero">
+      <div id="season-screen-title" class="season-screen-title">Saison</div>
+      <div id="season-screen-sub" class="card-sub">—</div>
+      <div class="season-pass-track season-screen-track"><div id="season-screen-fill"></div></div>
+      <div id="season-screen-xp" class="card-sub">0 XP</div>
+      <button class="btn" id="btn-season-claim-all">Tout réclamer</button>
+    </div>
+    <div id="season-supporter-teaser" class="season-teaser">
+      <p>La Voie Supporter ajoute des traînées, titres et badges de prestige. 100 % cosmétique.</p>
+      <button class="btn secondary" id="btn-season-supporter">Voir Soutenir &amp; Cosmétiques</button>
+    </div>
+    <div id="season-tier-list" class="season-tier-list"></div>
   </section>
 
   <section id="screen-daily-lb" class="screen">
@@ -361,6 +400,14 @@
       <div class="trail-picker-wrap hidden">
         <p class="card-sub">Traînée derrière la voiture — « Aucune » par défaut.</p>
         <div id="shop-trails" class="trail-picker"></div>
+      </div>
+      <div class="season-picker-wrap hidden">
+        <p class="card-sub">Badges de saison débloqués via le Passe de Route.</p>
+        <div id="shop-season-badges" class="trail-picker"></div>
+      </div>
+      <div class="season-picker-wrap hidden">
+        <p class="card-sub">Titres de saison — affichage cosmétique uniquement.</p>
+        <div id="shop-season-titles" class="trail-picker"></div>
       </div>
       <button class="btn secondary" id="btn-restore-purchases">Restaurer mes achats</button>
     </div>

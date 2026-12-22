@@ -1,6 +1,6 @@
 # 🔔 BLOC DE RAPPEL — checklist de test après CHAQUE mise à jour
 
-> Version de référence : **v1.3.111**, cache **`roadtap-v117`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
+> Version de référence : **v1.3.112**, cache **`roadtap-v118`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
 
 ## 1. Arrêter l'ancien serveur
 
@@ -19,7 +19,19 @@ python3 -m http.server 8080
 
 `http://localhost:8080` puis **Ctrl+Shift+R** (obligatoire après un bump de `CACHE`). Téléphone (même Wi-Fi) : `http://<IP-du-PC>:8080`.
 
-## 4. Checklist v1.3.111 (~10 min)
+## 4. Checklist v1.3.112 (~10 min)
+
+### Sprint 8 — Passe de Route
+- [ ] Menu : bannière **Passe de Route** (saison du mois UTC, palier X/15, barre, jours restants)
+- [ ] Pastille si une récompense est prête ; ouverture de l’écran 15 paliers
+- [ ] **Réclamer** une fois ; second tap = déjà réclamé, pas de double pièces
+- [ ] **Tout réclamer** si plusieurs paliers prêts
+- [ ] Sans Pack Supporter : voie premium verrouillée + bouton vers **Soutenir & Cosmétiques**
+- [ ] Traînée / badge / titre de saison équipables au Garage
+- [ ] Viewport 390×844 : pas de débordement horizontal
+- [ ] Ctrl+Shift+R après bump `roadtap-v118`
+
+## 4bis. Checklist v1.3.111 (~10 min)
 
 ### Sprint 7 — Synchronisation BPM réelle
 - [ ] Niveau 1 : groove audible, kick sur les temps, PARFAIT aligné avec le beat

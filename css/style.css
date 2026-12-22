@@ -1070,6 +1070,183 @@ canvas.swatch.snd-preview {
 }
 .lane-btn:active { background: rgba(84, 240, 255, 0.3); }
 
+/* --- v1.3.112 : Passe de Route (saisons cosmétiques) --- */
+.season-pass-card {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  text-align: left;
+  color: #fff;
+  background: linear-gradient(160deg, rgba(36, 48, 96, 0.95), rgba(16, 22, 48, 0.96));
+  border: 1px solid color-mix(in srgb, var(--season-accent, #54f0ff) 55%, transparent);
+  border-radius: 16px;
+  padding: 12px 14px 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+  font: inherit;
+}
+.season-pass-kicker {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--season-accent, #54f0ff);
+  font-weight: 700;
+}
+.season-pass-name {
+  font-size: 17px;
+  font-weight: 800;
+  margin-top: 2px;
+}
+.season-pass-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 13px;
+  color: #c9d4ff;
+}
+.season-pass-track {
+  margin-top: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.season-pass-track > div {
+  height: 100%;
+  width: 0;
+  background: var(--season-accent, #54f0ff);
+  border-radius: 999px;
+}
+.season-pass-dot {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ff5c8a;
+  box-shadow: 0 0 8px rgba(255, 92, 138, 0.8);
+}
+.season-equipped-title {
+  font-size: 13px;
+  color: #ffd54a;
+  font-weight: 700;
+}
+#screen-season {
+  background: rgba(10, 14, 32, 0.96);
+  justify-content: flex-start;
+  overflow-y: auto;
+  gap: 10px;
+}
+#screen-season .topbar h2 {
+  font-size: 18px;
+  white-space: nowrap;
+}
+#screen-season .coins-display {
+  white-space: nowrap;
+  font-size: 12px;
+  padding: 6px 10px;
+}
+#btn-season-claim-all {
+  margin-top: 8px;
+}
+.season-screen-hero,
+.season-teaser,
+.season-tier-list {
+  width: 100%;
+  max-width: 420px;
+}
+.season-screen-title {
+  font-size: 20px;
+  font-weight: 800;
+}
+.season-screen-track {
+  margin: 8px 0;
+}
+.season-teaser {
+  background: rgba(245, 197, 66, 0.08);
+  border: 1px solid rgba(245, 197, 66, 0.35);
+  border-radius: 14px;
+  padding: 10px 12px;
+  text-align: center;
+}
+.season-teaser p {
+  font-size: 13px;
+  color: #c9d4ff;
+  margin-bottom: 8px;
+}
+.season-tier-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 18px;
+}
+.season-tier-row {
+  display: grid;
+  grid-template-columns: 42px 1fr 1fr;
+  gap: 6px;
+  align-items: stretch;
+}
+.season-tier-head {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #9aabd8;
+  font-weight: 700;
+}
+.season-tier-n {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  color: #ffd54a;
+}
+.season-cell {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 6px;
+  min-height: 58px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+}
+.season-cell.ready {
+  border-color: rgba(84, 240, 255, 0.55);
+}
+.season-cell.claimed {
+  opacity: 0.72;
+}
+.season-cell.locked {
+  opacity: 0.55;
+}
+.season-reward {
+  font-size: 12px;
+  line-height: 1.25;
+}
+.season-claim {
+  min-width: 0 !important;
+  width: 100%;
+  padding: 6px 8px !important;
+  font-size: 12px !important;
+}
+.season-claimed,
+.season-locked,
+.season-wait {
+  font-size: 12px;
+  color: #9aabd8;
+}
+.season-picker-wrap {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
 /* --- v1.3.109 : carte Course du Jour (menu, 390×844) --- */
 .daily-track-card {
   width: 100%;

@@ -1,10 +1,10 @@
 # Politique de confidentialité — Road Tap Racer
 
-**Dernière mise à jour : v1.3.111**
+**Dernière mise à jour : v1.3.112**
 
 ## Données de jeu (restent sur l'appareil)
 
-Les données de jeu (pièces, niveaux débloqués, voitures, effets, records, succès, paramètres) sont stockées **sur l'appareil**, dans le stockage local du navigateur (`localStorage`, clé `roadtap_save_v1`). Elles ne quittent l'appareil que si le joueur se connecte à Google (sauvegarde cloud). Le jeu fonctionne hors ligne après son premier chargement. On **joue sans compte et sans pseudo**.
+Les données de jeu (pièces, niveaux débloqués, voitures, effets, records, succès, paramètres, progression du Passe de Route) sont stockées **sur l'appareil**, dans le stockage local du navigateur (`localStorage`, clé `roadtap_save_v1`). Elles ne quittent l'appareil que si le joueur se connecte à Google (sauvegarde cloud). Le jeu fonctionne hors ligne après son premier chargement. On **joue sans compte et sans pseudo**.
 
 ## Classement mondial (Firebase Realtime Database, europe-west1 Belgique)
 

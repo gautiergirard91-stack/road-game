@@ -112,9 +112,9 @@ assert.equal(FEVER_DECAY_MISS, 18);
   assert.ok(html.includes('Effets visuels réduits'));
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   assert.ok(sw.includes("'./js/fever.js'"), 'fever.js dans le cache SW');
-  assert.ok(sw.includes("roadtap-v117"));
+  assert.ok(sw.includes("roadtap-v118"));
   const cfg = readFileSync(new URL('../js/config.js', import.meta.url), 'utf8');
-  assert.ok(cfg.includes("VERSION = '1.3.111'"));
+  assert.ok(cfg.includes("VERSION = '1.3.112'"));
 }
 
 {
@@ -157,4 +157,4 @@ assert.equal(FEVER_DECAY_MISS, 18);
   assert.equal(game.baseScore, 0);
 }
 
-console.log('OK - sprint 4 : Mode Fever, juice, accessibilité, version 1.3.111');
+console.log('OK - sprint 4 : Mode Fever, juice, accessibilité, version 1.3.112');

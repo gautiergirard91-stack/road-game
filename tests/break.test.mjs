@@ -34,7 +34,7 @@ async function loadAllJs() {
   const path = await import('node:path');
   const { fileURLToPath } = await import('node:url');
   const dir = fileURLToPath(new URL('../js/', import.meta.url));
-  const ui = new Set(['main.js', 'state.js', 'dom.js', 'cloud-sync.js', 'ui-leaderboard.js', 'ui-progress.js', 'ui-shop.js', 'session.js', 'ui-settings.js', 'ui-auth.js', 'replays-ui.js', 'replay-share.js', 'input.js', 'pwa.js']);
+  const ui = new Set(['main.js', 'state.js', 'dom.js', 'cloud-sync.js', 'ui-leaderboard.js', 'ui-progress.js', 'ui-shop.js', 'ui-season.js', 'session.js', 'ui-settings.js', 'ui-auth.js', 'replays-ui.js', 'replay-share.js', 'input.js', 'pwa.js']);
   return [...ui].map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
 }
 const ALL_JS_RAW = await loadAllJs();

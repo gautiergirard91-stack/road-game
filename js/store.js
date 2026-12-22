@@ -1,6 +1,17 @@
 import { dayKey, weekKey, weeklyQuests, DEFAULT_KEYS, sanitizeKeys, bindKey } from './core.js';
 import { IAP_SKU_IDS, IAP_SKINS, TRAILS, findIapSku, findSkin, findTrail } from './data.js';
 import { emptyDailyState, sanitizeDailyState, recordDailyScore, completeDailyTrack, mergeDailyState, utcDayKey } from './daily.js';
+import {
+  emptySeasonProgress,
+  sanitizeSeasonProgress,
+  sanitizeSeasonUnlocks,
+  addSeasonXp,
+  claimSeasonReward,
+  claimAllSeasonRewards,
+  mergeSeasonProgress,
+  mergeSeasonUnlocks,
+  findSeasonCosmetic,
+} from './season.js';
 
 const KEY = 'roadtap_save_v1';
 
@@ -72,6 +83,10 @@ const defaults = () => ({
   iapSkus: [], // v1.3.107 : SKU Play Billing possédés (cosmétiques uniquement)
   trail: 'none', // v1.3.107 : traînée cosmétique équipée ('none' = Aucune)
   daily: emptyDailyState(), // v1.3.109 : Course du Jour (série, record du jour, récompense)
+  season: emptySeasonProgress(), // v1.3.112 : Passe de Route (XP / claims du mois UTC)
+  seasonUnlocks: [], // v1.3.112 : traînées / badges / titres de saison, conservés après rollover
+  seasonBadge: '',
+  seasonTitle: '',
 });
 
 let save;
@@ -183,11 +198,18 @@ function sanitize(s) {
   const equipped = findSkin(s.skin);
   if (equipped && equipped.iapSku && !s.iapSkus.includes(equipped.iapSku)) s.skin = 'default';
   if (!findSkin(s.skin)) s.skin = 'default';
+  s.seasonUnlocks = sanitizeSeasonUnlocks(s.seasonUnlocks); // v1.3.112
+  s.season = sanitizeSeasonProgress(s.season);
+  s.seasonBadge = str(s.seasonBadge);
+  s.seasonTitle = str(s.seasonTitle);
+  if (s.seasonBadge && !s.seasonUnlocks.includes(s.seasonBadge)) s.seasonBadge = '';
+  if (s.seasonTitle && !s.seasonUnlocks.includes(s.seasonTitle)) s.seasonTitle = '';
   s.trail = str(s.trail, 'none');
   if (!TRAILS.some((t) => t.id === s.trail)) s.trail = 'none';
   {
     const tr = findTrail(s.trail);
     if (tr.sku && !s.iapSkus.includes(tr.sku)) s.trail = 'none';
+    if (tr.season && !s.seasonUnlocks.includes(tr.id)) s.trail = 'none';
   }
   s.effects = arrStr(s.effects);
   s.selectedEffects = arrStr(s.selectedEffects);
@@ -249,6 +271,8 @@ function sanitize(s) {
   s.totals.overtakes = num(s.totals.overtakes);
   s.easterLogo = bool(s.easterLogo);
   s.daily = sanitizeDailyState(s.daily); // v1.3.109
+  s.season = sanitizeSeasonProgress(s.season); // v1.3.112
+  s.seasonUnlocks = sanitizeSeasonUnlocks(s.seasonUnlocks);
   return s;
 }
 
@@ -516,14 +540,76 @@ export function grantIapSku(skuId) {
 }
 
 export function unlockedTrails() {
-  return TRAILS.filter((t) => !t.sku || ownsIap(t.sku));
+  return TRAILS.filter((t) => {
+    if (t.sku && !ownsIap(t.sku)) return false;
+    if (t.season && !(save.seasonUnlocks || []).includes(t.id)) return false;
+    return true;
+  });
 }
 
 export function selectTrail(id) {
   const tr = findTrail(id);
   if (!tr) return false;
   if (tr.sku && !ownsIap(tr.sku)) return false;
+  if (tr.season && !(save.seasonUnlocks || []).includes(tr.id)) return false;
   save.trail = tr.id;
+  persist();
+  return true;
+}
+
+export function getSeason() {
+  save.season = sanitizeSeasonProgress(save.season);
+  save.seasonUnlocks = sanitizeSeasonUnlocks(save.seasonUnlocks);
+  return save.season;
+}
+
+export function getSeasonUnlocks() {
+  save.seasonUnlocks = sanitizeSeasonUnlocks(save.seasonUnlocks);
+  return save.seasonUnlocks.slice();
+}
+
+export function addSeasonRunXp(amount) {
+  save.season = addSeasonXp(save.season, amount);
+  persist();
+  return save.season;
+}
+
+export function claimSeasonTier(tier, track) {
+  save.season = sanitizeSeasonProgress(save.season);
+  const res = claimSeasonReward(save.season, save.seasonUnlocks, tier, track, { supporter: isSupporter() });
+  save.season = res.state;
+  save.seasonUnlocks = res.unlocks;
+  if (res.ok && !res.already && res.coins > 0) {
+    save.wallets.auto = (save.wallets.auto || 0) + res.coins;
+  }
+  persist();
+  return res;
+}
+
+export function claimAllSeasonTiers() {
+  save.season = sanitizeSeasonProgress(save.season);
+  const res = claimAllSeasonRewards(save.season, save.seasonUnlocks, { supporter: isSupporter() });
+  save.season = res.state;
+  save.seasonUnlocks = res.unlocks;
+  if (res.coins > 0) save.wallets.auto = (save.wallets.auto || 0) + res.coins;
+  persist();
+  return res;
+}
+
+export function selectSeasonBadge(id) {
+  const v = typeof id === 'string' ? id : '';
+  if (v && !(save.seasonUnlocks || []).includes(v)) return false;
+  if (v && !findSeasonCosmetic(v) && !/^badge_/.test(v)) return false;
+  save.seasonBadge = v;
+  persist();
+  return true;
+}
+
+export function selectSeasonTitle(id) {
+  const v = typeof id === 'string' ? id : '';
+  if (v && !(save.seasonUnlocks || []).includes(v)) return false;
+  if (v && !findSeasonCosmetic(v) && !/^title_/.test(v)) return false;
+  save.seasonTitle = v;
   persist();
   return true;
 }
@@ -927,6 +1013,10 @@ export function snapshot() {
     iapSkus: save.iapSkus, // v1.3.107 : entitlements cosmétiques Play (players/<uid> déjà auth-only)
     trail: save.trail,
     daily: save.daily, // v1.3.109 : série / record Course du Jour
+    season: save.season, // v1.3.112 : Passe de Route du mois UTC
+    seasonUnlocks: save.seasonUnlocks,
+    seasonBadge: save.seasonBadge,
+    seasonTitle: save.seasonTitle,
     // googleRefresh volontairement EXCLU du snapshot cloud (credential)
   };
 }
@@ -993,9 +1083,17 @@ function mergeRemoteBody(remote) {
       if (!save.skins.includes(skinId)) save.skins.push(skinId);
     }
   }
+  save.seasonUnlocks = mergeSeasonUnlocks(save.seasonUnlocks, remote.seasonUnlocks); // v1.3.112
+  save.season = mergeSeasonProgress(save.season, remote.season);
   if ((!save.trail || save.trail === 'none') && typeof remote.trail === 'string') {
     const tr = findTrail(remote.trail);
-    if (tr && (!tr.sku || save.iapSkus.includes(tr.sku))) save.trail = tr.id;
+    if (tr && (!tr.sku || save.iapSkus.includes(tr.sku)) && (!tr.season || save.seasonUnlocks.includes(tr.id))) save.trail = tr.id;
+  }
+  if (!save.seasonBadge && typeof remote.seasonBadge === 'string' && save.seasonUnlocks.includes(remote.seasonBadge)) {
+    save.seasonBadge = remote.seasonBadge;
+  }
+  if (!save.seasonTitle && typeof remote.seasonTitle === 'string' && save.seasonUnlocks.includes(remote.seasonTitle)) {
+    save.seasonTitle = remote.seasonTitle;
   }
   save.effects = [...new Set([...save.effects, ...arr(remote.effects)])];
   save.themes = [...new Set([...save.themes, ...arr(remote.themes)])];
@@ -1018,6 +1116,7 @@ function mergeRemoteBody(remote) {
     overtakes: Math.max(save.totals.overtakes, remote.totals?.overtakes || 0),
   };
   save.daily = mergeDailyState(save.daily, remote.daily); // v1.3.109
+  save.season = sanitizeSeasonProgress(save.season); // v1.3.112
   persist();
   return true;
 }

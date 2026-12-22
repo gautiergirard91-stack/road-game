@@ -2,7 +2,7 @@
 
 Jeu d'arcade de rythme **façon Piano Tiles** : une voiture roule sur une route et le joueur tape au moment où les **roues atteignent une ligne blanche**. Jugement PARFAIT / BIEN / OK, combo sur PARFAIT, score et chrono.
 
-Version courante : **v1.3.111** (`js/config.js`), cache service worker **`roadtap-v117`**, sonde `version.json` = `1.3.111`.
+Version courante : **v1.3.112** (`js/config.js`), cache service worker **`roadtap-v118`**, sonde `version.json` = `1.3.112`.
 
 Le jeu est une **PWA** vanilla (HTML5 Canvas 2D + modules ES, zéro dépendance, zéro build) : jouable dans un navigateur moderne, installable, hors ligne après le premier chargement. Hébergé sur [https://roadtap.uk](https://roadtap.uk). Publiable sur Google Play via TWA une fois les Digital Asset Links finalisés.
 
@@ -28,6 +28,7 @@ On **joue sans compte et sans pseudo**. Le classement en ligne et la sauvegarde 
 - **27 succès**. Défi du jour (bouton du menu), quêtes hebdo, streak, saison hebdo (`/seasons`), duels asynchrones, classement amis par demandes.
 - **Replays** : 10 dernières parties en local, export `.json`. Liens `?replay=` (v1.3.106) toujours valides.
 - **Synchronisation BPM** (v1.3.111) : groove WebAudio calé sur un vrai tempo par palier, lignes quantifiées sur la grille, pulse visuel, décalage Bluetooth −150…+150 ms dans Paramètres → Avancé.
+- **Passe de Route** (v1.3.112) : saison cosmétique mensuelle UTC (`YYYY-MM`), 15 paliers d’XP gagnés en jouant, Voie Gratuite (pièces modestes, badges, titres, traînée au palier 15) et Voie Supporter (cosmétiques de prestige, débloquée par le Pack Supporter). Les cosmétiques réclamés restent après le changement de mois.
 - **Défi fantôme** (v1.3.110) : un lien `?replay=` ou `?challenge=` propose **Regarder le replay** ou **Affronter ce fantôme**. La voiture de l’ami apparaît en hologramme, le HUD affiche l’écart de score, et la fin de partie permet Revanche / renvoyer son fantôme.
 - **Tic des lignes** optionnel (Paramètres, allumé par défaut, −45 ms). Le couper laisse le classement ouvert.
 - **Accessibilité** : fenêtres élargies, daltonien, zones haut/bas, gros doigts, animations réduites, contraste élevé, marqueur 0 ms, gaucher, calibration latence, touches personnalisables. Plusieurs aides excluent le classement (`canSubmitToLeaderboard`).
