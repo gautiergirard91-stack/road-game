@@ -1,6 +1,7 @@
 import { app } from './state.js';
 import { $, $$, on, escapeHtml, toast } from './dom.js';
-import { LEVELS, THEMES, SKINS, EFFECTS, DIFFICULTIES, CURRENCIES, WINDOWS, ACHIEVEMENTS, THEME_SHOP, ENDLESS_LEVEL, WEEKEND_LEVEL, WEEKLY_LEVEL, PACKS, SOUND_PACKS } from './data.js';
+import { LEVELS, THEMES, SKINS, ALL_SKINS, EFFECTS, DIFFICULTIES, CURRENCIES, WINDOWS, ACHIEVEMENTS, THEME_SHOP, ENDLESS_LEVEL, WEEKEND_LEVEL, WEEKLY_LEVEL, PACKS, SOUND_PACKS, IAP_SKUS, TRAILS, findSkin } from './data.js';
+import { isBillingAvailable, formatSkuPrice, purchaseSku, restorePurchases, getBillingState } from './billing.js';
 import { Game, CAR_STYLE_LABEL, renderCarPreview, renderEffectPreview, renderThemePreview, renderPackPreview, renderSoundPreview } from './game.js';
 import * as store from './store.js';
 import { sfx, setEnabled, setMusicEnabled, unlockAudio, pauseAudio, resumeAudio, applySoundPack, setMusicCombo, musicComboForJudge, musicSting, musicVictory, scheduleLineBeat, clearLineBeats, musicKick, musicLineAnchor } from './audio.js';
@@ -13,8 +14,9 @@ import { initAppCheck, installAppCheckFetch, appCheckDebug, warmAppCheck } from 
 import { logEvent } from './analytics.js';
 import { VERSION } from './config.js';
 import { refreshCoins, cur, MODEL_LABEL } from './ui-progress.js';
+import { pushCloud } from './cloud-sync.js';
 
-export const SHOP_CATS = ['skins', 'effects', 'themes', 'packs', 'sounds'];
+export const SHOP_CATS = ['skins', 'effects', 'themes', 'packs', 'sounds', 'support'];
 
 // v1.3.36 : aperçus ANIMÉS — registre des canvas à redessiner à chaque frame.
 // La boucle rAF ne les anime que sur les écrans boutique/garage (et onglet visible) ;
@@ -160,6 +162,154 @@ export function renderShop() {
   }
   renderPacks();
   renderSoundPacks();
+  renderSupportShop();
+}
+
+export function renderSupportShop() {
+  const el = $('#shop-support');
+  if (!el) return;
+  el.innerHTML = '';
+  const billingOn = isBillingAvailable();
+  const note = $('#iap-web-note');
+  if (note) {
+    note.textContent = billingOn
+      ? 'Paiement Google Play — 100 % cosmétique, sans pub, sans avantage en jeu.'
+      : 'Achats disponibles via l\'app Google Play — toujours 100 % sans pub';
+    note.classList.toggle('iap-web', !billingOn);
+  }
+  for (const sku of IAP_SKUS) {
+    const owned = store.ownsIap(sku.id);
+    const card = document.createElement('div');
+    card.className = 'card shop-card iap-card';
+    const previewSkin = sku.skins[0] ? findSkin(sku.skins[0]) : null;
+    card.innerHTML = `
+      <canvas class="swatch ${previewSkin ? 'car-preview' : 'fx-preview'}" aria-label="Aperçu ${escapeHtml(sku.name)}"></canvas>
+      <div class="card-body">
+        <div class="card-title">${escapeHtml(sku.name)}</div>
+        <div class="iap-badge">100 % cosmétique • Sans pub</div>
+        <div class="card-sub">${escapeHtml(sku.desc)}</div>
+        <div class="iap-price">${escapeHtml(formatSkuPrice(sku.id))}${billingOn ? '' : ' <small>(indicatif)</small>'}</div>
+      </div>
+      <button class="btn small">${owned ? 'Débloqué ✓' : 'Acheter'}</button>`;
+    const btn = card.querySelector('button');
+    btn.disabled = owned;
+    btn.addEventListener('click', async () => {
+      if (owned) return;
+      if (!billingOn) {
+        toast('Achats disponibles via l\'app Google Play — toujours 100 % sans pub');
+        return;
+      }
+      btn.disabled = true;
+      const res = await purchaseSku(sku.id);
+      if (res.ok) {
+        sfx.coin();
+        logEvent('purchase', { item: `iap:${sku.id}` });
+        toast(`${sku.name} débloqué ! Merci 💛`);
+        pushCloud();
+        refreshCoins();
+        renderShop();
+        renderGarage();
+      } else if (res.reason === 'cancelled') {
+        toast('Achat annulé');
+        btn.disabled = false;
+      } else if (res.reason === 'unavailable') {
+        toast('Achats disponibles via l\'app Google Play — toujours 100 % sans pub');
+        btn.disabled = false;
+      } else {
+        toast('Achat impossible pour le moment — réessaie plus tard');
+        btn.disabled = false;
+      }
+    });
+    const cv = card.querySelector('canvas');
+    if (previewSkin) registerPreview(cv, (tt) => renderCarPreview(cv, previewSkin, tt));
+    else {
+      const trail = TRAILS.find((t) => t.sku === sku.id && t.id !== 'none') || TRAILS[2];
+      registerPreview(cv, (tt) => renderTrailPreview(cv, trail, tt));
+    }
+    el.appendChild(card);
+  }
+  renderTrailPicker($('#shop-trails'));
+}
+
+export function renderTrailPicker(el) {
+  if (!el) return;
+  el.innerHTML = '';
+  const unlocked = store.unlockedTrails();
+  const wrap = el.closest('.trail-picker-wrap') || el.parentElement;
+  const show = unlocked.some((t) => t.id !== 'none');
+  if (wrap && wrap.classList.contains('trail-picker-wrap')) wrap.classList.toggle('hidden', !show);
+  if (!show) return;
+  for (const t of unlocked) {
+    const active = (app.save.trail || 'none') === t.id;
+    const b = document.createElement('button');
+    b.className = 'btn small trail-chip' + (active ? ' active' : '');
+    b.textContent = active ? `✓ ${t.name}` : t.name;
+    b.addEventListener('click', () => {
+      if (store.selectTrail(t.id)) {
+        sfx.click();
+        toast(t.id === 'none' ? 'Traînée retirée' : `Traînée ${t.name} équipée`);
+        pushCloud();
+        renderSupportShop();
+        renderGarage();
+      }
+    });
+    el.appendChild(b);
+  }
+}
+
+function renderTrailPreview(canvas, trail, t = 0) {
+  const dpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2);
+  const cssW = 56;
+  const cssH = 64;
+  canvas.width = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
+  canvas.style.width = cssW + 'px';
+  canvas.style.height = cssH + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cssW, cssH);
+  ctx.fillStyle = '#2a3148';
+  ctx.fillRect(0, 0, cssW, cssH);
+  for (let i = 0; i < 8; i++) {
+    const y = 10 + ((i * 7 + t * 28) % 48);
+    ctx.globalAlpha = 0.7 - i * 0.07;
+    ctx.fillStyle = trail && trail.rainbow ? `hsl(${Math.round((t * 180 + i * 30) % 360)},90%,60%)` : ((trail && trail.color) || '#54f0ff');
+    ctx.beginPath();
+    ctx.arc(cssW / 2 + Math.sin(t * 3 + i) * 4, y, 3.2 - i * 0.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+export async function restorePurchasesFromUi() {
+  const res = await restorePurchases();
+  if (!res.ok) {
+    toast('Restauration impossible pour le moment');
+    return res;
+  }
+  const billing = getBillingState();
+  if (!billing.available) {
+    toast(store.get().iapSkus.length
+      ? 'Achats déjà présents sur cet appareil. Pour restaurer depuis Google Play, ouvre l\'app Android.'
+      : 'Achats disponibles via l\'app Google Play — toujours 100 % sans pub');
+  } else if (res.restored.length) {
+    toast(`Achats restaurés : ${res.restored.length} pack${res.restored.length > 1 ? 's' : ''} débloqué${res.restored.length > 1 ? 's' : ''}`);
+    pushCloud();
+  } else {
+    toast('Aucun achat Google Play à restaurer');
+  }
+  renderShop();
+  renderGarage();
+  refreshSupporterBadges();
+  return res;
+}
+
+export function refreshSupporterBadges() {
+  const on = store.isSupporter();
+  for (const id of ['menu-supporter', 'over-supporter', 'shop-supporter']) {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('hidden', !on);
+  }
 }
 
 export function renderPacks() {
@@ -247,7 +397,7 @@ export function renderGarage() {
   const list = $('#garage-list');
   if (!list) return;
   list.innerHTML = '';
-  const owned = SKINS.filter((s) => app.save.skins.includes(s.id));
+  const owned = ALL_SKINS.filter((s) => app.save.skins.includes(s.id));
   if (!owned.length) {
     list.innerHTML = '<div class="card-sub">Aucune voiture… la berline grise est pourtant déjà à toi 😉</div>';
     return;
@@ -261,7 +411,7 @@ export function renderGarage() {
       <canvas class="swatch garage-preview" aria-label="Aperçu ${s.name}"></canvas>
       <div class="card-body">
         <div class="card-title">${selected ? '✓ ' : ''}${escapeHtml(s.name)}</div>
-        <div class="card-sub">${[MODEL_LABEL[s.model] || 'Berline', CAR_STYLE_LABEL[s.style || 'photo']].filter(Boolean).join(' · ')}</div>
+        <div class="card-sub">${[MODEL_LABEL[s.model] || 'Berline', CAR_STYLE_LABEL[s.style || 'photo'], s.iapSku ? 'Cosmétique Play' : ''].filter(Boolean).join(' · ')}</div>
       </div>
       <button class="btn small">${selected ? '✓ Équipée' : 'Équiper'}</button>`;
     card.querySelector('button').addEventListener('click', () => {
@@ -338,4 +488,5 @@ export function renderGarage() {
       thEl.appendChild(card);
     }
   }
+  renderTrailPicker($('#garage-trails'));
 }

@@ -453,6 +453,69 @@ canvas.swatch.snd-preview {
   box-shadow: 0 0 10px rgba(84, 240, 255, 0.35);
 }
 
+.supporter-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe58a, #d4a017);
+  color: #3a2a00;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.supporter-badge.inline {
+  margin-left: 6px;
+  vertical-align: middle;
+  font-size: 10px;
+  padding: 1px 7px;
+}
+.iap-badge {
+  display: inline-block;
+  margin: 4px 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(84, 240, 255, 0.12);
+  border: 1px solid rgba(84, 240, 255, 0.35);
+  color: #9ef0ff;
+  font-size: 11px;
+  font-weight: 700;
+}
+.iap-price {
+  margin-top: 4px;
+  font-weight: 800;
+  color: #ffd54a;
+}
+.iap-note {
+  max-width: 520px;
+  text-align: center;
+}
+.iap-card {
+  border-color: #3d4a22;
+}
+.trail-picker-wrap {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.trail-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.trail-chip.active {
+  background: #2c4a8f;
+  border-color: #ffd54a;
+}
+#btn-restore-purchases {
+  margin: 8px 0 18px;
+}
+
 .shop-page {
   display: none;
 }

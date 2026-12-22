@@ -1,6 +1,6 @@
 import { app } from './state.js';
 import { $, on, toast } from './dom.js';
-import { SKINS, findLevelById } from './data.js';
+import { findLevelById, findSkin } from './data.js';
 import { sfx } from './audio.js';
 import { show } from './ui-progress.js';
 import { startLevel } from './session.js';
@@ -62,7 +62,7 @@ function setChromeVisible(on) {
 }
 
 function updateBanner(rep, level) {
-  const skin = SKINS.find((s) => s.id === rep.carId);
+  const skin = findSkin(rep.carId);
   const banner = $('#replay-banner');
   if (banner) {
     banner.textContent = `${rep.playerName || 'Pilote'} · ${level ? level.name : 'Niveau'} · ${skin ? skin.name : 'Voiture'} · ${rep.score || 0} pts`;
@@ -92,7 +92,7 @@ export function startSharedReplay(decoded) {
   app.sharedReplay = decoded;
   app.replayRate = 1;
   app.lastSharedLevel = level;
-  const skinOk = SKINS.some((s) => s.id === decoded.carId);
+  const skinOk = Boolean(findSkin(decoded.carId));
   startLevel(level, {
     ...decoded,
     skinId: skinOk ? decoded.carId : 'default',

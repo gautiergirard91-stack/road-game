@@ -157,6 +157,7 @@ export function show(id) {
     refreshStatus();
     updateWeekendBanner();
     updateDailyCard();
+    updateTier();
   }
 }
 
@@ -321,6 +322,8 @@ export function updateTier() { // v1.3.81 #23 : tier affiché dans le menu (méd
   if (!el) return;
   const t = tierOf(app.save.medals || {});
   el.textContent = `${t.icon} Tier ${t.name} — ${t.pts} pts de médailles`;
+  const badge = $('#menu-supporter');
+  if (badge) badge.classList.toggle('hidden', !store.isSupporter());
 }
 updateTier();
 // v1.3.81 #21 : icône PWA saisonnière (favicon/masque selon le mois)

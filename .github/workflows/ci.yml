@@ -29,5 +29,7 @@ jobs:
         run: node tests/sprint1.test.mjs
       - name: Sprint 2 (replays partageables, décor, easter eggs)
         run: node tests/sprint2.test.mjs
+      - name: Sprint 3 (Play Billing, cosmétiques, zéro pay-to-win)
+        run: node tests/sprint3.test.mjs
       - name: Audit statique (IDs HTML↔JS, imports↔exports, assets SW, manifest)
         run: node tools/audit.mjs

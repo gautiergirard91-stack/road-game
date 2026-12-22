@@ -2,7 +2,7 @@
 
 **Règle d'or** : aucun achat ne donne d'avantage en jeu (pas de niveaux, vies, points, power-ups achetables). Le gameplay reste identique pour tous.
 
-État du code **v1.3.105** : aucune pub, aucun achat in-app. Économie resserrée (gains de partie / défis / quêtes réduits, courbe de prix boutique élargie hors starters).
+État du code **v1.3.107** : aucune pub. Achats in-app **cosmétiques uniquement** via Google Play Billing (TWA Android). Économie de pièces inchangée pour les 29 voitures gratuites.
 
 ## Revenus actuels (gratuits, en jeu)
 
@@ -19,13 +19,17 @@
 
 Il n’y a donc pas de proposition de pub au dernier raté.
 
-## Idées non implémentées (pas dans le code)
+## Achats in-app (v1.3.107)
 
-1. **Achats in-app cosmétiques (Play Billing)** : packs premium. Aujourd’hui les packs existent seulement contre les monnaies de jeu.
-2. **« Sans publicité »** : sans objet tant qu’il n’y a pas de pub.
-3. **Bannière** dans les menus uniquement, jamais en partie — non présente.
+Play Billing (Digital Goods API) dans l’app Android. 3 produits non consommables :
 
-Si un IAP est ajouté : Play Billing obligatoire sur Android, toujours 100 % cosmétique.
+1. `supporter_pack` — Pack Supporter (badge, traînée Or, Supporter GT)
+2. `pack_trails_neon` — 4 traînées cosmétiques
+3. `pack_collector_cars` — 3 carrosseries exclusives, mêmes hitboxes
+
+Hors TWA : affichage catalogue + prix indicatifs, pas d’erreur bloquante. Setup : `android/PLAY_BILLING_SETUP.md`.
+
+Toujours aucune pub. Aucun pack ne vend de vies, points, niveaux ou multiplicateur.
 
 ## Projection
 

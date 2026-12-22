@@ -381,7 +381,8 @@ export async function renderLeaderboard() {
     const tlvl = (!isReact && !isSr && timeLevelByPlayer) ? timeLevelByPlayer.get(leaderboard.playerKey(e)) : undefined; // v1.3.74
     const tSuffix = (app.lbLevelFilter === 'all' && tlvl && tlvl.levelId != null) ? ` · niv. ${tlvl.levelId}` : ''; // v1.3.74 : niveau du temps affiché en « Tous niveaux »
     const timeCell = (!isReact && !isSr) ? `<span class="lb-time">${typeof tms === 'number' ? '⏱ ' + fmtTime(tms / 1000) + tSuffix : '—'}</span>` : '';
-    row.innerHTML = `<span class="lb-rank">${i + 1}</span><span class="lb-name${me ? ' me' : ''}">${escapeHtml(e.pseudo || 'Anonyme')}</span><span class="lb-level">${escapeHtml(levelLabel(e))}</span><span class="lb-score">${right}</span>${timeCell}`;
+    const badge = me && store.isSupporter() ? ' <span class="supporter-badge inline">★ Supporter</span>' : '';
+    row.innerHTML = `<span class="lb-rank">${i + 1}</span><span class="lb-name${me ? ' me' : ''}">${escapeHtml(e.pseudo || 'Anonyme')}${badge}</span><span class="lb-level">${escapeHtml(levelLabel(e))}</span><span class="lb-score">${right}</span>${timeCell}`;
     if (app.lbScope === 'friends' && !me) { // v1.3.82 #24 : bouton duel asynchrone contre cet ami
       const b = document.createElement('button');
       b.className = 'btn small';
