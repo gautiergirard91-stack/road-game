@@ -1,6 +1,6 @@
 # ✅ Assurance qualité
 
-> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.107** (`CACHE` `roadtap-v113`, `version.json` `1.3.107`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.107 restent décochées tant que la QA appareil n’a pas été faite.
+> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.108** (`CACHE` `roadtap-v114`, `version.json` `1.3.108`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.108 restent décochées tant que la QA appareil n’a pas été faite.
 
 ## Processus de test
 
@@ -14,6 +14,7 @@
    - `node tests/sprint1.test.mjs` — Sprint 1 économie / Pilote / Sans repère
    - `node tests/sprint2.test.mjs` — Sprint 2 replays partageables / décor / easter eggs
    - `node tests/sprint3.test.mjs` — Sprint 3 Play Billing / cosmétiques / zéro pay-to-win
+   - `node tests/sprint4.test.mjs` — Sprint 4 Mode Fever / juice / accessibilité
    - `node tools/audit.mjs` — IDs HTML↔JS, imports, assets SW, manifest, secrets, `version.json` == `VERSION`
 2. **Checklist manuelle** : `TESTING.md` (bloc de rappel après chaque mise à jour).
 3. **Tests appareils** : au minimum 1 Android (Chrome) + 1 iPhone (Safari) + 1 desktop, en portrait, avec et sans service worker (hors ligne).
@@ -961,3 +962,17 @@ Ouvrir une issue GitHub avec : comportement attendu / observé, appareil + navig
 - [ ] TWA + testeur de licence : achat test, restauration, badge Supporter.
 - [ ] Traînée équipée : lignes de jugement toujours nettes.
 - [ ] CI : sprint3 + audit.
+
+## v1.3.108 — Sprint 4 Mode Fever & juice
+
+- Jauge Fever 0..100 : PARFAIT +14, BIEN +4, RATÉ −18. À 100 %, **MODE FEVER** 7,5 s, drain linéaire, hits de ligne ×1.5 (HUD `FEVER ×1.5`).
+- Pièces calculées sur le score de base (économie v1.3.105 inchangée). Reset à chaque run / retry / replay.
+- Juice : étincelles PARFAIT pré-allouées, halo de route, lignes de vitesse, micro-secousse, pop-in des jugements, montée de pitch, carillon Fever.
+- Accessibilité : `prefers-reduced-motion` coupe secousse et flashs ; Paramètres → Avancé → **Effets visuels réduits**.
+- SW `roadtap-v114`.
+- [ ] Enchaîner des PARFAIT : la jauge monte, MODE FEVER s’affiche, le score des hits suivants est ×1.5.
+- [ ] Un RATÉ fait baisser la jauge ; retry / autre niveau : jauge à 0.
+- [ ] Replay d’un run Fever : même score, lecture déterministe.
+- [ ] Fin de partie : pièces comparables à un run sans Fever (pas d’inflation ×1.5).
+- [ ] Avancé → Effets visuels réduits : plus de secousse. OS « réduire les animations » : idem.
+- [ ] CI : sprint4 + audit.

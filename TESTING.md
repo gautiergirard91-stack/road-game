@@ -1,6 +1,6 @@
 # 🔔 BLOC DE RAPPEL — checklist de test après CHAQUE mise à jour
 
-> Version de référence : **v1.3.107**, cache **`roadtap-v113`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
+> Version de référence : **v1.3.108**, cache **`roadtap-v114`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
 
 ## 1. Arrêter l'ancien serveur
 
@@ -19,7 +19,19 @@ python3 -m http.server 8080
 
 `http://localhost:8080` puis **Ctrl+Shift+R** (obligatoire après un bump de `CACHE`). Téléphone (même Wi-Fi) : `http://<IP-du-PC>:8080`.
 
-## 4. Checklist v1.3.107 (~10 min)
+## 4. Checklist v1.3.108 (~10 min)
+
+### Sprint 4 — Mode Fever & juice
+- [ ] HUD : jauge Fever compacte sous le score, jamais sur la ligne de jugement
+- [ ] PARFAIT : étincelles + anneau, texte qui rebondit ; combo PARFAIT : pitch qui monte (plafonné)
+- [ ] Jauge à 100 % : **MODE FEVER**, `FEVER ×1.5`, halo or/néon, lignes de vitesse, carillon
+- [ ] Pendant Fever, hits de ligne ×1.5 ; pièces de fin basées sur le score hors bonus
+- [ ] RATÉ / collision : micro-secousse courte ; retry ou autre niveau : jauge à 0
+- [ ] Replay : même score Fever, lecture déterministe
+- [ ] Paramètres → Avancé → **Effets visuels réduits** : plus de secousse ni flash intense
+- [ ] Ctrl+Shift+R après bump `roadtap-v114`
+
+## 4bis. Checklist v1.3.107 (~10 min)
 
 ### Sprint 3 — Soutenir & cosmétiques
 - [ ] Boutique → **Soutenir** : 3 packs, badge « 100 % cosmétique • Sans pub », prix indicatifs hors Play

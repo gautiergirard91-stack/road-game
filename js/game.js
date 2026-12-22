@@ -1,6 +1,7 @@
 import { THEMES, SKINS, WINDOWS, findSkin, findTrail } from './data.js';
 import { buildPattern, judge, pointsFor, maxMissesFor, axleDelta, mulberry32, levelSeed, makeInputBuffer, minPlayableGapPx, peakSpeedFor, piloteTune } from './core.js';
 import { initScenery, recycleScenery, updateAmbient, drawEnrichedBackground, drawRails } from './scenery.js';
+import { createFever, resetFever, applyFeverEvent, tickFever, applyFeverScore, feverMultiplier } from './fever.js';
 
 const RESULT_STYLE = {
   perfect: { label: 'PARFAIT', color: '#ffd54a' },
@@ -756,6 +757,11 @@ export class Game {
     for (let i = 0; i < 18; i++) this.trailRibbon.push({ x: 0, y: 0 });
     this.trailRibbonN = 0;
     this.trailTick = 0;
+    this.fever = createFever();
+    this.sparkPool = [];
+    for (let i = 0; i < 64; i++) this.sparkPool.push({ alive: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 2, color: '#ffd54a' });
+    this.impactRings = [];
+    for (let i = 0; i < 6; i++) this.impactRings.push({ alive: false, x: 0, y: 0, r: 8, life: 0, max: 0.28 });
     this.speedrun = !!opts.speedrun;
     this.training = !!opts.training; // v1.3.82 #1 : entraînement = vies infinies
     this.inputBuffer = makeInputBuffer(120); // v1.3.82 #2 : buffer d'input (coyote 120 ms)
@@ -834,15 +840,19 @@ export class Game {
     this.lastOvertaken = null;
     this.distance = 0;
     this.score = 0;
+    this.baseScore = 0; // v1.3.108 : score hors bonus Fever — sert au calcul des pièces
     this.combo = 0;
     this.bestCombo = 0;
-    this.stats = { perfects: 0, goods: 0, passables: 0, misses: 0, overtakes: 0, reactions: [], reactionsSigned: [], score: 0, lines: 0 } // v1.3.78 : dtMs signés (biais ±ms); // v1.3.35 : lignes résolues (paliers Survie ∞)
+    this.stats = { perfects: 0, goods: 0, passables: 0, misses: 0, overtakes: 0, reactions: [], reactionsSigned: [], score: 0, baseScore: 0, lines: 0 } // v1.3.78 : dtMs signés (biais ±ms); // v1.3.35 : lignes résolues (paliers Survie ∞)
     this.popups = [];
     this.particles = [];
     this.confetti = [];
     for (const p of this.trailPool) p.alive = false;
+    for (const p of this.sparkPool) p.alive = false;
+    for (const r of this.impactRings) r.alive = false;
     this.trailRibbonN = 0;
     this.trailTick = 0;
+    resetFever(this.fever); // v1.3.108 : reset Fever à chaque run / retry / replay
     this.shake = 0;
     this.time = 0;
     this.running = true;
@@ -883,6 +893,49 @@ export class Game {
     return this.effects.includes(id);
   }
 
+  calmFx() {
+    const a = this.access || {};
+    return !!(a.reduceAnims || a.reduceFx || a.reducedMotion);
+  }
+
+  bumpShake(amount) {
+    if (this.calmFx() || this.access.reduceAnims) return;
+    this.shake = Math.max(this.shake, amount);
+  }
+
+  spawnPerfectJuice(axle) {
+    if (this.calmFx()) return;
+    const cx = this.roadX + this.roadW * this.carXFrac;
+    const ay = this.lineAxleY(axle);
+    let spawned = 0;
+    for (let i = 0; i < this.sparkPool.length && spawned < 10; i++) {
+      const p = this.sparkPool[i];
+      if (p.alive) continue;
+      const ang = (spawned / 10) * Math.PI * 2;
+      p.alive = true;
+      p.x = cx;
+      p.y = ay;
+      p.vx = Math.cos(ang) * (70 + (spawned % 3) * 18);
+      p.vy = Math.sin(ang) * (50 + (spawned % 4) * 12) - 20;
+      p.life = 0.28 + (spawned % 3) * 0.04;
+      p.max = 0.4;
+      p.size = 2.2 + (spawned % 3);
+      p.color = spawned % 2 ? '#ffd54a' : '#fff4c2';
+      spawned++;
+    }
+    for (let i = 0; i < this.impactRings.length; i++) {
+      const r = this.impactRings[i];
+      if (r.alive) continue;
+      r.alive = true;
+      r.x = cx;
+      r.y = ay;
+      r.r = 10;
+      r.life = 0.28;
+      r.max = 0.28;
+      break;
+    }
+  }
+
   lineAxleY(axle) {
     return axle === 'front' ? this.frontAxleY : this.wheelY;
   }
@@ -903,8 +956,9 @@ export class Game {
       // sting, vibration) — mais on ne déclenche JAMAIS l'écran de fin pendant le tutoriel.
       this.stats.misses++;
       this.combo = 0;
-      this.popups.push({ text: 'RATÉ −1 ❤', y: ay - 70, life: 0.9, color: '#ff5c5c' });
-      if (!this.access.reduceAnims) this.shake = 8; // v1.3.80 #15
+      applyFeverEvent(this.fever, 'miss');
+      this.popups.push({ text: 'RATÉ −1 ❤', y: ay - 70, life: 0.9, color: '#ff5c5c', age: 0, bounce: false });
+      if (!this.access.reduceAnims) this.bumpShake(4); // v1.3.80 #15 + v1.3.108 micro-shake
       this.audio.miss?.();
       if (typeof navigator !== 'undefined' && navigator.vibrate && this.access.vibrate !== false) navigator.vibrate(80); // v1.3.82 #7 : raté = longue vibration (off si option off)
       this.onMiss(this.stats.misses);
@@ -912,15 +966,16 @@ export class Game {
     }
     this.stats.misses++;
     this.combo = 0;
+    applyFeverEvent(this.fever, 'miss');
     this.penaltyMs += 500; // v1.3.77 : raté = +0,5 s au chrono (mode unique, toujours)
     this.replay.taps.push({ a: axle, miss: 1, i: line && Number.isFinite(line._gi) ? line._gi : undefined, t: Math.round(this.time * 1000) }); // v1.3.79 : raté enregistré dans le replay
     if (this.speedrun) {
       // v1.3.19 : un raté = TOUTE la vitesse accumulée est perdue
       this.bonusSpeed = 0;
-      this.popups.push({ text: '⚡ VITESSE PERDUE !', y: ay - 100, life: 0.9, color: '#ff9f1c' });
+      this.popups.push({ text: '⚡ VITESSE PERDUE !', y: ay - 100, life: 0.9, color: '#ff9f1c', age: 0, bounce: false });
     }
-    this.popups.push({ text: 'RATÉ +0,5 s', y: ay - 70, life: 0.9, color: '#ff5c5c' });
-    if (!this.access.reduceAnims) this.shake = 8; // v1.3.80 #15
+    this.popups.push({ text: 'RATÉ +0,5 s', y: ay - 70, life: 0.9, color: '#ff5c5c', age: 0, bounce: false });
+    if (!this.access.reduceAnims) this.bumpShake(4); // v1.3.80 #15 + v1.3.108 micro-shake
     this.audio.miss?.();
     if (typeof navigator !== 'undefined' && navigator.vibrate && this.access.vibrate !== false) navigator.vibrate(80); // v1.3.82 #7 : raté = longue vibration (off si option off)
     this.onMiss(this.stats.misses);
@@ -934,6 +989,7 @@ export class Game {
   update(dt) {
     if (!this.running || this.paused || this.tutHold) return;
     this.time += dt;
+    tickFever(this.fever, dt * 1000);
     if (this.replayPlay) {
       // v1.3.79 : mode lecture — rejoue les taps enregistrés à leur instant d'origine
       const nowMs = this.time * 1000;
@@ -1038,9 +1094,25 @@ export class Game {
     for (const p of this.popups) {
       p.y -= 46 * dt;
       p.life -= dt;
+      p.age = (p.age || 0) + dt;
     }
     this.popups = this.popups.filter((p) => p.life > 0);
-    this.shake = Math.max(0, this.shake - dt * 28);
+    for (let i = 0; i < this.sparkPool.length; i++) {
+      const p = this.sparkPool[i];
+      if (!p.alive) continue;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) p.alive = false;
+    }
+    for (let i = 0; i < this.impactRings.length; i++) {
+      const r = this.impactRings[i];
+      if (!r.alive) continue;
+      r.r += 90 * dt;
+      r.life -= dt;
+      if (r.life <= 0) r.alive = false;
+    }
+    this.shake = Math.max(0, this.shake - dt * 36);
     // changement de voie quasi instantané pendant un dépassement (évite de traverser la voiture doublée)
     this.prevCarX = this.carXFrac;
     // v1.3.41 : retour un peu plus franc aussi (6 au lieu de 4) pour passer moins de temps entre les voies
@@ -1060,6 +1132,7 @@ export class Game {
       const last = this.lines[this.lines.length - 1];
       if (this.lineY(last) > this.wheelY + 80) {
         this.stats.score = this.score;
+        this.stats.baseScore = this.baseScore;
         this.finish(true);
       }
     }
@@ -1225,6 +1298,8 @@ export class Game {
         if (Math.abs(this.distance - c.p) < 58) {
           if (this.tutorial) { this.slow = Math.max(this.slow, 0.3); break; } // tuto : pas de mort
           this.stats.score = this.score;
+          this.stats.baseScore = this.baseScore;
+          this.bumpShake(5);
           this.finish('oncoming');
           return;
         }
@@ -1360,12 +1435,14 @@ export class Game {
       if (!this.replayPlay) this.replay.taps.push({ a: 'laneL', lane: 'left', t: Math.round(this.time * 1000) });
       this.stats.overtakes++;
       const bonus = 50 + this.combo * 5;
-      this.score += bonus;
+      this.baseScore += bonus;
+      this.score += bonus; // dépassement : pas de ×1.5 Fever (économie / score de ligne uniquement)
       this.stats.score = this.score;
+      this.stats.baseScore = this.baseScore;
       // v1.3.103 : le dépassement donne des points et de la vitesse, sans gonfler le combo (réservé aux PARFAIT de ligne)
       if (this.speedrun) this.bonusSpeed = Math.min(this.bonusSpeed + 30, this.level.speed * 0.8);
-      this.popups.push({ text: `DÉPASSEMENT +${bonus}`, y: this.wheelY - 120, life: 0.9, color: '#54f0ff' });
-      if (!this.access.reduceAnims) this.shake = Math.max(this.shake, 4); // v1.3.80 #15
+      this.popups.push({ text: `DÉPASSEMENT +${bonus}`, y: this.wheelY - 120, life: 0.9, color: '#54f0ff', age: 0, bounce: true });
+      if (!this.access.reduceAnims) this.bumpShake(3); // v1.3.80 #15
       this.audio.perfect?.();
       this.onJudge({ result: 'good', pts: bonus, combo: this.combo, score: this.score, overtake: true });
     }
@@ -1579,8 +1656,14 @@ export class Game {
       this.bestCombo = Math.max(this.bestCombo, this.combo);
       if (this.speedrun) this.bonusSpeed = Math.min(this.bonusSpeed + 30, this.level.speed * 0.8);
     }
+    const basePts = pts;
+    applyFeverEvent(this.fever, result);
+    pts = applyFeverScore(basePts, this.fever);
+    if (feverMultiplier(this.fever) > 1) label = `${label} FEVER`;
+    this.baseScore += basePts;
     this.score += pts;
     this.stats.score = this.score;
+    this.stats.baseScore = this.baseScore;
     this.stats.reactions.push(Math.abs(dtMs));
     this.stats.reactionsSigned.push(dtMs);
     this.replay.taps.push({ a: axle, i: best._gi, dt: Math.round(dtMs * 10) / 10, t: Math.round(this.time * 1000), ...(pos ? { x: pos.x, y: pos.y } : {}) });
@@ -1592,13 +1675,24 @@ export class Game {
       text: `${axle === 'front' ? 'AV ' : 'AR '}${label} +${pts}`,
       y: ay - 70,
       life: 0.8,
-      color: RESULT_STYLE[result].color,
+      color: this.fever.active ? '#ffe08a' : RESULT_STYLE[result].color,
+      age: 0,
+      bounce: result === 'perfect' || result === 'good' || this.fever.active,
     });
-    if (this.hasEffect('shake') && !this.access.reduceAnims) this.shake = 5;
+    if (result === 'perfect') this.spawnPerfectJuice(axle);
+    if (this.fever.justTriggered) {
+      this.popups.push({ text: 'MODE FEVER', y: ay - 108, life: 1.05, color: '#ffd54a', age: 0, bounce: true });
+      this.bumpShake(5);
+      this.audio.fever?.();
+    }
+    if (this.hasEffect('shake') && !this.access.reduceAnims) this.bumpShake(4);
     if (result === 'perfect' && typeof navigator !== 'undefined' && navigator.vibrate && this.access.vibrate !== false) navigator.vibrate([15, 15, 15]);
     if (this.hasEffect('confetti') && result === 'perfect') this.spawnConfetti();
-    this.audio[result]?.();
-    this.onJudge({ result, pts, combo: this.combo, score: this.score, axle, type: best.type, lineDone: best.state === 'resolved' });
+    if (result === 'perfect') {
+      if (typeof this.audio.perfectCombo === 'function') this.audio.perfectCombo(this.combo);
+      else this.audio.perfect?.();
+    } else this.audio[result]?.();
+    this.onJudge({ result, pts, combo: this.combo, score: this.score, axle, type: best.type, lineDone: best.state === 'resolved', fever: this.fever.active, feverGauge: this.fever.gauge });
     return true;
   }
 
@@ -1677,7 +1771,7 @@ export class Game {
     this.stats.reason = reason;
     this.audio[completed ? 'win' : 'fail']?.();
     this.stats.timeMs = Math.round(this.lastResolveMs != null ? this.lastResolveMs : (this.elapsed + this.penaltyMs / 1000) * 1000); // v1.3.78 : figé au DERNIER TAP (résolution de la dernière ligne) — mesure équitable 60/120 Hz ; repli = comportement v1.3.77
-    this.onEnd({ ...this.stats, score: this.score, bestCombo: this.bestCombo, completed, reason }, this.level);
+    this.onEnd({ ...this.stats, score: this.score, baseScore: this.baseScore, bestCombo: this.bestCombo, completed, reason }, this.level);
   }
 
   render() {
@@ -1688,9 +1782,11 @@ export class Game {
     }
     this.drawBackground();
     this.drawRoad();
+    this.drawFeverEdges();
     this.drawShoulderScenery();
     drawRails(this);
     this.drawSpeedStreaks();
+    this.drawFeverSpeedLines();
     this.drawLines();
     this.drawAxleGuides();
     // v1.3.41 : z-order par profondeur — les voitures DEVANT le joueur (sy < wheelY, plus haut
@@ -1704,6 +1800,7 @@ export class Game {
     this.drawTraffic('behind');
     this.drawWeather();
     this.drawParticles();
+    this.drawPerfectJuice();
     this.drawPopups();
     ctx.restore();
     // effet vignette cinéma : assombrit les bords de l'écran
@@ -1883,6 +1980,64 @@ export class Game {
       ctx.lineTo(x, y + 46);
       ctx.stroke();
     }
+  }
+
+  drawFeverEdges() {
+    if (!this.fever || !this.fever.active || this.calmFx()) return;
+    const { ctx, roadX, roadW, h } = this;
+    const pulse = 0.45 + 0.2 * Math.sin(this.time * 8);
+    ctx.save();
+    ctx.globalAlpha = pulse;
+    ctx.fillStyle = '#ffd54a';
+    ctx.fillRect(roadX - 3, 0, 4, h);
+    ctx.fillRect(roadX + roadW - 1, 0, 4, h);
+    ctx.globalAlpha = pulse * 0.55;
+    ctx.fillStyle = '#54f0ff';
+    ctx.fillRect(roadX - 6, 0, 3, h);
+    ctx.fillRect(roadX + roadW + 3, 0, 3, h);
+    ctx.restore();
+  }
+
+  drawFeverSpeedLines() {
+    if (!this.fever || !this.fever.active || this.calmFx()) return;
+    const { ctx, w, h } = this;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 220, 120, 0.38)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 8; i++) {
+      const y = ((this.distance * 2.8 + i * 97) % (h + 60)) - 30;
+      ctx.beginPath();
+      ctx.moveTo(8, y);
+      ctx.lineTo(8, y + 28);
+      ctx.moveTo(w - 8, y + 12);
+      ctx.lineTo(w - 8, y + 40);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  drawPerfectJuice() {
+    const { ctx } = this;
+    for (let i = 0; i < this.sparkPool.length; i++) {
+      const p = this.sparkPool[i];
+      if (!p.alive) continue;
+      ctx.globalAlpha = Math.max(0, p.life / p.max);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * (p.life / p.max), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (let i = 0; i < this.impactRings.length; i++) {
+      const r = this.impactRings[i];
+      if (!r.alive) continue;
+      ctx.globalAlpha = Math.max(0, r.life / r.max) * 0.7;
+      ctx.strokeStyle = '#ffe08a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
   }
 
   drawLines() {
@@ -2233,12 +2388,18 @@ export class Game {
     ctx.textAlign = 'center';
     ctx.font = 'bold 26px system-ui, sans-serif';
     for (const p of this.popups) {
+      const age = p.age || 0;
+      const bounce = p.bounce && !this.calmFx() ? 1 + 0.22 * Math.sin(Math.min(1, age / 0.16) * Math.PI) : 1;
+      ctx.save();
+      ctx.translate(roadX + roadW / 2, p.y);
+      ctx.scale(bounce, bounce);
       ctx.globalAlpha = Math.min(1, p.life / 0.4);
       ctx.fillStyle = p.color;
       ctx.strokeStyle = 'rgba(0,0,0,0.55)';
       ctx.lineWidth = 5;
-      ctx.strokeText(p.text, roadX + roadW / 2, p.y);
-      ctx.fillText(p.text, roadX + roadW / 2, p.y);
+      ctx.strokeText(p.text, 0, 0);
+      ctx.fillText(p.text, 0, 0);
+      ctx.restore();
     }
     ctx.globalAlpha = 1;
   }

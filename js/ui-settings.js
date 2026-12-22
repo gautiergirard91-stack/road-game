@@ -22,6 +22,7 @@ export const ACCESS_OPTS = [
   { id: 'opt-zones-h', key: 'verticalZones', set: (v) => store.setVerticalZones(v), on: '⬆⬇ Zones haut/bas : haut = roues AV, bas = roues AR', off: '🔀 Zones gauche/droite (défaut) : gauche = roues AV ⬅, droite = roues AR ➡' },
   { id: 'opt-bigtargets', key: 'bigTargets', set: (v) => store.setBigTargets(v), on: '👆 Gros doigts : zones 60/40 + swipe 25 px', off: 'Zones/swipe standard (50/50, 40 px)' }, // v1.3.80 #6
   { id: 'opt-reduceanims', key: 'reduceAnims', set: (v) => store.setReduceAnims(v), on: '✨ Animations réduites (pas de shake/particules/flash)', off: 'Animations standard' }, // v1.3.80 #15
+  { id: 'opt-reducefx', key: 'reduceFx', set: (v) => store.setReduceFx(v), on: 'Effets visuels réduits (pas de secousse ni flash intense)', off: 'Effets visuels standard' }, // v1.3.108
   { id: 'opt-highcontrast', key: 'highContrast', set: (v) => store.setHighContrast(v), on: '◼️ Contraste élevé (fond noir, lignes blanches épaisses)', off: 'Thème du niveau' }, // v1.3.80 #16
   { id: 'opt-hitmarker', key: 'hitMarker', set: (v) => store.setHitMarker(v), on: '🎯 Marqueur du 0 ms (flash sous la roue) — HORS classement', off: 'Pas de marqueur 0 ms' }, // v1.3.80 #27
   { id: 'opt-vibrate', key: 'vibrate', set: (v) => store.setVibrate(v), on: '📳 Vibration activée (double pulsation PARFAIT, longue au raté)', off: 'Vibration désactivée' }, // v1.3.82 #7
@@ -40,22 +41,36 @@ export function wireAccessCheckboxes(prefix) {
       o.set(e.target.checked);
       toast(e.target.checked ? o.on : o.off);
       syncAccessCheckboxes('s-');
+      applyUiPrefs();
     });
   }
 }
 wireAccessCheckboxes('s-'); // v1.3.47 : menu Paramètres (seul endroit depuis v1.3.56)
 
 // v1.3.80 : applique les préférences UI (#15/#17) au chargement et à chaque changement
+export function prefersReducedMotion() {
+  try {
+    return typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+}
 export function applyUiPrefs() {
   const ts = app.save.textSize === 'large' || app.save.textSize === 'small' ? app.save.textSize : 'medium';
   document.documentElement.dataset.textsize = ts;
-  document.body.classList.toggle('reduce-anims', !!app.save.reduceAnims);
+  const reduced = !!app.save.reduceAnims || !!app.save.reduceFx || prefersReducedMotion();
+  document.body.classList.toggle('reduce-anims', reduced);
+  document.body.classList.toggle('reduce-fx', reduced);
   const sel = $('#s-opt-textsize');
   if (sel) sel.value = ts;
   const wl = $('#s-opt-windowlevel'); if (wl) wl.value = app.save.windowLevel || 'standard'; // v1.3.82 #11
   const tsp = $('#s-opt-trainspeed'); if (tsp) tsp.value = String(app.save.trainSpeed || 1); // v1.3.82 #1
 }
 applyUiPrefs();
+try {
+  const mq = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+  if (mq && typeof mq.addEventListener === 'function') mq.addEventListener('change', applyUiPrefs);
+} catch { /* matchMedia indisponible */ }
 on('s-opt-textsize', 'change', (e) => {
   store.setTextSize(e.target.value); // v1.3.80 #17
   applyUiPrefs();

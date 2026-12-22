@@ -35,7 +35,8 @@ export function maxPlausibleScore(level, stats) {
   const seen = Math.max(0, Math.floor(Number(stats && stats.lines)) || 0);
   const endless = !!(level && level.endless);
   const hits = endless ? Math.max(seen, 1) * 2 + 4 : Math.ceil(authored * 1.6) + 8;
-  return hits * pointsFor('perfect', 40);
+  // v1.3.108 : le Mode Fever applique ×1.5 sur les hits scorés — le plafond honnête suit
+  return Math.round(hits * pointsFor('perfect', 40) * 1.5);
 }
 export function scoreIsPlausible(level, stats) {
   const score = Number(stats && stats.score);

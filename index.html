@@ -57,7 +57,13 @@
   </div>
 
   <div id="hud" class="hidden">
-    <div id="hud-score">0</div>
+    <div id="hud-left">
+      <div id="hud-score">0</div>
+      <div id="hud-fever">
+        <div id="hud-fever-label" aria-live="polite"></div>
+        <div id="hud-fever-track"><div id="hud-fever-fill"></div></div>
+      </div>
+    </div>
     <div id="hud-combo"></div>
     <div id="hud-right">
       <span id="hud-lives">❤️❤️❤️</span>
@@ -139,6 +145,7 @@
         <label class="lb-optin"><input type="checkbox" id="s-opt-zones-h"> ⬆⬇ Zones <b>haut/bas</b> : haut = roues AV, bas = roues AR (défaut : gauche = AV ⬅, droite = AR ➡)</label>
         <label class="lb-optin"><input type="checkbox" id="s-opt-bigtargets"> 👆 <b>Gros doigts</b> : zones 60/40 + swipe 25 px</label>
         <label class="lb-optin"><input type="checkbox" id="s-opt-reduceanims"> ✨ <b>Animations réduites</b> (pas de shake/particules/flash — photosensibilité)</label>
+        <label class="lb-optin"><input type="checkbox" id="s-opt-reducefx"> <b>Effets visuels réduits</b> (pas de secousse d’écran ni de flash intense)</label>
         <label class="lb-optin"><input type="checkbox" id="s-opt-highcontrast"> ◼️ <b>Contraste élevé</b> (fond noir, lignes blanches épaisses)</label>
         <label class="lb-optin"><input type="checkbox" id="s-opt-hitmarker"> 🎯 <b>Marqueur du 0 ms</b> : la ligne flashe quand elle passe sous la roue — <b>hors classement</b></label>
         <div class="key-row"><span class="key-name">Taille du texte</span><select id="s-opt-textsize" aria-label="Taille du texte"><option value="small">Petit</option><option value="medium">Moyen</option><option value="large">Grand</option></select></div>

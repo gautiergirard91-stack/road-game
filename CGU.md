@@ -1,6 +1,6 @@
 # Conditions d’utilisation — Road Tap Racer
 
-**Dernière mise à jour : v1.3.107**
+**Dernière mise à jour : v1.3.108**
 
 Ces conditions s’appliquent au jeu **Road Tap Racer**, jouable sur [https://roadtap.uk](https://roadtap.uk) et, le cas échéant, via l’application Android `uk.roadtap.game`.
 

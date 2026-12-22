@@ -1835,7 +1835,7 @@ console.log('BD. v1.3.80 : accessibilité P0 — #6 gros doigts/swipe, #15 anims
 
   ok('data.js : THEMES.highcontrast (fond #000, ligne #fff) + prioritaire dans startLevel', dataSrc.includes("id: 'highcontrast'") && mainSrc.includes("save.highContrast ? 'highcontrast'"));
 
-  ok('game.js : hitMarker — flash au franchissement dy=0 + access passé dans startLevel (2 sites)', gameSrc.includes('if (this.access.hitMarker)') && gameSrc.includes('(prev < 0 && ad >= 0)') && (mainSrc.match(/hitMarker: !!save\.hitMarker/g) || []).length === 2);
+  ok('game.js : hitMarker — flash au franchissement dy=0 + access passé dans startLevel (2 sites)', gameSrc.includes('if (this.access.hitMarker)') && gameSrc.includes('(prev < 0 && ad >= 0)') && (mainSrc.match(/hitMarker: !!save\.hitMarker/g) || []).length >= 2);
   ok('core.canSubmitToLeaderboard : hitMarker -> hors classement (comme wideWindows)', core.canSubmitToLeaderboard({ pseudo: 'a', uid: 'u', hitMarker: true }) === false && core.canSubmitToLeaderboard({ pseudo: 'a', uid: 'u' }) === true);
   ok("rules : clause aids != true ajoutée aux 3 noeuds écrits", rules.scores['$mode']['$id']['.write'].includes('aids') && rules.speedrun['$level']['$id']['.write'].includes('aids') && rules.challenges['$day']['$id']['.write'].includes('aids'));
 

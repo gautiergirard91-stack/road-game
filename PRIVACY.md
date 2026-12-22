@@ -1,6 +1,6 @@
 # Politique de confidentialité — Road Tap Racer
 
-**Dernière mise à jour : v1.3.107**
+**Dernière mise à jour : v1.3.108**
 
 ## Données de jeu (restent sur l'appareil)
 

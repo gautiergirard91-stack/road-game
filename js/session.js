@@ -3,7 +3,7 @@ import { $, $$, on, escapeHtml, toast } from './dom.js';
 import { LEVELS, THEMES, SKINS, EFFECTS, DIFFICULTIES, CURRENCIES, WINDOWS, ACHIEVEMENTS, THEME_SHOP, ENDLESS_LEVEL, WEEKEND_LEVEL, WEEKLY_LEVEL, SPECIAL_LEVELS, PACKS, SOUND_PACKS } from './data.js';
 import { Game, CAR_STYLE_LABEL, renderCarPreview, renderEffectPreview, renderThemePreview, renderPackPreview, renderSoundPreview } from './game.js';
 import * as store from './store.js';
-import { sfx, setEnabled, setMusicEnabled, unlockAudio, pauseAudio, resumeAudio, applySoundPack, setMusicCombo, musicComboForJudge, musicSting, musicVictory, scheduleLineBeat, clearLineBeats, musicKick, musicLineAnchor } from './audio.js';
+import { sfx, setEnabled, setMusicEnabled, unlockAudio, pauseAudio, resumeAudio, applySoundPack, setMusicCombo, musicComboForJudge, musicSting, musicVictory, scheduleLineBeat, clearLineBeats, musicKick, musicLineAnchor, playPerfectCombo, feverChime } from './audio.js';
 import { coinsForResult, accuracy, avgReaction, biasReaction, levelSeed, weekKey, tierOf, maxMissesFor, firstClearBonus, isPerfectClear, perfectClearBonus, dailyChallenge, weeklyQuests, fmtTime, zoneFromPoint, keyToAction, isNewerVersion, starsFor, endlessMilestones, isWeekend, weekendCoinMultiplier, filterFriendsByPseudo, canSubmitToLeaderboard, keyLabel, reactionBonus, scoreIsPlausible, ghostByLine } from './core.js';
 import { Tutorial } from './tutorial.js';
 import * as leaderboard from './leaderboard.js';
@@ -14,12 +14,41 @@ import { logEvent } from './analytics.js';
 import { VERSION } from './config.js';
 import { pushCloud } from './cloud-sync.js';
 import { show, refreshCoins, cur, renderDifficultyPicker, renderLevels, checkAchievements, updateTier } from './ui-progress.js';
-import { syncAccessCheckboxes } from './ui-settings.js';
+import { syncAccessCheckboxes, prefersReducedMotion } from './ui-settings.js';
 
 const hudScore = $('#hud-score');
 const hudCombo = $('#hud-combo');
 const hudLevel = $('#hud-level');
 const hudLives = $('#hud-lives');
+const hudFever = $('#hud-fever');
+const hudFeverFill = $('#hud-fever-fill');
+const hudFeverLabel = $('#hud-fever-label');
+
+function gameAccess() {
+  return {
+    colorblind: app.save.colorblind,
+    horizontalZones: !app.save.verticalZones,
+    hitMarker: !!app.save.hitMarker,
+    reduceAnims: !!app.save.reduceAnims,
+    reduceFx: !!app.save.reduceFx,
+    reducedMotion: prefersReducedMotion(),
+    vibrate: app.save.vibrate !== false,
+    latencyOffsetMs: app.save.latencyOffsetMs || 0,
+  };
+}
+
+function gameAudio() {
+  return { tap: sfx.tap, perfect: sfx.perfect, perfectCombo: playPerfectCombo, good: sfx.good, passable: sfx.passable, fail: sfx.fail, win: sfx.win, miss: sfx.miss, fever: feverChime, lineBeat: scheduleLineBeat, musicAnchor: musicLineAnchor };
+}
+
+export function updateFeverHud(game) {
+  if (!hudFever || !hudFeverFill) return;
+  const gauge = game && game.fever ? Math.max(0, Math.min(100, game.fever.gauge || 0)) : 0;
+  const on = !!(game && game.fever && game.fever.active);
+  hudFeverFill.style.width = `${gauge}%`;
+  hudFever.classList.toggle('fever-on', on);
+  if (hudFeverLabel) hudFeverLabel.textContent = on ? 'FEVER ×1.5' : '';
+}
 
 
 export function updateLives(m) {
@@ -87,6 +116,7 @@ export function startTutorial(kind = 'intro', thenLevel = null) {
   }
   hudScore.textContent = '0';
   hudCombo.textContent = '';
+  updateFeverHud(null);
   app.continuesThisRun = 0;
   updateLives(0);
   logEvent('tutorial_start', {});
@@ -100,12 +130,13 @@ export function startTutorial(kind = 'intro', thenLevel = null) {
     mode: tutMode,
     tutorial: true,
     windows: effWindows(),
-    access: { colorblind: app.save.colorblind, horizontalZones: !app.save.verticalZones, hitMarker: !!app.save.hitMarker, lineBeat: app.save.lineBeat !== false, reduceAnims: !!app.save.reduceAnims, vibrate: app.save.vibrate !== false, latencyOffsetMs: app.save.latencyOffsetMs || 0, ghost: ghostByLine((store.getReplay(app.save.difficulty, TUT_LEVEL.id) || {}).taps) }, // v1.3.80 #27/#15 + v1.3.82 #3/#5/#7 + v1.3.86 fix + v1.3.91 lineBeat
+    access: { ...gameAccess(), hitMarker: !!app.save.hitMarker, lineBeat: app.save.lineBeat !== false, ghost: ghostByLine((store.getReplay(app.save.difficulty, TUT_LEVEL.id) || {}).taps) },
     effects: app.save.selectedEffects,
-    audio: { tap: sfx.tap, perfect: sfx.perfect, good: sfx.good, passable: sfx.passable, fail: sfx.fail, win: sfx.win, miss: sfx.miss, lineBeat: scheduleLineBeat, musicAnchor: musicLineAnchor }, // v1.3.46 : beat GD calé sur chaque ligne
+    audio: gameAudio(),
     onJudge: (e) => {
       hudScore.textContent = String(e.score);
       hudCombo.textContent = e.combo >= 2 ? `COMBO x${e.combo}` : '';
+      updateFeverHud(app.game);
       setMusicCombo(musicComboForJudge(e.combo, e.result));
       app.tut?.onJudge(e);
     },
@@ -113,6 +144,7 @@ export function startTutorial(kind = 'intro', thenLevel = null) {
       updateLives(m);
       musicSting(); // v1.3.42 : mini-thème d'échec + intensité remise à 0
       setMusicCombo(0);
+      updateFeverHud(app.game);
       app.tut?.onMiss();
     },
     onThreshold: () => {},
@@ -225,6 +257,7 @@ export function startLevel(level, replayRep = null) {
   const laneBtns = $('#lane-btns'); // v1.3.95 : boutons de voie = mode pilote uniquement (pas en replay)
   if (laneBtns) laneBtns.classList.toggle('hidden', !!replayRep || app.save.difficulty !== 'pilote');
   hudScore.textContent = '0';
+  updateFeverHud(null);
   const ht0 = $('#hud-time'); if (ht0) ht0.textContent = '0:00.00';
   clearInterval(app.hudTimer); // v1.3.77 : chrono live dans le HUD (mode unique)
   app.hudTimer = setInterval(() => { const t = $('#hud-time'); if (t && app.game) t.textContent = fmtTime(app.game.elapsed + (app.game.penaltyMs || 0) / 1000); }, 100);
@@ -243,18 +276,20 @@ export function startLevel(level, replayRep = null) {
     replay: replayRep || undefined, // v1.3.79 : mode lecture d'un replay enregistré (hors classement)
     themeOverride: (replayRep && replayRep.shared) ? undefined : (app.save.highContrast ? 'highcontrast' : (app.save.themeOverride || undefined)), // v1.3.80 #16 : contraste élevé prioritaire
     windows: effWindows(),
-    access: { colorblind: app.save.colorblind, horizontalZones: !app.save.verticalZones, hitMarker: !!app.save.hitMarker, lineBeat: app.save.lineBeat !== false, reduceAnims: !!app.save.reduceAnims, vibrate: app.save.vibrate !== false, latencyOffsetMs: app.save.latencyOffsetMs || 0, ghost: ghostByLine((store.getReplay(app.save.difficulty, level.id) || {}).taps) }, // v1.3.80 #27/#15 + v1.3.82 #3/#5/#7 + v1.3.91 lineBeat
+    access: { ...gameAccess(), hitMarker: !!app.save.hitMarker, lineBeat: app.save.lineBeat !== false, ghost: ghostByLine((store.getReplay(app.save.difficulty, level.id) || {}).taps) },
     effects: app.save.selectedEffects,
-    audio: { tap: sfx.tap, perfect: sfx.perfect, good: sfx.good, passable: sfx.passable, fail: sfx.fail, win: sfx.win, miss: sfx.miss, lineBeat: scheduleLineBeat, musicAnchor: musicLineAnchor }, // v1.3.46 : beat GD calé sur chaque ligne
+    audio: gameAudio(),
     onJudge: (e) => {
       hudScore.textContent = String(e.score); // v1.3.77 : le score reste l'affichage principal, le chrono est dans #hud-time
       hudCombo.textContent = e.combo >= 2 ? `COMBO x${e.combo}` : '';
+      updateFeverHud(app.game);
       setMusicCombo(musicComboForJudge(e.combo, e.result));
     },
     onMiss: (m) => {
       updateLives(m);
       musicSting(); // v1.3.42 : raté = sting + retour au calme
       setMusicCombo(0);
+      updateFeverHud(app.game);
     },
     onThreshold: replayRep ? () => {} : showContinue, // v1.3.90 : pas d'overlay « continuer » pendant un replay
     onEnd: onGameEnd,
@@ -415,7 +450,8 @@ export async function onGameEnd(stats, level) {
     } catch { /* lecture KO -> on laisse vide */ }
   })();
   pushCloud();
-  let coins = coinsForResult(stats, level, stats.completed);
+  const coinStats = { ...stats, score: Number.isFinite(stats.baseScore) ? stats.baseScore : stats.score }; // v1.3.108 : pièces hors bonus Fever
+  let coins = coinsForResult(coinStats, level, stats.completed);
   let clearBonus = 0;
   if (firstClear) {
     clearBonus = firstClearBonus(level);
@@ -546,6 +582,7 @@ export function loop(t) {
     const steps = app.sharedReplay && (app.replayRate || 1) > 1 ? 2 : 1;
     for (let i = 0; i < steps; i++) app.game.update(dt);
     app.game.render();
+    updateFeverHud(app.game);
     if (app.sharedReplay) {
       const bar = $('#rp-progress');
       const dur = Math.max(1, app.sharedReplay.timeMs || ((app.sharedReplay.taps.at(-1) || {}).t || 1));
