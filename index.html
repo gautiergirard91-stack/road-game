@@ -264,18 +264,34 @@
     </div>
   </section>
 
-  <section id="screen-leaderboard" class="screen">
+  <section id="screen-leaderboard" class="screen lb-screen">
     <header class="topbar">
       <button class="btn back" id="btn-leaderboard-back">←</button>
       <h2>🏆 Classement</h2>
       <div class="coins-display">🪙 0</div>
     </header>
-    <p id="lb-source" class="lb-source"></p>
-    <div class="lb-actions">
-      <button class="btn small" id="btn-pseudo">✏️ Mon pseudo</button>
+    <div class="lb-hero">
+      <div class="lb-hero-kicker">Road Tap Racer</div>
+      <div class="lb-hero-row">
+        <div>
+          <div class="lb-hero-title">Grille mondiale</div>
+          <div class="lb-hero-sub">Podium, temps et défis entre pilotes</div>
+        </div>
+        <span id="lb-status-badge" class="lb-status-badge local">Local</span>
+      </div>
+      <details class="lb-diag">
+        <summary>Diagnostic</summary>
+        <p id="lb-source" class="lb-source"></p>
+      </details>
+      <div class="lb-actions">
+        <button class="btn small" id="btn-pseudo">✏️ Mon pseudo</button>
+        <button class="btn small secondary" id="btn-lb-daily">📅 Course du Jour</button>
+      </div>
     </div>
-    <div class="picker-label">Classement</div>
-    <div id="lb-scope"></div>
+    <div class="lb-block">
+      <div class="picker-label">Vue</div>
+      <div id="lb-scope" class="lb-seg"></div>
+    </div>
     <div id="friends-bar" class="hidden">
       <div class="friends-add">
         <input id="friend-input" maxlength="16" placeholder="Pseudo d'un ami…" autocomplete="off">
@@ -288,13 +304,20 @@
       <div class="picker-label">📤 Demandes envoyées</div>
       <div id="friend-requests-out" class="cards"></div> <!-- v1.3.86 : statut relu côté serveur -->
     </div>
-    <div class="picker-label">Filtrer par difficulté</div>
-    <div id="lb-filter"></div>
-    <button class="btn small" id="lb-sort">Trier : 🏁 Score</button>
-    <div class="picker-label">Filtrer par niveau</div>
-    <div id="lb-level-filter"></div>
+    <div class="lb-block">
+      <div class="picker-label">Mode</div>
+      <div id="lb-filter" class="lb-scroll"></div>
+    </div>
+    <div class="lb-toolbar">
+      <button class="btn small" id="lb-sort">Trier : 🏁 Score</button>
+    </div>
+    <div class="lb-block">
+      <div class="picker-label">Niveau</div>
+      <div id="lb-level-filter" class="lb-scroll"></div>
+    </div>
+    <div id="lb-podium" class="lb-podium hidden" aria-label="Podium"></div>
+    <div id="lb-me-card" class="lb-me-card hidden" hidden></div>
     <div id="leaderboard-list" class="cards"></div>
-    <button class="btn secondary" id="btn-lb-daily">📅 Classement du Jour</button>
   </section>
 
   <section id="screen-season" class="screen">
@@ -317,14 +340,28 @@
     <div id="season-tier-list" class="season-tier-list"></div>
   </section>
 
-  <section id="screen-daily-lb" class="screen">
+  <section id="screen-daily-lb" class="screen lb-screen">
     <header class="topbar">
       <button class="btn back" id="btn-daily-lb-back">←</button>
       <h2>Classement du Jour</h2>
       <div class="coins-display">🪙 0</div>
     </header>
-    <p id="daily-lb-source" class="lb-source"></p>
-    <p id="daily-lb-meta" class="card-sub"></p>
+    <div class="lb-hero">
+      <div class="lb-hero-kicker">Course du Jour</div>
+      <div class="lb-hero-row">
+        <div>
+          <div class="lb-hero-title">Piste mondiale</div>
+          <p id="daily-lb-meta" class="card-sub"></p>
+        </div>
+        <span id="daily-lb-status-badge" class="lb-status-badge local">Local</span>
+      </div>
+      <details class="lb-diag">
+        <summary>Diagnostic</summary>
+        <p id="daily-lb-source" class="lb-source"></p>
+      </details>
+    </div>
+    <div id="daily-lb-podium" class="lb-podium hidden" aria-label="Podium du jour"></div>
+    <div id="daily-lb-me" class="lb-me-card hidden" hidden></div>
     <div id="daily-lb-list" class="cards"></div>
     <button class="btn big" id="btn-daily-lb-play">▶ Jouer la Course du Jour</button>
   </section>

@@ -1,6 +1,6 @@
 # 🔔 BLOC DE RAPPEL — checklist de test après CHAQUE mise à jour
 
-> Version de référence : **v1.3.113**, cache **`roadtap-v119`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
+> Version de référence : **v1.3.114**, cache **`roadtap-v120`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
 
 ## 1. Arrêter l'ancien serveur
 
@@ -19,7 +19,17 @@ python3 -m http.server 8080
 
 `http://localhost:8080` puis **Ctrl+Shift+R** (obligatoire après un bump de `CACHE`). Téléphone (même Wi-Fi) : `http://<IP-du-PC>:8080`.
 
-## 4. Checklist v1.3.113 (~10 min)
+## 4. Checklist v1.3.114 (~10 min)
+
+### Wave 2 — classement
+- [ ] **Classement** : onglets Tous / Amis, modes et niveaux en défilement horizontal, lisibles en 390×844
+- [ ] **Podium** Or / Argent / Bronze dès qu’il y a des scores, liste à partir du #4
+- [ ] **Ta position** visible si tu es classé ; ta ligne est surlignée
+- [ ] Badge **En ligne** / **Local** ; diagnostic replié
+- [ ] Amis : Accepter / Refuser, **Défier**, Course du Jour avec le même podium
+- [ ] Ctrl+Shift+R après bump `roadtap-v120`
+
+## 4bis. Checklist v1.3.113 (~10 min)
 
 ### Wave 1 — polish
 - [ ] **Double vue** terminé avec Google + pseudo : score envoyé, pas de « Envoi refusé »

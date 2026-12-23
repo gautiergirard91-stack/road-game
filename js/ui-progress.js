@@ -401,14 +401,71 @@ export async function renderDuels() {
     el.innerHTML = '<div class="card-sub">Duels indisponibles (hors ligne ?)</div>';
   }
 }
+function paintDailyBadge(kind, label) {
+  const el = $('#daily-lb-status-badge');
+  if (!el) return;
+  el.className = 'lb-status-badge ' + kind;
+  el.textContent = label;
+}
+
+function paintDailyPodium(top) {
+  const el = $('#daily-lb-podium');
+  if (!el) return;
+  el.innerHTML = '';
+  if (!top.length) {
+    el.classList.add('hidden');
+    return;
+  }
+  el.classList.remove('hidden');
+  el.classList.toggle('solo', top.length === 1);
+  el.classList.toggle('duo', top.length === 2);
+  const medals = [
+    { place: 1, cls: 'gold', label: 'Or' },
+    { place: 2, cls: 'silver', label: 'Argent' },
+    { place: 3, cls: 'bronze', label: 'Bronze' },
+  ];
+  const order = top.length === 1 ? [0] : top.length === 2 ? [1, 0] : [1, 0, 2];
+  for (const i of order) {
+    const e = top[i];
+    if (!e) continue;
+    const m = medals[i];
+    const me = app.save.pseudo && e.pseudo === app.save.pseudo;
+    const slot = document.createElement('div');
+    slot.className = `lb-podium-slot ${m.cls}` + (me ? ' me' : '');
+    slot.innerHTML = `<div class="lb-podium-medal">${m.place}</div><div class="lb-podium-place">${m.label}</div><div class="lb-podium-name${me ? ' me' : ''}">${escapeHtml(e.pseudo || 'Anonyme')}</div><div class="lb-podium-score">${e.score}</div>`;
+    el.appendChild(slot);
+  }
+}
+
+function paintDailyMe(top) {
+  const el = $('#daily-lb-me');
+  if (!el) return;
+  const idx = (top || []).findIndex((e) => app.save.pseudo && e.pseudo === app.save.pseudo);
+  if (idx < 0) {
+    el.classList.add('hidden');
+    el.hidden = true;
+    el.innerHTML = '';
+    return;
+  }
+  const e = top[idx];
+  el.classList.remove('hidden');
+  el.hidden = false;
+  el.innerHTML = `<span class="lb-me-kicker">Ta position</span><span class="lb-me-rank">#${idx + 1}</span><span class="lb-me-name">${escapeHtml(e.pseudo || 'Toi')}</span><span class="lb-me-score">${e.score}</span>`;
+}
+
 export async function renderDailyLeaderboard() {
   const today = utcDayKey();
   const track = generateDailyTrack(today);
   const meta = $('#daily-lb-meta');
   const src = $('#daily-lb-source');
   const list = $('#daily-lb-list');
+  const podium = $('#daily-lb-podium');
   if (meta) meta.textContent = `${today} · ${track.themeName} · ${track.modifierName} · ${track.lines} lignes`;
-  if (list) list.innerHTML = '<div class="card-sub">Chargement…</div>';
+  if (list) list.innerHTML = '<div class="lb-skel lb-skel-row"></div><div class="lb-skel lb-skel-row"></div><div class="lb-skel lb-skel-row"></div>';
+  if (podium) {
+    podium.classList.remove('hidden');
+    podium.innerHTML = '<div class="lb-skel lb-skel-podium"></div><div class="lb-skel lb-skel-podium tall"></div><div class="lb-skel lb-skel-podium"></div>';
+  }
   try {
     const top = await leaderboard.getDailyTop(today);
     const st = leaderboard.getLbStatus();
@@ -417,28 +474,43 @@ export async function renderDailyLeaderboard() {
         ? `${st.count} score(s) en ligne`
         : (st.error ? `⚠ ${st.error}` : 'Classement local (hors ligne ou serveur indisponible)');
     }
+    paintDailyBadge(st.source === 'firebase' && !st.error ? 'on' : (st.error ? 'off' : 'local'), st.source === 'firebase' && !st.error ? 'En ligne' : (st.error ? 'Hors ligne' : 'Local'));
     if (!list) return;
     list.innerHTML = '';
     const localBest = store.getDaily().todayBestScore;
     if (!top.length) {
+      paintDailyPodium([]);
+      paintDailyMe([]);
       list.innerHTML = localBest > 0
-        ? `<div class="card lb-row"><span class="lb-rank">★</span><span class="lb-name">Toi (local)</span><span class="lb-score">${localBest}</span></div>`
-        : '<div class="card-sub">Aucun score pour aujourd\'hui — sois le premier !</div>';
+        ? `<div class="card lb-row me"><span class="lb-rank">★</span><span class="lb-name me">Toi (local)</span><span class="lb-score">${localBest}</span></div>`
+        : '<div class="lb-empty"><div class="lb-empty-ico">📅</div><div class="lb-empty-txt">Aucun score pour aujourd\'hui — sois le premier !</div></div>';
       return;
     }
-    top.forEach((e, i) => {
+    paintDailyPodium(top);
+    paintDailyMe(top);
+    const rest = top.slice(3);
+    if (!rest.length) {
+      list.innerHTML = '<div class="lb-rest-note">Le podium est en tête — aucun autre pilote aujourd\'hui.</div>';
+      return;
+    }
+    rest.forEach((e, j) => {
+      const i = j + 3;
+      const me = app.save.pseudo && e.pseudo === app.save.pseudo;
       const row = document.createElement('div');
-      row.className = 'card lb-row';
-      row.innerHTML = `<span class="lb-rank">${i + 1}</span><span class="lb-name">${escapeHtml(e.pseudo || 'Anonyme')}</span><span class="lb-score">${e.score}</span>`;
+      row.className = 'card lb-row' + (me ? ' me' : '');
+      row.innerHTML = `<span class="lb-rank">${i + 1}</span><span class="lb-name${me ? ' me' : ''}">${escapeHtml(e.pseudo || 'Anonyme')}</span><span class="lb-score">${e.score}</span>`;
       list.appendChild(row);
     });
   } catch {
     if (src) src.textContent = 'Classement indisponible (hors ligne).';
+    paintDailyBadge('off', 'Hors ligne');
+    paintDailyPodium([]);
+    paintDailyMe([]);
     if (list) {
       const localBest = store.getDaily().todayBestScore;
       list.innerHTML = localBest > 0
-        ? `<div class="card lb-row"><span class="lb-rank">★</span><span class="lb-name">Toi (local)</span><span class="lb-score">${localBest}</span></div>`
-        : '<div class="card-sub">Classement indisponible (hors ligne).</div>';
+        ? `<div class="card lb-row me"><span class="lb-rank">★</span><span class="lb-name me">Toi (local)</span><span class="lb-score">${localBest}</span></div>`
+        : '<div class="lb-empty"><div class="lb-empty-ico">📅</div><div class="lb-empty-txt">Classement indisponible (hors ligne).</div></div>';
     }
   }
 }

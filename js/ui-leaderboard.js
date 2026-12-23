@@ -37,6 +37,114 @@ export function saveLbFilters() {
 loadLbFilters();
 
 
+function isMeEntry(e) {
+  return Boolean(app.save.pseudo && e && e.pseudo === app.save.pseudo);
+}
+
+function paintStatusBadge(id, kind, label) {
+  const el = $('#' + id);
+  if (!el) return;
+  el.className = 'lb-status-badge ' + kind;
+  el.textContent = label;
+}
+
+function scoreText(e, isSr, isReact) {
+  if (isSr) return `⏱ ${fmtTime((e.timeMs || 0) / 1000)}`;
+  if (isReact) return `⚡ ${e.avgMs} ms`;
+  return typeof e.avgMs === 'number' ? `${e.score} · ⚡${e.avgMs}ms` : String(e.score);
+}
+
+function podiumScoreHtml(e, isSr, isReact) {
+  if (isSr) return `<div class="lb-podium-score">${fmtTime((e.timeMs || 0) / 1000)}</div>`;
+  if (isReact) return `<div class="lb-podium-score">${e.avgMs}<span> ms</span></div>`;
+  const meta = typeof e.avgMs === 'number' ? `<div class="lb-podium-meta">⚡ ${e.avgMs} ms</div>` : '';
+  return `<div class="lb-podium-score">${e.score}</div>${meta}`;
+}
+
+function timeCellHtml(e, isSr, isReact, timeByPlayer, timeLevelByPlayer) {
+  if (isReact || isSr || !timeByPlayer) return '';
+  const tms = timeByPlayer.get(leaderboard.playerKey(e));
+  const tlvl = timeLevelByPlayer ? timeLevelByPlayer.get(leaderboard.playerKey(e)) : undefined; // v1.3.74
+  const tSuffix = (app.lbLevelFilter === 'all' && tlvl && tlvl.levelId != null) ? ` · niv. ${tlvl.levelId}` : ''; // v1.3.74 : niveau du temps affiché en « Tous niveaux »
+  return `<span class="lb-time">${typeof tms === 'number' ? '⏱ ' + fmtTime(tms / 1000) + tSuffix : '—'}</span>`;
+}
+
+function attachDuel(row, e, me) {
+  if (app.lbScope === 'friends' && !me) { // v1.3.82 #24 : bouton duel asynchrone contre cet ami
+    const b = document.createElement('button');
+    b.className = 'btn small lb-duel';
+    b.textContent = '⚔️ Défier';
+    b.title = `Défier ${e.pseudo} sur ce niveau`;
+    b.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const lvId = Number(e.levelId) || (app.currentLevel && app.currentLevel.id) || 1;
+      const myBest = store.getBest(app.save.difficulty, lvId) || 0;
+      leaderboard.submitDuel(app.save.pseudo, app.save.uid || '', e.pseudo, lvId, myBest, getAuthToken())
+        .then((ok2) => toast(ok2 ? `⚔️ Défi envoyé à ${e.pseudo} (niveau ${lvId}, à battre : ${myBest} pts) !` : '⚠️ Défi non envoyé (hors ligne ou connexion requise)'));
+    });
+    row.appendChild(b);
+  }
+}
+
+function paintMeCard(el, top, opts) {
+  if (!el) return;
+  const idx = (top || []).findIndex((e) => isMeEntry(e));
+  if (idx < 0) {
+    el.classList.add('hidden');
+    el.hidden = true;
+    el.innerHTML = '';
+    return;
+  }
+  const e = top[idx];
+  el.classList.remove('hidden');
+  el.hidden = false;
+  el.innerHTML = `<span class="lb-me-kicker">Ta position</span><span class="lb-me-rank">#${idx + 1}</span><span class="lb-me-name">${escapeHtml(e.pseudo || 'Toi')}</span><span class="lb-me-score">${opts.scoreOf(e)}</span>`;
+}
+
+function paintPodium(el, top, opts) {
+  if (!el) return;
+  el.innerHTML = '';
+  if (!top || !top.length) {
+    el.classList.add('hidden');
+    return;
+  }
+  el.classList.remove('hidden');
+  el.classList.toggle('solo', top.length === 1);
+  el.classList.toggle('duo', top.length === 2);
+  const medals = [
+    { place: 1, cls: 'gold', label: 'Or' },
+    { place: 2, cls: 'silver', label: 'Argent' },
+    { place: 3, cls: 'bronze', label: 'Bronze' },
+  ];
+  const order = top.length === 1 ? [0] : top.length === 2 ? [1, 0] : [1, 0, 2];
+  for (const i of order) {
+    const e = top[i];
+    if (!e) continue;
+    const m = medals[i];
+    const me = isMeEntry(e);
+    const slot = document.createElement('div');
+    slot.className = `lb-podium-slot ${m.cls}` + (me ? ' me' : '');
+    slot.innerHTML = `<div class="lb-podium-medal">${m.place}</div><div class="lb-podium-place">${m.label}</div><div class="lb-podium-name${me ? ' me' : ''}">${escapeHtml(e.pseudo || 'Anonyme')}</div>${opts.podiumScoreOf ? opts.podiumScoreOf(e) : `<div class="lb-podium-score">${opts.scoreOf(e)}</div>`}<div class="lb-podium-level">${escapeHtml(levelLabel(e) || '—')}</div>`;
+    attachDuel(slot, e, me);
+    el.appendChild(slot);
+  }
+}
+
+function paintSkeleton(list, podium) {
+  if (podium) {
+    podium.classList.remove('hidden');
+    podium.innerHTML = '<div class="lb-skel lb-skel-podium"></div><div class="lb-skel lb-skel-podium tall"></div><div class="lb-skel lb-skel-podium"></div>';
+  }
+  if (list) {
+    list.innerHTML = '<div class="lb-skel lb-skel-row"></div><div class="lb-skel lb-skel-row"></div><div class="lb-skel lb-skel-row"></div>';
+  }
+}
+
+function paintEmpty(list, html) {
+  if (!list) return;
+  list.innerHTML = `<div class="lb-empty"><div class="lb-empty-ico">🏁</div><div class="lb-empty-txt">${html}</div></div>`;
+}
+
 // v1.3.36 : onglets 🌍 Tous / 👥 Amis au-dessus des filtres
 export function renderLbScope() {
   const el = $('#lb-scope');
@@ -48,8 +156,9 @@ export function renderLbScope() {
   ];
   for (const o of opts) {
     const b = document.createElement('button');
-    b.className = 'btn small diff-btn' + (app.lbScope === o.id ? ' active' : '');
+    b.className = 'btn small diff-btn lb-seg-btn' + (app.lbScope === o.id ? ' active' : '');
     b.textContent = o.name;
+    b.setAttribute('aria-pressed', app.lbScope === o.id ? 'true' : 'false');
     b.addEventListener('click', () => {
       app.lbScope = o.id;
       saveLbFilters();
@@ -104,15 +213,15 @@ export async function renderFriendRequests() {
       if (!reqs.length) elIn.innerHTML = '<div class="card-sub">Aucune demande en attente.</div>';
       for (const r of reqs) {
         const row = document.createElement('div');
-        row.className = 'card lb-row';
+        row.className = 'card lb-row lb-friend-req';
         row.innerHTML = `<span class="lb-rank">📨</span><div class="card-body"><div class="card-title">${escapeHtml(r.fromPseudo || '?')}</div><div class="card-sub">veut t'ajouter comme ami</div></div>`;
         const yes = document.createElement('button');
-        yes.className = 'btn small';
-        yes.textContent = '✅';
+        yes.className = 'btn small lb-req-yes';
+        yes.textContent = 'Accepter';
         yes.title = 'Accepter';
         const no = document.createElement('button');
-        no.className = 'btn small';
-        no.textContent = '❌';
+        no.className = 'btn small secondary lb-req-no';
+        no.textContent = 'Refuser';
         no.title = 'Refuser';
         yes.addEventListener('click', async () => {
           await leaderboard.respondFriendRequest(app.save.uid, r.fromUid, 'accepted', getAuthToken());
@@ -160,7 +269,7 @@ export async function renderFriendRequests() {
         continue;
       }
       const row = document.createElement('div');
-      row.className = 'card lb-row';
+      row.className = 'card lb-row lb-friend-req';
       row.innerHTML = `<span class="lb-rank">📤</span><div class="card-body"><div class="card-title">${escapeHtml(o.pseudo || '?')}</div><div class="card-sub">demande en attente…</div></div>`;
       elOut.appendChild(row);
     }
@@ -231,7 +340,7 @@ export function renderLbLevelFilter() {
   ];
   for (const o of opts) {
     const b = document.createElement('button');
-    b.className = 'btn small diff-btn' + (app.lbLevelFilter === o.id ? ' active' : '');
+    b.className = 'btn small diff-btn lb-chip' + (app.lbLevelFilter === o.id ? ' active' : '');
     b.textContent = o.name;
     b.addEventListener('click', () => {
       app.lbLevelFilter = o.id;
@@ -264,7 +373,7 @@ export function renderLbFilter() {
   const opts = [...DIFFICULTIES, { id: 'reaction', name: '⚡ Réaction' }, { id: 'season', name: '🗓️ Saison' }]; // v1.3.68 : onglet Speedrun retiré — v1.3.81 #25 : onglet Saison hebdo
   for (const d of opts) {
     const b = document.createElement('button');
-    b.className = 'btn small diff-btn' + (app.lbFilter === d.id ? ' active' : '');
+    b.className = 'btn small diff-btn lb-mode-btn' + (app.lbFilter === d.id ? ' active' : '');
     b.textContent = d.name;
     b.addEventListener('click', () => {
       app.lbFilter = d.id;
@@ -283,7 +392,13 @@ export const levelLabel = (e) => (e && e.levelId != null && LEVEL_NAME_BY_ID[Num
 
 export async function renderLeaderboard() {
   const list = $('#leaderboard-list');
-  list.innerHTML = '<div class="card-sub">Chargement…</div>';
+  const podium = $('#lb-podium');
+  const meCard = $('#lb-me-card');
+  paintSkeleton(list, podium);
+  if (meCard) {
+    meCard.classList.add('hidden');
+    meCard.hidden = true;
+  }
   const isSr = app.lbFilter === 'speedrun'; // v1.3.31 : classement speedrun (temps, tri croissant)
   const isReact = app.lbFilter === 'reaction'; // v1.3.48 : classement par temps de réaction moyen (croissant)
   const isSeason = app.lbFilter === 'season'; // v1.3.81 #25 : classement de la semaine (reset lundi)
@@ -334,12 +449,16 @@ export async function renderLeaderboard() {
   const srcEl = $('#lb-source');
   if (!leaderboard.isOnline()) {
     srcEl.textContent = 'Classement local — configure Firebase dans js/config.js pour un classement en ligne (voir README)';
+    paintStatusBadge('lb-status-badge', 'local', 'Local');
   } else if (st && st.source === 'firebase') {
     srcEl.textContent = `${isSeason ? '🗓️ Saison hebdo' : isSr ? '⏱ Classement speedrun' : isReact ? '⚡ Classement réaction' : 'Classement'} en ligne (Firebase) — ${st.count} ${isSr ? 'temps' : isReact ? 'réactions' : 'score(s)'} chargé(s)${app.lbScope === 'friends' ? ` — ${top.length} affiché(s) ici (onglet 👥 Amis${app.save.friends && app.save.friends.length ? ` : ${app.save.friends.length} ami(s)` : ' : aucun ami — ajoute un pseudo ci-dessus'})` : app.lbLevelFilter !== 'all' ? ` — ${top.length} affiché(s) ici (niveau « ${LEVEL_NAME_BY_ID[Number(app.lbLevelFilter)] || app.lbLevelFilter} »)` : ''} // v1.3.88 : raison explicite du « 0 affiché »` + (st.error ? ` — ⚠ ${st.error}` : ''); // v1.3.67/v1.3.81
+    paintStatusBadge('lb-status-badge', st.error ? 'off' : 'on', st.error ? 'Partiel' : 'En ligne');
   } else if (st && st.error) {
     srcEl.textContent = `⚠ ${isSr ? 'Speedrun' : 'Firebase'} injoignable ou refusé : ${st.error} — affichage local`;
+    paintStatusBadge('lb-status-badge', 'off', 'Hors ligne');
   } else {
     srcEl.textContent = `${isSr ? '⏱ Classement speedrun' : isReact ? '⚡ Classement réaction' : 'Classement'} en ligne (Firebase) — aucun ${isSr ? 'temps' : isReact ? 'réactions' : 'score'} en ligne pour ce filtre, affichage local`;
+    paintStatusBadge('lb-status-badge', 'local', 'Local');
   }
   // v1.3.28 : si les envois sont refusés (403…), on le dit aussi — sinon on croit que le nœud est juste vide
   if (st && st.writeError) srcEl.textContent += ` — ⚠ ${st.writeError}`;
@@ -347,15 +466,23 @@ export async function renderLeaderboard() {
   if (!app.save.uid) srcEl.textContent = '🔒 Connecte ton compte Google (bouton « ✏️ Mon pseudo ») pour apparaître dans le classement — l\'accès anonyme est retiré. ' + srcEl.textContent;
   // v1.3.45 : fenêtres de timing élargies actives -> non éligible au classement en ligne
   if (app.save.wideWindows) srcEl.textContent += ' — ♿ fenêtres élargies actives : tes scores n\'apparaissent pas dans le classement en ligne.';
-  list.innerHTML = '';
+  const opts = {
+    scoreOf: (e) => scoreText(e, isSr, isReact),
+    podiumScoreOf: (e) => podiumScoreHtml(e, isSr, isReact),
+  };
   if (!top.length) {
+    if (podium) {
+      podium.classList.add('hidden');
+      podium.innerHTML = '';
+    }
+    paintMeCard(meCard, [], opts);
     // v1.3.36 : message dédié quand on cherche dans ses amis
     if (app.lbScope === 'friends' && !app.save.friends.length) {
-      list.innerHTML = '<div class="card-sub">Ajoute d\'abord des amis (pseudos) ci-dessus 👥, puis reviens ici.</div>';
+      paintEmpty(list, 'Ajoute d\'abord des amis (pseudos) ci-dessus 👥, puis reviens ici.');
       return;
     }
     if (app.lbScope === 'friends') {
-      list.innerHTML = '<div class="card-sub">Aucun de tes amis n\'a encore de score ici — invite-les à jouer ! 🎮</div>';
+      paintEmpty(list, 'Aucun de tes amis n\'a encore de score ici — invite-les à jouer ! 🎮');
       return;
     }
     // v1.3.67 : filtre niveau actif + rien -> message dédié (l'indice « règles » ne sert que sans filtre)
@@ -369,34 +496,28 @@ export async function renderLeaderboard() {
           ? 'Aucun temps speedrun en ligne — finis un niveau en mode ⏱ Speedrun ! (règles RTDB : nœud /speedrun, voir docs/FIREBASE.md)'
           : 'Vérifie les règles RTDB : ouvre ' + 'https://realtime-database-5fd49-default-rtdb.europe-west1.firebasedatabase.app/scores.json' + ' (doit répondre 200 avec des données ou null).')
         : (isSr ? 'Aucun temps pour l\'instant — joue en mode ⏱ Speedrun !' : isReact ? 'Aucune réaction enregistrée — joue une partie !' : 'Aucun score pour l\'instant — joue une partie !');
-    list.innerHTML = `<div class="card-sub">${hint}</div>`;
+    paintEmpty(list, hint);
     return;
   }
-  top.forEach((e, i) => {
+  paintPodium(podium, top, opts);
+  paintMeCard(meCard, top, opts);
+  list.innerHTML = '';
+  const rest = top.slice(3);
+  if (!rest.length) {
+    list.innerHTML = '<div class="lb-rest-note">Le podium est en tête — aucun autre pilote pour ce filtre.</div>';
+    return;
+  }
+  rest.forEach((e, j) => {
+    const i = j + 3;
     const row = document.createElement('div');
-    row.className = 'card lb-row';
-    const me = app.save.pseudo && e.pseudo === app.save.pseudo;
+    const me = isMeEntry(e);
+    row.className = 'card lb-row' + (me ? ' me' : '');
     const right = isSr ? `⏱ ${fmtTime((e.timeMs || 0) / 1000)}` : isReact ? `⚡ ${e.avgMs} ms` : (typeof e.avgMs === 'number' ? `${e.score} · ⚡${e.avgMs}ms` : e.score); // v1.3.31/v1.3.48
     // v1.3.68 : colonne temps à côté du score (sauf onglet réaction) — '—' si le joueur n'a pas de temps speedrun ici
-    const tms = (!isReact && !isSr && timeByPlayer) ? timeByPlayer.get(leaderboard.playerKey(e)) : undefined;
-    const tlvl = (!isReact && !isSr && timeLevelByPlayer) ? timeLevelByPlayer.get(leaderboard.playerKey(e)) : undefined; // v1.3.74
-    const tSuffix = (app.lbLevelFilter === 'all' && tlvl && tlvl.levelId != null) ? ` · niv. ${tlvl.levelId}` : ''; // v1.3.74 : niveau du temps affiché en « Tous niveaux »
-    const timeCell = (!isReact && !isSr) ? `<span class="lb-time">${typeof tms === 'number' ? '⏱ ' + fmtTime(tms / 1000) + tSuffix : '—'}</span>` : '';
+    const timeCell = timeCellHtml(e, isSr, isReact, timeByPlayer, timeLevelByPlayer);
     const badge = me && store.isSupporter() ? ' <span class="supporter-badge inline">★ Supporter</span>' : '';
     row.innerHTML = `<span class="lb-rank">${i + 1}</span><span class="lb-name${me ? ' me' : ''}">${escapeHtml(e.pseudo || 'Anonyme')}${badge}</span><span class="lb-level">${escapeHtml(levelLabel(e))}</span><span class="lb-score">${right}</span>${timeCell}`;
-    if (app.lbScope === 'friends' && !me) { // v1.3.82 #24 : bouton duel asynchrone contre cet ami
-      const b = document.createElement('button');
-      b.className = 'btn small';
-      b.textContent = '⚔️';
-      b.title = `Défier ${e.pseudo} sur ce niveau`;
-      b.addEventListener('click', () => {
-        const lvId = Number(e.levelId) || (app.currentLevel && app.currentLevel.id) || 1;
-        const myBest = store.getBest(app.save.difficulty, lvId) || 0;
-        leaderboard.submitDuel(app.save.pseudo, app.save.uid || '', e.pseudo, lvId, myBest, getAuthToken())
-          .then((ok2) => toast(ok2 ? `⚔️ Défi envoyé à ${e.pseudo} (niveau ${lvId}, à battre : ${myBest} pts) !` : '⚠️ Défi non envoyé (hors ligne ou connexion requise)'));
-      });
-      row.appendChild(b);
-    }
+    attachDuel(row, e, me);
     list.appendChild(row);
   });
 }
