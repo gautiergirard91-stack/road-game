@@ -160,9 +160,9 @@ assert.equal(maxMissesFor('auto'), 3);
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   assert.ok(sw.includes("'./js/season.js'"));
   assert.ok(sw.includes("'./js/ui-season.js'"));
-  assert.ok(sw.includes('roadtap-v118'));
+  assert.ok(sw.includes('roadtap-v119'));
   const cfg = readFileSync(new URL('../js/config.js', import.meta.url), 'utf8');
-  assert.ok(cfg.includes("VERSION = '1.3.112'"));
+  assert.ok(cfg.includes("VERSION = '1.3.113'"));
 }
 
 {
@@ -214,4 +214,4 @@ assert.equal(maxMissesFor('auto'), 3);
   assert.equal(store.get().trail, fin.granted.id);
 }
 
-console.log('OK - sprint 8 : Passe de Route, saisons UTC, XP, claims idempotents, version 1.3.112');
+console.log('OK - sprint 8 : Passe de Route, saisons UTC, XP, claims idempotents, version 1.3.113');

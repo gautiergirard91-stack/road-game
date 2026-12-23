@@ -1746,10 +1746,10 @@ console.log('BB. v1.3.78 : mesure au dernier tap + départage des égalités + a
     const rules = JSON.parse(fsB2.readFileSync(new URL('../database.rules.json', import.meta.url), 'utf8')).rules;
     const wS = rules.scores['$mode']['$id']['.write'];
     const wR = rules.speedrun['$level']['$id']['.write'];
-    ok("rules scores : hasChildren exige 'lines' + score <= lines*600 + hash 64 hex optionnel + avgMs/biasMs/misses bornés",
-      wS.includes("'lines'") && wS.includes("newData.child('score').val() <= newData.child('lines').val() * 600") && wS.includes("matches(/^[0-9a-f]{64}$/)") && wS.includes("'biasMs'"));
-    ok("rules speedrun : hasChildren exige 'lines' + timeMs >= lines*400 (borne basse anti-bot) + score <= lines*600 si présent",
-      wR.includes("'lines'") && wR.includes("newData.child('timeMs').val() >= newData.child('lines').val() * 400") && wR.includes("newData.child('score').val() <= newData.child('lines').val() * 600"));
+    ok("rules scores : hasChildren exige 'lines' + score <= lines*1600 + hash 64 hex optionnel + avgMs/biasMs/misses bornés",
+      wS.includes("'lines'") && wS.includes("newData.child('score').val() <= newData.child('lines').val() * 1600") && wS.includes("matches(/^[0-9a-f]{64}$/)") && wS.includes("'biasMs'"));
+    ok("rules speedrun : hasChildren exige 'lines' + timeMs >= lines*400 (borne basse anti-bot) + score <= lines*1600 si présent",
+      wR.includes("'lines'") && wR.includes("newData.child('timeMs').val() >= newData.child('lines').val() * 400") && wR.includes("newData.child('score').val() <= newData.child('lines').val() * 1600"));
     ok("rules : !data.exists() + auth.uid conservés (audit §12) sur scores et speedrun", wS.includes('!data.exists()') && wS.includes('auth.uid') && wR.includes('!data.exists()') && wR.includes('auth.uid'));
   }
 
@@ -2228,7 +2228,7 @@ console.log('BT. v1.3.95 : (1) boutons de voie ◀▶ en mode pilote + seuil de 
   ok('passage piéton : file de voitures clampée autour du joueur arrêté (plus de « traverse le joueur ») : fenêtre [-320, +300]', gameSrc.includes('this.distance - 320') && gameSrc.includes('this.distance + 300') && gameSrc.includes('file à l'));
   ok('classement mobile : .lb-name min-width:0 (ellipsis au lieu d’écrasé) + @media 480px (gap/padding réduits, .lb-level masqué, .lb-time/.lb-score plus petits)', css.includes('flex: 1; min-width: 0;') && css.includes('@media (max-width: 480px)') && css.includes('.lb-level { display: none; }'));
   ok('replay : tap(..., tapPos) + pos clampé [0,1] + x/y enregistrés dans replay.taps (dt + cw)', gameSrc.includes('tapPos = null') && gameSrc.includes('Math.min(1, Math.max(0, tapPos.x))') && (gameSrc.match(/\.\.\.\(pos \? \{ x: pos\.x, y: pos\.y \} : \{\}\)/g) || []).length === 2);
-  ok('replay : replayMarks (init ctor+start, push dans la boucle replay avec x/y, prune à 1,3 s) + overlay render (arc qui s’estompe)', (gameSrc.match(/this\.replayMarks = \[\];/g) || []).length === 2 && gameSrc.includes('this.replayMarks.push({ a: tp.a, x: tp.x, y: tp.y, at: tp.t })') && gameSrc.includes('nowMs - 1300') && gameSrc.includes('on voit OÙ et QUAND le joueur a tapé'));
+  ok('replay : replayMarks (init ctor+start, push dans la boucle replay avec x/y, prune à 1,8 s) + overlay render (arc qui s’estompe)', (gameSrc.match(/this\.replayMarks = \[\];/g) || []).length === 2 && gameSrc.includes('this.replayMarks.push({ a: tp.a, x: tp.x, y: tp.y, at: tp.t, miss: !!tp.miss, lane: tp.lane || null })') && gameSrc.includes('nowMs - 1800') && gameSrc.includes('on voit OÙ et QUAND le joueur a tapé'));
   ok('main.js : position du tap (x/y normalisés) passée aux handlers pointer (zones + souris bindée), pas au clavier', (mainSrc.match(/\{ x: e\.clientX \/ window\.innerWidth, y: e\.clientY \/ window\.innerHeight \}/g) || []).length === 2);
   {
     // fonctionnel : marqueurs replay + enregistrement x/y

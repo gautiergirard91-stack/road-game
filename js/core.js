@@ -28,13 +28,24 @@ export function pointsFor(result, combo) {
   return Math.round(base * (1 + Math.min(c, 40) * 0.05));
 }
 
+// v1.3.113 : plafond RTDB par ligne auteur (Permis A / Pilote = 2 taps, doubles pDouble, Fever ×1.5).
+// Ancien plafond lines*600 trop bas : un full perfect « Double vue » (~24 800 pts / 28 lignes) était refusé.
+export const RTDB_SCORE_PER_LINE = 1600;
+export function rtdbScoreCap(lines) {
+  const n = Math.max(1, Math.min(10000, Math.floor(Number(lines) || 1)));
+  return n * RTDB_SCORE_PER_LINE;
+}
+
 // Plafond théorique d'un score honnête : chaque ligne PARFAIT au combo max, plus les doubles.
 // Un score au-dessus n'est pas envoyé au classement (la sauvegarde locale, elle, reste sur l'appareil).
 export function maxPlausibleScore(level, stats) {
   const authored = Math.max(1, Math.floor(Number(level && level.lines)) || 1);
   const seen = Math.max(0, Math.floor(Number(stats && stats.lines)) || 0);
   const endless = !!(level && level.endless);
-  const hits = endless ? Math.max(seen, 1) * 2 + 4 : Math.ceil(authored * 1.6) + 8;
+  // v1.3.113 : pDouble ajoute des lignes au-delà de level.lines ; Permis A / Pilote jugent 2 essieux.
+  const axleMul = level && level.diff && level.diff !== 'auto' ? 2 : 1;
+  const nLines = Math.max(authored, seen);
+  const hits = endless ? Math.max(seen, 1) * 2 + 4 : Math.ceil(nLines * 1.45) * axleMul + 8;
   // v1.3.108 : le Mode Fever applique ×1.5 sur les hits scorés — le plafond honnête suit
   return Math.round(hits * pointsFor('perfect', 40) * 1.5);
 }

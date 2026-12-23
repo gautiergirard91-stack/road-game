@@ -796,6 +796,7 @@ export class Game {
     this.replayPlay = opts.replay || null; // v1.3.79 : mode lecture — les taps du replay sont rejoués automatiquement
     this.replayIdx = 0;
     this.replayMarks = []; // v1.3.95 : marqueurs visuels des taps en mode replay (où/quand)
+    this.lastReplayInput = null; // v1.3.113 : dernier input rejoué (badge HUD)
     this.ghostTimeline = opts.ghostTimeline || null; // v1.3.110 : défi fantôme (ami)
     this.ghostSkin = opts.ghostSkin || null;
     this.ghostName = opts.ghostName || '';
@@ -854,6 +855,7 @@ export class Game {
     if (!this.replayPlay) this.replay.taps = []; // v1.3.79 : nouveau run -> nouvel enregistrement de taps
     this.replayIdx = 0;
     this.replayMarks = []; // v1.3.95 : marqueurs visuels des taps en mode replay (où/quand)
+    this.lastReplayInput = null;
     const rawLines = buildPattern(this.level, seed, this.mode);
     const rcfg = rhythmConfig(this.level, this.mode);
     const patterned = this.rhythmGrid ? quantizePattern(rawLines, rcfg) : rawLines;
@@ -1016,6 +1018,10 @@ export class Game {
     if (typeof navigator !== 'undefined' && navigator.vibrate && this.access.vibrate !== false) navigator.vibrate(80); // v1.3.82 #7 : raté = longue vibration (off si option off)
     this.onMiss(this.stats.misses);
     if (this.stats.misses >= this.maxMisses && !this.pendingContinue) {
+      if (this.replayPlay) { // v1.3.113 : un replay perdu se termine, sans overlay Continuer
+        this.finish(false);
+        return;
+      }
       this.pendingContinue = true;
       this.paused = true;
       this.onThreshold();
@@ -1032,9 +1038,10 @@ export class Game {
       while (this.replayIdx < this.replayPlay.taps.length && this.replayPlay.taps[this.replayIdx].t <= nowMs) {
         const tp = this.replayPlay.taps[this.replayIdx++];
         this.applyReplayEvent(tp);
-        this.replayMarks.push({ a: tp.a, x: tp.x, y: tp.y, at: tp.t }); // v1.3.95 : marqueur visuel du tap (où/quand)
+        this.replayMarks.push({ a: tp.a, x: tp.x, y: tp.y, at: tp.t, miss: !!tp.miss, lane: tp.lane || null }); // v1.3.95 : marqueur visuel du tap (où/quand)
+        this.lastReplayInput = { a: tp.a, miss: !!tp.miss, lane: tp.lane || null, at: tp.t, x: tp.x, y: tp.y };
       }
-      while (this.replayMarks.length && this.replayMarks[0].at < nowMs - 1300) this.replayMarks.shift(); // v1.3.95 : visible 1,3 s
+      while (this.replayMarks.length && this.replayMarks[0].at < nowMs - 1800) this.replayMarks.shift(); // v1.3.113 : visible 1,8 s (lisible en 0,25×)
     }
     if (this.ghostTimeline) sampleGhostTimeline(this.ghostTimeline, this.time * 1000, this.ghostSample);
     if (this.speedrun) this.elapsed += dt; // le chrono ne tourne pas en pause/tuto (return ci-dessus)
@@ -1818,6 +1825,29 @@ export class Game {
     this.pendingStray = 0.25;
   }
 
+  // v1.3.113 : seek déterministe — on relance la simulation depuis t=0 jusqu'à targetMs
+  seekReplay(targetMs) {
+    if (!this.replayPlay) return;
+    const play = this.replayPlay;
+    const target = Math.max(0, Number(targetMs) || 0);
+    const keepPaused = this.paused;
+    const savedAudio = this.audio;
+    const savedOnEnd = this.onEnd;
+    this.audio = {};
+    this.onEnd = () => {};
+    this.replayPlay = play;
+    this.start();
+    this.paused = false;
+    this.pendingContinue = false;
+    this.running = true;
+    const dt = 1 / 120;
+    let guard = 0;
+    while (this.running && this.time * 1000 < target && guard++ < 240000) this.update(dt);
+    this.audio = savedAudio;
+    this.onEnd = savedOnEnd;
+    this.paused = keepPaused;
+  }
+
   finish(completedOrReason) {
     this.running = false;
     stopRhythm(this.rhythm);
@@ -1873,16 +1903,22 @@ export class Game {
     if (this.replayPlay && this.replayMarks.length) {
       const nowMs = this.time * 1000;
       for (const m of this.replayMarks) {
-        const age = (nowMs - m.at) / 1300;
+        const age = (nowMs - m.at) / 1800;
         if (age > 1) continue;
         const cx = (m.x != null ? m.x : (m.a === 'front' ? 0.25 : 0.75)) * this.w;
         const cy = (m.y != null ? m.y : this.h * 0.8) * this.h;
         const alpha = 1 - age;
-        ctx.strokeStyle = `rgba(84,240,255,${(0.85 * alpha).toFixed(3)})`;
-        ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(cx, cy, 12 + age * 30, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = `rgba(255,255,255,${(0.9 * alpha).toFixed(3)})`;
-        ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fill();
+        const miss = !!m.miss;
+        ctx.strokeStyle = miss ? `rgba(255,92,92,${(0.9 * alpha).toFixed(3)})` : `rgba(84,240,255,${(0.95 * alpha).toFixed(3)})`;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(cx, cy, 14 + age * 36, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = miss ? `rgba(255,180,180,${(0.95 * alpha).toFixed(3)})` : `rgba(255,255,255,${(0.95 * alpha).toFixed(3)})`;
+        ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.fill();
+        const label = m.lane === 'left' || m.a === 'laneL' ? '◀' : m.lane === 'right' || m.a === 'laneR' ? '▶' : m.a === 'front' ? 'AV' : m.miss ? 'RATÉ' : 'AR';
+        ctx.font = '700 12px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = `rgba(255,255,255,${(0.95 * alpha).toFixed(3)})`;
+        ctx.fillText(label, cx, cy - 18 - age * 10);
       }
     }
   }

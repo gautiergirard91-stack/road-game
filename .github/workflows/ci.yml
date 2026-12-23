@@ -41,5 +41,7 @@ jobs:
         run: node tests/sprint7.test.mjs
       - name: Sprint 8 (Passe de Route, saisons cosmétiques)
         run: node tests/sprint8.test.mjs
+      - name: Sprint 9 (Double vue RTDB, guide 0 ms, musique menu, replay)
+        run: node tests/sprint9.test.mjs
       - name: Audit statique (IDs HTML↔JS, imports↔exports, assets SW, manifest)
         run: node tools/audit.mjs

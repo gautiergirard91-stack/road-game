@@ -1,6 +1,6 @@
 # ✅ Assurance qualité
 
-> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.112** (`CACHE` `roadtap-v118`, `version.json` `1.3.112`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.112 restent décochées tant que la QA appareil n’a pas été faite.
+> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.113** (`CACHE` `roadtap-v119`, `version.json` `1.3.113`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.113 restent décochées tant que la QA appareil n’a pas été faite.
 
 ## Processus de test
 
@@ -19,6 +19,7 @@
    - `node tests/sprint6.test.mjs` — Sprint 6 défis fantômes
    - `node tests/sprint7.test.mjs` — Sprint 7 synchronisation BPM réelle
    - `node tests/sprint8.test.mjs` — Sprint 8 Passe de Route / saisons cosmétiques
+   - `node tests/sprint9.test.mjs` — Sprint 9 Double vue RTDB / guide 0 ms / musique menu / replay
    - `node tools/audit.mjs` — IDs HTML↔JS, imports, assets SW, manifest, secrets, `version.json` == `VERSION`
 2. **Checklist manuelle** : `TESTING.md` (bloc de rappel après chaque mise à jour).
 3. **Tests appareils** : au minimum 1 Android (Chrome) + 1 iPhone (Safari) + 1 desktop, en portrait, avec et sans service worker (hors ligne).
@@ -1030,3 +1031,16 @@ Ouvrir une issue GitHub avec : comportement attendu / observé, appareil + navig
 - [ ] Palier 15 gratuit : traînée de saison équipable au Garage / Boutique.
 - [ ] Changement de mois : progression reset, traînées/badges/titres déjà réclamés conservés.
 - [ ] CI : sprint8 + audit.
+
+## v1.3.113 — Wave 1 polish (Double vue, guide 0 ms, musique menu, replay)
+
+- Soumission RTDB « Double vue » : plafond `lines * 1600` (Permis A = 2 taps, pDouble, Fever). **Redéployer `database.rules.json`**.
+- Guide « Où viser ? le 0 ms » : 3 vignettes trop tôt / 0 ms / trop tard.
+- Musique procédurale du menu, fondu vers la course, mute / onglet caché / autoplay.
+- Replay : barre scrubable, vitesses 0,25× / 0,5× / 1× / 2×, badge d’input.
+- SW `roadtap-v119`.
+- [ ] Terminer **Double vue** connecté : score et temps acceptés (pas de toast « Envoi refusé »).
+- [ ] ❓ HUD / Paramètres : schéma 0 ms lisible en 390×844 et desktop.
+- [ ] Menu : musique douce après le 1er tap ; fondu en lançant une course ; mute Musique coupe le thème.
+- [ ] Replay : glisser la barre, 0,25× / 0,5×, badge TAP AV/AR au moment du tap.
+- [ ] CI : sprint9 + audit.

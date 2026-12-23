@@ -5,6 +5,7 @@ import { dailyLevelMatchingSeed } from './daily.js';
 import { sfx } from './audio.js';
 import { show } from './ui-progress.js';
 import { startLevel, startGhostChallenge } from './session.js';
+
 import { decodeReplay, readReplayFromLocation, runToSharePayload, buildReplayUrl, buildChallengeUrl } from './replay-codec.js';
 import { challengeShareMessage } from './ghost.js';
 
@@ -90,7 +91,7 @@ function setChromeVisible(on) {
 
 function updateBanner(rep, level) {
   const skin = findSkin(rep.carId);
-  const banner = $('#replay-banner');
+  const banner = $('#replay-banner-text');
   if (banner) {
     banner.textContent = `${rep.playerName || 'Pilote'} · ${level ? level.name : 'Niveau'} · ${skin ? skin.name : 'Voiture'} · ${rep.score || 0} pts`;
   }
@@ -118,16 +119,75 @@ export function showGhostChooser(decoded) {
   return true;
 }
 
+const REPLAY_RATES = [0.25, 0.5, 1, 2];
+
+export function replayDurationMs(rep) {
+  if (!rep) return 1;
+  const last = (rep.taps && rep.taps.length) ? (rep.taps[rep.taps.length - 1].t || 0) : 0;
+  // Les taps sont horodatés sur game.time (sans pénalités). timeMs inclut +0,5 s / raté
+  // et ferait plafonner la barre avant 100 %.
+  return Math.max(1, last + 800);
+}
+
+export function formatReplayRate(rate) {
+  const r = Number(rate) || 1;
+  if (r === 0.25) return '0,25×';
+  if (r === 0.5) return '0,5×';
+  if (r === 2) return '2×';
+  return '1×';
+}
+
+export function nextReplayRate(rate) {
+  const i = REPLAY_RATES.indexOf(Number(rate) || 1);
+  return REPLAY_RATES[(i + 1) % REPLAY_RATES.length];
+}
+
+function replayInputLabel(inp) {
+  if (!inp) return '';
+  if (inp.lane === 'left' || inp.a === 'laneL') return '◀ Voie';
+  if (inp.lane === 'right' || inp.a === 'laneR') return 'Voie ▶';
+  if (inp.miss) return inp.a === 'front' ? 'Raté AV' : 'Raté AR';
+  if (inp.a === 'front') return 'Tape AV';
+  if (inp.a === 'continue') return 'Continuer';
+  return 'Tape AR';
+}
+
 export function syncReplayChrome() {
-  if (!app.sharedReplay || !app.game) return;
+  if (!app.game || !app.game.replayPlay) return;
   const playBtn = $('#btn-rp-play');
   if (playBtn) playBtn.textContent = app.game.paused ? 'Lecture' : 'Pause';
   const speedBtn = $('#btn-rp-speed');
-  if (speedBtn) speedBtn.textContent = (app.replayRate || 1) === 2 ? '2×' : '1×';
+  if (speedBtn) speedBtn.textContent = formatReplayRate(app.replayRate || 1);
   const bar = $('#rp-progress');
-  const dur = Math.max(1, app.sharedReplay.timeMs || ((app.sharedReplay.taps.at(-1) || {}).t || 1));
+  const dur = replayDurationMs(app.game.replayPlay);
   const now = Math.min(dur, (app.game.time || 0) * 1000);
-  if (bar) bar.value = String(Math.round((now / dur) * 1000));
+  if (bar && !app.replayScrubbing) bar.value = String(Math.round((now / dur) * 1000));
+  const badge = $('#replay-input');
+  const inp = app.game.lastReplayInput;
+  if (badge) {
+    const age = inp ? ((app.game.time || 0) * 1000 - inp.at) : 9999;
+    if (inp && age >= 0 && age < 1800) {
+      badge.textContent = replayInputLabel(inp);
+      badge.classList.remove('hidden');
+      badge.classList.toggle('miss', !!inp.miss);
+      if (age < 80) {
+        badge.classList.remove('pulse');
+        void badge.offsetWidth;
+        badge.classList.add('pulse');
+      }
+    } else {
+      badge.classList.add('hidden');
+      badge.classList.remove('pulse', 'miss');
+    }
+  }
+}
+
+export function seekReplayToRatio(ratio) {
+  if (!app.game || !app.game.replayPlay) return;
+  const dur = replayDurationMs(app.game.replayPlay);
+  const t = Math.max(0, Math.min(1, Number(ratio) || 0)) * dur;
+  app.game.seekReplay(t);
+  syncReplayChrome();
 }
 
 export function startSharedReplay(decoded) {
@@ -143,6 +203,7 @@ export function startSharedReplay(decoded) {
   hideGhostChooser();
   app.sharedReplay = decoded;
   app.replayRate = 1;
+  app.replayScrubbing = false;
   app.lastSharedLevel = level;
   app.ghostChallenge = null;
   const skinOk = Boolean(findSkin(decoded.carId));
@@ -241,19 +302,24 @@ on('btn-rp-play', 'click', () => {
 });
 
 on('btn-rp-restart', 'click', () => {
-  if (!app.sharedReplay || !app.lastSharedLevel) return;
-  startSharedReplay(app.sharedReplay);
+  if (app.sharedReplay && app.lastSharedLevel) {
+    startSharedReplay(app.sharedReplay);
+    return;
+  }
+  if (app.watchingReplay && app.watchingLevel) startLevel(app.watchingLevel, app.watchingReplay);
 });
 
 on('btn-rp-speed', 'click', () => {
-  app.replayRate = (app.replayRate || 1) === 2 ? 1 : 2;
+  app.replayRate = nextReplayRate(app.replayRate || 1);
   syncReplayChrome();
 });
 
 on('btn-rp-playlevel', 'click', () => {
-  const level = app.lastSharedLevel;
+  const level = app.lastSharedLevel || app.watchingLevel;
   hideSharedReplayChrome();
   app.sharedReplay = null;
+  app.watchingReplay = null;
+  app.watchingLevel = null;
   app.replayRate = 1;
   clearReplayQuery();
   if (app.game) app.game.running = false;
@@ -261,7 +327,30 @@ on('btn-rp-playlevel', 'click', () => {
   else show('screen-menu');
 });
 
-on('rp-progress', 'input', () => {
-  // lecture seule : la barre suit le temps, on ne seek pas (déterminisme 60 fps)
-  syncReplayChrome();
-});
+function bindReplayScrub() {
+  const bar = $('#rp-progress');
+  if (!bar || bar.dataset.scrubBound) return;
+  bar.dataset.scrubBound = '1';
+  const ratioOf = () => (Number(bar.value) || 0) / 1000;
+  const start = () => { app.replayScrubbing = true; };
+  const move = () => {
+    if (!app.replayScrubbing) return;
+    seekReplayToRatio(ratioOf());
+  };
+  const end = () => {
+    if (!app.replayScrubbing) return;
+    seekReplayToRatio(ratioOf());
+    app.replayScrubbing = false;
+  };
+  bar.addEventListener('pointerdown', start);
+  bar.addEventListener('input', () => {
+    app.replayScrubbing = true;
+    seekReplayToRatio(ratioOf());
+  });
+  bar.addEventListener('pointerup', end);
+  bar.addEventListener('pointercancel', end);
+  bar.addEventListener('change', end);
+  window.addEventListener('pointerup', end);
+}
+bindReplayScrub();
+app.onReplayFrame = syncReplayChrome;

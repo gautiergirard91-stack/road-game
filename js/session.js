@@ -369,14 +369,23 @@ export function startLevel(level, replayRep = null) {
   setAudioOffsetMs(app.save.audioOffsetMs || 0);
 
   clearLineBeats(); // v1.3.46 : on annule les beats de ligne de la partie précédente
+  app.watchingReplay = replayRep || null;
+  app.watchingLevel = replayRep ? level : null;
   show('screen-game');
   const chrome = $('#replay-chrome');
-  if (chrome) chrome.classList.toggle('hidden', !(replayRep && replayRep.shared));
-  if (!(replayRep && replayRep.shared)) {
-    if (!replayRep) {
-      app.sharedReplay = null;
-      app.replayRate = 1;
-    }
+  if (chrome) chrome.classList.toggle('hidden', !replayRep); // v1.3.113 : chrome aussi pour les replays locaux
+  if (!replayRep) {
+    app.sharedReplay = null;
+    app.replayRate = 1;
+    app.replayScrubbing = false;
+  } else if (!replayRep.shared) {
+    app.replayRate = app.replayRate || 1;
+  }
+  if (replayRep) {
+    const banner = $('#replay-banner-text');
+    if (banner && !replayRep.shared) banner.textContent = `Replay · ${level.name}`;
+    const badge = $('#replay-input');
+    if (badge) badge.classList.add('hidden');
   }
   $('#pause-overlay').classList.remove('active');
   hudLevel.textContent = level.daily ? dailyHudLabel(generateDailyTrack(level.dailyDate || utcDayKey())) : (level.special ? `★ ${level.name}` : `${level.id}. ${level.name}`);
@@ -537,7 +546,7 @@ export async function onGameEnd(stats, level) {
   // v1.3.68 : si le résultat n'est PAS envoyé au classement en ligne, on dit POURQUOI (sinon « mon score n'apparaît pas »)
   if (!isReplay && usedContinue) toast('Continuer utilisé : score hors classement, défi du jour non validé. Le chrono compte les +2 s.');
   else if (!isReplay && !plausible) toast('Score hors limites : pas envoyé au classement.');
-  else if (!canSubmitToLeaderboard(app.save)) {
+  else if (!isReplay && !canSubmitToLeaderboard(app.save)) {
     if (app.save.training) toast('🎓 Mode entraînement : résultat gardé en local, hors classement en ligne');
     else if (app.save.windowLevel && app.save.windowLevel !== 'standard') toast('♿ Fenêtres ' + app.save.windowLevel + ' actives : hors classement en ligne');
     else if (app.save.latencyOffsetMs) toast('🎚️ Calibration latence active : hors classement en ligne');
@@ -750,10 +759,12 @@ export async function onGameEnd(stats, level) {
   setTimeout(() => {
     refreshCoins();
     if (app.sharedReplay) {
-      const banner = $('#replay-banner');
+      const banner = $('#replay-banner-text');
       if (banner) banner.textContent = `${app.sharedReplay.playerName || 'Pilote'} · ${level.name} · ${stats.score || 0} pts · terminé`;
       return;
     }
+    const chromeEnd = $('#replay-chrome');
+    if (chromeEnd) chromeEnd.classList.add('hidden');
     show('screen-over');
     // v1.3.90 : plus de compte à rebours auto — avance manuelle via « ▶ Niveau suivant » (bouton) ou Niveaux/Menu
     if (isReplay) $('#over-title').textContent = '▶ Replay terminé';
@@ -789,16 +800,26 @@ export function loop(t) {
   const dt = Math.min(0.05, app.lastT ? (t - app.lastT) / 1000 : 0);
   app.lastT = t;
   if (app.game && app.currentScreen === 'screen-game' && !document.hidden) {
-    const steps = app.sharedReplay && (app.replayRate || 1) > 1 ? 2 : 1;
-    for (let i = 0; i < steps; i++) app.game.update(dt);
+    if (!app.replayScrubbing) {
+      const rate = app.game.replayPlay ? (app.replayRate || 1) : 1;
+      let remain = dt * rate;
+      while (remain > 1e-6 && app.game.running) {
+        const step = Math.min(0.05, remain);
+        app.game.update(step);
+        remain -= step;
+      }
+    }
     app.game.render();
     updateFeverHud(app.game);
     updateGhostHud(app.game);
-    if (app.sharedReplay) {
+    if (app.game.replayPlay && typeof app.onReplayFrame === 'function') app.onReplayFrame();
+    else if (app.game.replayPlay) {
       const bar = $('#rp-progress');
-      const dur = Math.max(1, app.sharedReplay.timeMs || ((app.sharedReplay.taps.at(-1) || {}).t || 1));
+      const play = app.game.replayPlay;
+      const last = (play.taps && play.taps.length) ? (play.taps[play.taps.length - 1].t || 0) : 0;
+      const dur = Math.max(1, last + 800);
       const now = Math.min(dur, (app.game.time || 0) * 1000);
-      if (bar) bar.value = String(Math.round((now / dur) * 1000));
+      if (bar && !app.replayScrubbing) bar.value = String(Math.round((now / dur) * 1000));
     }
   }
   if (app.tut && app.currentScreen === 'screen-game') app.tut.tick();

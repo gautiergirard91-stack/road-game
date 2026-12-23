@@ -40,6 +40,7 @@ export function getAudioOffsetMs() {
 export function pauseAudio() {
   try {
     stopMusic();
+    pauseMenuMusic();
     pauseRhythmGroove();
     clearLineBeats();
     if (ctx && ctx.state === 'running') ctx.suspend();
@@ -52,7 +53,10 @@ export function resumeAudio() {
   try {
     const c = ac();
     if (c && c.state === 'suspended') c.resume();
-    if (musicOn && enabled) startMusic();
+    if (musicOn && enabled) {
+      if (musicScene === 'menu') startMenuMusic();
+      else startMusic();
+    }
     resumeRhythmGroove();
   } catch {
     /* audio indisponible */
@@ -91,6 +95,7 @@ let musicTimer = null;
 let musicStep = 0;
 let musicNext = 0;
 let musicOn = false;
+let musicScene = 'menu'; // v1.3.113 : 'menu' | 'race' — le menu a son propre thème, fondu vers la course
 let musicCombo = 0;
 let musicFloor = 0; // v1.3.102 : plancher d'intro — les 1ers jugements ne font plus chuter le groove
 let schedCombo = 0; // combo réellement joué par le séquenceur (changé en début de mesure)
@@ -295,9 +300,12 @@ export function musicLineAnchor() {
 
 export function setMusicEnabled(on) {
   musicOn = !!on;
-  if (musicOn) startMusic();
-  else {
+  if (musicOn) {
+    if (musicScene === 'menu') startMenuMusic();
+    else startMusic();
+  } else {
     stopMusic();
+    stopMenuMusic(true);
     pauseRhythmGroove();
   }
 }
@@ -315,6 +323,8 @@ export function musicKick(levelId) {
   musicFloor = 8; // v1.3.102 : le 1er PARFAIT/BIEN ne redescend plus l'intro (8 -> 5/3), source de saccade
   setMusicCombo(8); // v1.3.93 : INTRO — groove complet dès le 1er pas (combo 0 = silence sinon), le 1er juge remettra le vrai combo
   schedCombo = 8;
+  musicScene = 'race';
+  fadeOutMenuMusic(0.45); // v1.3.113 : fondu menu -> course
   const c = ac(); // crée/reprend le contexte (autorisé car appelé depuis un geste)
   if (!c) return;
   if (c.state === 'suspended') c.resume(); // v1.3.91 : reprise explicite — sinon le 1er niveau démarre muet/en retard
@@ -632,4 +642,166 @@ export function getRhythmClock() {
 
 export function isRhythmGrooveOn() {
   return rhythmOn && !rhythmPaused;
+}
+
+// --- v1.3.113 : thème du menu — nappe chaude, groove lent, fondu vers la course ---
+let menuTimer = null;
+let menuNext = 0;
+let menuStep = 0;
+let menuBus = null;
+let menuWanted = false;
+const MENU_BPM = 86;
+const MENU_PROG = [
+  [220.00, 261.63, 329.63], // La mineur
+  [174.61, 220.00, 261.63], // Fa majeur
+  [196.00, 246.94, 293.66], // Sol majeur
+  [164.81, 196.00, 246.94], // Mi mineur
+];
+
+function getMenuBus(c) {
+  if (!menuBus) {
+    const g = c.createGain();
+    g.gain.value = 0.0001;
+    const f = c.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = 1400;
+    g.connect(f).connect(c.destination);
+    menuBus = { g, f };
+  }
+  return menuBus;
+}
+
+function menuStepDur() {
+  return 60 / MENU_BPM / 2; // croches
+}
+
+function scheduleMenuStep(step, t0) {
+  const c = ac();
+  if (!c) return;
+  const bus = getMenuBus(c);
+  const chord = MENU_PROG[Math.floor(step / 8) % 4];
+  const s = step % 8;
+  if (s === 0) {
+    for (const f of chord) oscNote(c, bus.g, t0, f, 2.4, 'sine', 0.045);
+    oscNote(c, bus.g, t0, chord[0] / 2, 1.8, 'triangle', 0.05);
+  }
+  if (s === 0 || s === 4) oscNote(c, bus.g, t0, 92, 0.18, 'sine', 0.11, 48);
+  if (s % 2 === 1) noiseHit(c, bus.g, t0, 0.03, 0.028, 'highpass', 5200);
+  const melody = [chord[2], chord[1], chord[2] * 2, chord[0] * 2, chord[2], chord[1], chord[0], chord[1]];
+  if (s === 2 || s === 5 || s === 7) oscNote(c, bus.g, t0, melody[s], 0.28, 'triangle', 0.038);
+}
+
+function scheduleMenu() {
+  if (!menuWanted || !musicOn || !enabled) return;
+  if (typeof document !== 'undefined' && document.hidden) return;
+  const c = ac();
+  if (!c) return;
+  const ahead = c.currentTime + 0.32;
+  const dur = menuStepDur();
+  if (!menuNext) menuNext = c.currentTime + 0.05;
+  else if (menuNext < c.currentTime - 0.04) {
+    while (menuNext < c.currentTime) {
+      menuNext += dur;
+      menuStep++;
+    }
+  }
+  while (menuNext < ahead) {
+    scheduleMenuStep(menuStep, menuNext);
+    menuNext += dur;
+    menuStep++;
+  }
+}
+
+export function setMusicScene(scene) {
+  musicScene = scene === 'race' ? 'race' : 'menu';
+}
+
+export function getMusicScene() {
+  return musicScene;
+}
+
+export function startMenuMusic() {
+  musicScene = 'menu';
+  menuWanted = true;
+  if (!musicOn || !enabled || !hasAudio()) return;
+  if (typeof document !== 'undefined' && document.hidden) return;
+  const c = ac();
+  if (!c) return;
+  if (c.state === 'suspended') {
+    armMenuMusicUnlock();
+    return;
+  }
+  stopMusic();
+  const bus = getMenuBus(c);
+  try {
+    bus.g.gain.cancelScheduledValues(c.currentTime);
+    bus.g.gain.setTargetAtTime(0.22, c.currentTime, 0.18);
+  } catch { /* ignore */ }
+  if (!menuNext) menuNext = c.currentTime + 0.06;
+  if (!menuTimer) menuTimer = setInterval(scheduleMenu, 40);
+}
+
+export function pauseMenuMusic() {
+  menuWanted = false;
+  if (menuTimer) {
+    clearInterval(menuTimer);
+    menuTimer = null;
+  }
+}
+
+export function stopMenuMusic(immediate) {
+  pauseMenuMusic();
+  menuStep = 0;
+  menuNext = 0;
+  const c = ctx;
+  if (menuBus && c) {
+    try {
+      menuBus.g.gain.cancelScheduledValues(c.currentTime);
+      if (immediate) menuBus.g.gain.setValueAtTime(0.0001, c.currentTime);
+      else menuBus.g.gain.setTargetAtTime(0.0001, c.currentTime, 0.12);
+    } catch { /* ignore */ }
+  }
+}
+
+export function fadeOutMenuMusic(seconds = 0.45) {
+  const c = ctx;
+  menuWanted = false;
+  if (menuTimer) {
+    clearInterval(menuTimer);
+    menuTimer = null;
+  }
+  if (menuBus && c) {
+    try {
+      const t = Math.max(0.08, Number(seconds) || 0.45);
+      menuBus.g.gain.cancelScheduledValues(c.currentTime);
+      menuBus.g.gain.setTargetAtTime(0.0001, c.currentTime, t / 3);
+    } catch { /* ignore */ }
+  }
+}
+
+export function fadeInMenuMusic() {
+  musicScene = 'menu';
+  stopMusic();
+  stopRhythmGroove();
+  startMenuMusic();
+}
+
+let menuUnlockArmed = false;
+export function armMenuMusicUnlock() {
+  if (menuUnlockArmed || typeof window === 'undefined') return;
+  menuUnlockArmed = true;
+  const go = () => {
+    menuUnlockArmed = false;
+    try {
+      unlockAudio();
+      if (musicScene === 'menu' && musicOn && enabled) startMenuMusic();
+    } catch { /* audio indisponible */ }
+  };
+  window.addEventListener('pointerdown', go, { once: true, passive: true });
+  window.addEventListener('keydown', go, { once: true });
+  window.addEventListener('touchstart', go, { once: true, passive: true });
+}
+
+export function isMenuMusicOn() {
+  return menuWanted && musicScene === 'menu';
 }
