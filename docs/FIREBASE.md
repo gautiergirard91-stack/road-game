@@ -21,7 +21,7 @@ En production, les règles du dépôt (`database.rules.json`) sont la source à 
       ".read": true,
       "$mode": {
         "$id": {
-          ".write": "!data.exists() && newData.exists() && newData.hasChildren(['pseudo','score','level','mode','date','lines']) && auth != null && newData.child('uid').val() == auth.uid && newData.child('score').val() <= 1000000 && newData.child('lines').val() >= 1 && newData.child('lines').val() <= 10000 && newData.child('score').val() <= newData.child('lines').val() * 250 && newData.child('pseudo').val().length <= 16 && newData.child('aids').val() != true && newData.child('wideWindows').val() != true"
+          ".write": "!data.exists() && newData.exists() && newData.hasChildren(['pseudo','score','level','mode','date','lines']) && auth != null && newData.child('uid').val() == auth.uid && newData.child('score').val() <= 1000000 && newData.child('lines').val() >= 1 && newData.child('lines').val() <= 10000 && newData.child('score').val() <= newData.child('lines').val() * 1600 && newData.child('pseudo').val().length <= 16 && newData.child('aids').val() != true && newData.child('wideWindows').val() != true"
         },
         ".indexOn": ["score"]
       }
@@ -40,7 +40,7 @@ En production, les règles du dépôt (`database.rules.json`) sont la source à 
       "$week": {
         "$mode": {
           "$id": {
-            ".write": "!data.exists() && newData.exists() && newData.hasChildren(['pseudo','score','level','mode','date','lines']) && auth != null && newData.child('uid').val() == auth.uid && newData.child('score').val() <= 1000000 && newData.child('lines').val() >= 1 && newData.child('lines').val() <= 10000 && newData.child('score').val() <= newData.child('lines').val() * 250 && newData.child('pseudo').val().length <= 16 && newData.child('aids').val() != true && newData.child('wideWindows').val() != true"
+            ".write": "!data.exists() && newData.exists() && newData.hasChildren(['pseudo','score','level','mode','date','lines']) && auth != null && newData.child('uid').val() == auth.uid && newData.child('score').val() <= 1000000 && newData.child('lines').val() >= 1 && newData.child('lines').val() <= 10000 && newData.child('score').val() <= newData.child('lines').val() * 1600 && newData.child('pseudo').val().length <= 16 && newData.child('aids').val() != true && newData.child('wideWindows').val() != true"
           },
           ".indexOn": ["score"]
         }
@@ -50,7 +50,7 @@ En production, les règles du dépôt (`database.rules.json`) sont la source à 
       ".read": true,
       "$day": {
         "$id": {
-          ".write": "$day.matches(/^\\d{4}-\\d{2}-\\d{2}$/) && !data.exists() && newData.exists() && newData.hasChildren(['pseudo','score','level','mode','date','lines','day']) && auth != null && newData.child('uid').val() == auth.uid && newData.child('day').val() == $day && newData.child('score').val() <= 1000000 && newData.child('lines').val() >= 1 && newData.child('lines').val() <= 10000 && newData.child('score').val() <= newData.child('lines').val() * 250 && newData.child('pseudo').val().length <= 16 && newData.child('aids').val() != true && newData.child('wideWindows').val() != true"
+          ".write": "$day.matches(/^\\d{4}-\\d{2}-\\d{2}$/) && !data.exists() && newData.exists() && newData.hasChildren(['pseudo','score','level','mode','date','lines','day']) && auth != null && newData.child('uid').val() == auth.uid && newData.child('day').val() == $day && newData.child('score').val() <= 1000000 && newData.child('lines').val() >= 1 && newData.child('lines').val() <= 10000 && newData.child('score').val() <= newData.child('lines').val() * 1600 && newData.child('pseudo').val().length <= 16 && newData.child('aids').val() != true && newData.child('wideWindows').val() != true"
         },
         ".indexOn": ["score"]
       }
@@ -172,7 +172,7 @@ export const FIREBASE_DB_SECRET = '';
 
 On **joue sans compte**. L’envoi classement / cloud exige Google + pseudo. Plus de case opt-in.
 
-- `/scores/<mode>` : `{ pseudo, uid, score, level, levelId, mode, date, avgMs?, lines, misses, biasMs?, hash? }` — public en lecture. Écriture auth + création seule. Pas d’envoi après Continuer, ni si le score dépasse `maxPlausibleScore`.
+- `/scores/<mode>` : `{ pseudo, uid, score, level, levelId, mode, date, avgMs?, lines, misses, biasMs?, hash? }` — public en lecture. Écriture auth + création seule. Pas d’envoi après Continuer, ni si le score dépasse `maxPlausibleScore`. Plafond RTDB v1.3.113 : `score <= lines * 1600` (Permis A / Pilote, doubles, Fever). **Après merge, republier `database.rules.json` dans la console Firebase.**
 - `/speedrun/<levelId>` : `{ pseudo, uid, timeMs, level, levelId, mode, date, lines, … }` — lecture publique, tri croissant côté client. Envoyé à la **fin d’un niveau terminé** (mode unique : le chrono est toujours actif). Continuer n’empêche pas l’envoi du temps ; les +2 s sont dans `timeMs`.
 - `/seasons/<weekKey>/<mode>` : même famille que le score, saison hebdo (reset lundi).
 - `/challenges/<dayKey>` : `{ pseudo, uid, score, mode, date }` — défi du jour. Pas d’envoi si Continuer a été utilisé.

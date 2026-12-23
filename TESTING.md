@@ -1,6 +1,6 @@
 # 🔔 BLOC DE RAPPEL — checklist de test après CHAQUE mise à jour
 
-> Version de référence : **v1.3.112**, cache **`roadtap-v118`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
+> Version de référence : **v1.3.113**, cache **`roadtap-v119`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
 
 ## 1. Arrêter l'ancien serveur
 
@@ -19,7 +19,16 @@ python3 -m http.server 8080
 
 `http://localhost:8080` puis **Ctrl+Shift+R** (obligatoire après un bump de `CACHE`). Téléphone (même Wi-Fi) : `http://<IP-du-PC>:8080`.
 
-## 4. Checklist v1.3.112 (~10 min)
+## 4. Checklist v1.3.113 (~10 min)
+
+### Wave 1 — polish
+- [ ] **Double vue** terminé avec Google + pseudo : score envoyé, pas de « Envoi refusé »
+- [ ] Guide **Où viser ? le 0 ms** : 3 vignettes lisibles (téléphone + desktop)
+- [ ] Menu : musique douce après le 1er geste ; fondu en course ; mute respecté
+- [ ] Replay : barre scrubable, 0,25× / 0,5×, badge d’input
+- [ ] Ctrl+Shift+R après bump `roadtap-v119`
+
+## 4bis. Checklist v1.3.112 (~10 min)
 
 ### Sprint 8 — Passe de Route
 - [ ] Menu : bannière **Passe de Route** (saison du mois UTC, palier X/15, barre, jours restants)

@@ -1,4 +1,4 @@
-const CACHE = 'roadtap-v118';
+const CACHE = 'roadtap-v119';
 
 const ASSETS = [
   './',
