@@ -8,6 +8,7 @@ import { startLevel, startGhostChallenge } from './session.js';
 
 import { decodeReplay, readReplayFromLocation, runToSharePayload, buildReplayUrl, buildChallengeUrl } from './replay-codec.js';
 import { challengeShareMessage } from './ghost.js';
+import { shareScoreCard } from './share-card.js';
 
 export function shareableRunFrom(rep, extras = {}) {
   if (!rep || !Array.isArray(rep.taps) || !rep.taps.length) return null;
@@ -256,6 +257,27 @@ export function hideSharedReplayChrome() {
 on('btn-share-replay', 'click', () => {
   sfx.click();
   shareReplayRun(app.lastShareReplay);
+});
+
+on('btn-share-card', 'click', async () => {
+  sfx.click();
+  const data = app.lastShareCard;
+  if (!data) {
+    toast('⚠️ Pas de carte à partager');
+    return;
+  }
+  let url = 'https://roadtap.uk';
+  try {
+    if (app.lastShareReplay && app.lastShareReplay.taps && app.lastShareReplay.taps.length) {
+      url = challengeUrlFor(shareableRunFrom(app.lastShareReplay, app.lastShareReplay));
+    }
+  } catch { /* lien roadtap.uk par défaut */ }
+  const text = `🏁 ${data.score} pts · ${data.levelName} (${data.modeName}) — défie mon fantôme sur Road Tap Racer`;
+  try {
+    await shareScoreCard({ data, title: 'Road Tap Racer — carte de score', text, url, toast });
+  } catch {
+    toast('⚠️ Impossible de générer la carte');
+  }
 });
 
 on('btn-challenge-friend', 'click', () => {

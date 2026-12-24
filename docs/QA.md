@@ -1,6 +1,6 @@
 # ✅ Assurance qualité
 
-> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.116** (`CACHE` `roadtap-v122`, `version.json` `1.3.116`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.116 restent décochées tant que la QA appareil n’a pas été faite.
+> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.117** (`CACHE` `roadtap-v123`, `version.json` `1.3.117`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.117 restent décochées tant que la QA appareil n’a pas été faite.
 
 ## Processus de test
 
@@ -23,6 +23,7 @@
    - `node tests/sprint10.test.mjs` — Sprint 10 refonte visuelle du classement
    - `node tests/sprint11.test.mjs` — Sprint 11 haptics / calibration 5 taps / juice
    - `node tests/sprint12.test.mjs` — Sprint 12 menu studio / niveaux / garage live
+   - `node tests/sprint13.test.mjs` — Sprint 13 écran de fin animé / carte de score PNG
    - `node tools/audit.mjs` — IDs HTML↔JS, imports, assets SW, manifest, secrets, `version.json` == `VERSION`
 2. **Checklist manuelle** : `TESTING.md` (bloc de rappel après chaque mise à jour).
 3. **Tests appareils** : au minimum 1 Android (Chrome) + 1 iPhone (Safari) + 1 desktop, en portrait, avec et sans service worker (hors ligne).
@@ -1086,3 +1087,16 @@ Ouvrir une issue GitHub avec : comportement attendu / observé, appareil + navig
 - [ ] Garage live : changer de skin/trail met à jour la route ; verrouillé = aperçu seulement.
 - [ ] reduced-motion : aperçu fixe ; quitter Garage/Boutique stoppe l’animation.
 - [ ] CI : sprint12 + audit.
+
+## v1.3.117 — Chantier 3 : écran de fin animé, carte de score PNG
+
+- Écran de fin studio : count-up score et pièces, barre XP Passe de Route (palier / récompense à réclamer), callout de rang (`Plus que +N pts…`, record, #1).
+- **Rejouer** en action principale ; secondaires Voir replay, Partager la carte, Défier un ami, Niveaux. Contrats fantômes conservés.
+- `js/share-card.js` : PNG 1080×1350, Web Share fichiers, repli téléchargement + copie du lien de défi.
+- reduced-motion / Animations réduites : valeurs finales instantanées.
+- SW `roadtap-v123`.
+- [ ] 390×844 : Rejouer visible sans viser, score/pièces/XP lisibles.
+- [ ] Desktop : même hiérarchie, carte PNG nette.
+- [ ] **📸 Partager la carte** : partage fichier si dispo, sinon PNG `roadtap-score-<niveau>.png` + toast FR.
+- [ ] reduced-motion : pas de count-up ni barre animée.
+- [ ] CI : sprint13 + audit.

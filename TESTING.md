@@ -1,6 +1,6 @@
 # 🔔 BLOC DE RAPPEL — checklist de test après CHAQUE mise à jour
 
-> Version de référence : **v1.3.116**, cache **`roadtap-v122`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
+> Version de référence : **v1.3.117**, cache **`roadtap-v123`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
 
 ## 1. Arrêter l'ancien serveur
 
@@ -19,7 +19,18 @@ python3 -m http.server 8080
 
 `http://localhost:8080` puis **Ctrl+Shift+R** (obligatoire après un bump de `CACHE`). Téléphone (même Wi-Fi) : `http://<IP-du-PC>:8080`.
 
-## 4. Checklist v1.3.116 (~10 min)
+## 4. Checklist v1.3.117 (~10 min)
+
+### Chantier 3 — écran de fin, carte PNG
+- [ ] Fin de course 390×844 : score et pièces montent, barre **Passe de Route** avance, **Rejouer** est le gros bouton du pouce
+- [ ] Callout de rang : `Plus que +N pts pour passer #X`, `🏆 Nouveau record !` ou `#1 du classement !`
+- [ ] Palier / récompense de saison : badge ou raccourci **Récompense à réclamer**
+- [ ] **📸 Partager la carte** : PNG 1080×1350 ; mobile = partage fichier ; desktop = téléchargement `roadtap-score-<niveau>.png` + lien copié
+- [ ] Fantôme : **Revanche**, **Renvoyer mon fantôme**, **Défier un ami** toujours là
+- [ ] reduced-motion : score, pièces et XP affichés tout de suite, sans animation
+- [ ] Ctrl+Shift+R après bump `roadtap-v123`
+
+## 4bis. Checklist v1.3.116 (~10 min)
 
 ### Chantier 2 — menu, niveaux, garage live
 - [ ] **Menu** 390×844 : Course du Jour + ▶ Jouer dominent ; hubs Niveaux / Classement / Garage / Boutique / Passe / Paramètres sans texte coupé

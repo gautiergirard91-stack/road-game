@@ -13,6 +13,7 @@ export const app = {
   tutActive: false,
   lastRun: null,
   lastShare: null,
+  lastShareCard: null,
   lastShareReplay: null,
   sharedReplay: null,
   lastSharedLevel: null,

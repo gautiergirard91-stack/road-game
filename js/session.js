@@ -2,7 +2,17 @@ import { app } from './state.js';
 import { $, $$, on, escapeHtml, toast } from './dom.js';
 import { LEVELS, THEMES, SKINS, EFFECTS, DIFFICULTIES, CURRENCIES, WINDOWS, ACHIEVEMENTS, THEME_SHOP, ENDLESS_LEVEL, WEEKEND_LEVEL, WEEKLY_LEVEL, SPECIAL_LEVELS, PACKS, SOUND_PACKS, DAILY_LEVEL_ID, findSkin, findLevelById } from './data.js';
 import { dailyLevelForDate, dailyLevelMatchingSeed, utcDayKey, dailyHudLabel, generateDailyTrack } from './daily.js';
-import { xpForRun } from './season.js';
+import { xpForRun, listClaimableRewards, SEASON_TIERS } from './season.js';
+import {
+  overReducedMotion,
+  countUpPlan,
+  xpAnimPlan,
+  nextRankDelta,
+  perfectPercent,
+  animateCount,
+  animateXpBar,
+  cancelOverAnims,
+} from './over-run.js';
 import { Game, CAR_STYLE_LABEL, renderCarPreview, renderEffectPreview, renderThemePreview, renderPackPreview, renderSoundPreview, previewReducedMotion, garagePreviewShouldAnimate } from './game.js';
 import * as store from './store.js';
 import { sfx, setEnabled, setMusicEnabled, unlockAudio, pauseAudio, resumeAudio, applySoundPack, setMusicCombo, musicComboForJudge, musicSting, musicVictory, scheduleLineBeat, clearLineBeats, musicKick, musicLineAnchor, playPerfectCombo, feverChime, startRhythmGroove, stopRhythmGroove, setRhythmBpm, setRhythmFever, setAudioOffsetMs } from './audio.js';
@@ -366,6 +376,7 @@ export function startLevel(level, replayRep = null) {
   unlockAudio();
   setMusicEnabled(app.save.music && app.save.sound);
   musicKick(level.id);
+  cancelOverAnims();
   setAudioOffsetMs(app.save.audioOffsetMs || 0);
 
   clearLineBeats(); // v1.3.46 : on annule les beats de ligne de la partie précédente
@@ -604,7 +615,8 @@ export async function onGameEnd(stats, level) {
       if (i >= 0 && i < 3 && !isReplay) store.setMedal(runMode, level.id, i + 1); // v1.3.81 #22 : médaille selon le rang (top 3)
       app.lastShare = { score: stats.score, timeMs: stats.timeMs || 0, levelName: level.name, modeName, rank: i >= 0 ? i + 1 : 0 }; // v1.3.81 #18
       updateTier(); // v1.3.81 #23
-      if (i >= 0) { // v1.3.81 #18 : le rang compte jusqu'à #N (animation courte)
+      if (app.lastShareCard && i >= 0 && i < 3) app.lastShareCard.badge = app.lastShareCard.isRecord ? app.lastShareCard.badge : `Podium #${i + 1}`;
+      if (i >= 0 && !overReducedMotion(app.save, prefersReducedMotion())) { // v1.3.81 #18 : le rang compte jusqu'à #N (animation courte)
         const target = i + 1;
         let curN = Math.max(1, target - 8);
         el.textContent = full.replace(`#${target}`, `#${curN}`);
@@ -647,6 +659,8 @@ export async function onGameEnd(stats, level) {
       else toast(`📅 Course du Jour · série 🔥 ${dailyRes.streak}`);
     }
   }
+  const prevSeasonXp = store.getSeason().xp;
+  let gainedSeasonXp = 0;
   if (!isReplay) {
     const seasonXp = xpForRun(stats, {
       feverTriggered: !!stats.feverTriggered,
@@ -655,9 +669,11 @@ export async function onGameEnd(stats, level) {
     });
     if (seasonXp > 0) {
       store.addSeasonRunXp(seasonXp);
+      gainedSeasonXp = seasonXp;
       toast(`🎫 Passe de Route : +${seasonXp} XP`);
     }
   }
+  const nextSeasonXp = store.getSeason().xp;
   $('#hud-coins').textContent = `${cur(app.save.difficulty).icon} ${store.getWallet(app.save.difficulty)}`;
   // défi du jour (même défi pour tous, dérivé de la date)
   const dc = dailyChallenge();
@@ -708,7 +724,7 @@ export async function onGameEnd(stats, level) {
   $('#over-record').classList.toggle('hidden', !isRecord && !isTimeRecord);
   $('#over-trophy').classList.toggle('hidden', !perfectClear);
   const scoreLabel = document.querySelector('#screen-over .score-label');
-  $('#over-score').textContent = stats.score;
+  $('#over-score').textContent = '0';
   if (scoreLabel) scoreLabel.textContent = 'points';
   const ot = $('#over-time'); // v1.3.77 : mode unique — score + chrono affichés tous les deux
   if (ot) ot.textContent = `⏱ ${fmtTime((stats.timeMs || 0) / 1000)}${isTimeRecord ? ' — 🏆 nouveau record !' : ''}`;
@@ -753,12 +769,35 @@ export async function onGameEnd(stats, level) {
   if (ghostRetry) ghostRetry.classList.toggle('hidden', !isGhost);
   if (ghostSend) ghostSend.classList.toggle('hidden', !isGhost || !(app.lastShareReplay && app.lastShareReplay.taps && app.lastShareReplay.taps.length));
   const ci = cur(app.save.difficulty).icon;
-  $('#over-coins').textContent =
-    `+${coins} ${ci} gagnées` +
+  const coinsTail =
     (firstClear ? ` (dont +${clearBonus} ${ci} de premier clear ! 🎉)` : '') +
     (perfectClear ? ` — 🥇 FULL PARFAIT ! +${perfectClearBonus(level)} ${ci} et médaille du niveau !` : '') +
     (rb.pct > 0 ? ` — ⚡ réactivité +${rb.pct}% (${rb.avgMs} ms moy., ${rb.acc}%)` : '') + // v1.3.48
     (weMult > 1 ? ` — 🎉 week-end : pièces ×${weMult} !` : '');
+  $('#over-coins').textContent = `+0 ${ci} gagnées` + coinsTail;
+  const reduced = overReducedMotion(app.save, prefersReducedMotion());
+  const modeNameCard = (DIFFICULTIES.find((d) => d.id === runMode) || {}).name || runMode;
+  const skin = findSkin(app.save.skin) || findSkin('default');
+  app.lastShareCard = {
+    pseudo: app.save.pseudo || 'Pilote',
+    playerName: app.save.pseudo || 'Pilote',
+    levelName: level.name,
+    modeName: modeNameCard,
+    score: stats.score,
+    avgMs: avg,
+    perfectPct: perfectPercent(stats),
+    comboMax: stats.bestCombo || 0,
+    fever: !!stats.feverTriggered,
+    carId: app.save.skin || 'default',
+    skin,
+    badge: isRecord || isTimeRecord ? '🏆 Record perso' : (store.getMedal(runMode, level.id) ? `Podium #${store.getMedal(runMode, level.id)}` : ''),
+    isRecord: !!(isRecord || isTimeRecord),
+  };
+  const nextRankEl = $('#over-next-rank');
+  if (nextRankEl) {
+    nextRankEl.classList.add('hidden');
+    nextRankEl.textContent = '';
+  }
   setTimeout(() => {
     refreshCoins();
     if (app.sharedReplay) {
@@ -769,6 +808,19 @@ export async function onGameEnd(stats, level) {
     const chromeEnd = $('#replay-chrome');
     if (chromeEnd) chromeEnd.classList.add('hidden');
     show('screen-over');
+    presentOverRetention({
+      stats,
+      coins,
+      coinsTail,
+      ci,
+      reduced,
+      prevSeasonXp,
+      nextSeasonXp,
+      gainedSeasonXp,
+      isRecord: !!(isRecord || isTimeRecord),
+      runMode,
+      level,
+    });
     // v1.3.90 : plus de compte à rebours auto — avance manuelle via « ▶ Niveau suivant » (bouton) ou Niveaux/Menu
     if (isReplay) $('#over-title').textContent = '▶ Replay terminé';
     else if (app.ghostChallenge) {
@@ -782,6 +834,65 @@ export async function onGameEnd(stats, level) {
       if (bn) bn.classList.toggle('hidden', !(stats.completed && next));
     }
   }, 650);
+}
+
+function showNextRankCallout(payload) {
+  const el = $('#over-next-rank');
+  if (!el || !payload || !payload.text) return;
+  el.textContent = payload.text;
+  el.classList.remove('hidden');
+  el.dataset.kind = payload.kind || '';
+}
+
+async function fillNextRankCallout({ stats, isRecord, runMode, level }) {
+  try {
+    const key = leaderboard.playerKey({ uid: app.save.uid, pseudo: app.save.pseudo });
+    const all = await leaderboard.getAll(runMode);
+    const arr = leaderboard.dedupeByPlayer(leaderboard.filterLevel(all, String(level.id)), 'score').sort((a, b) => leaderboard.compareEntries(a, b, 'score'));
+    const i = arr.findIndex((e) => leaderboard.playerKey(e) === key);
+    const payload = nextRankDelta({
+      score: stats.score,
+      entries: arr.map((e) => ({ score: e.score, key: leaderboard.playerKey(e) })),
+      rank: i >= 0 ? i + 1 : 0,
+      playerKey: key,
+      isRecord,
+    });
+    showNextRankCallout(payload);
+  } catch {
+    showNextRankCallout(nextRankDelta({ score: stats.score, entries: [], isRecord }));
+  }
+}
+
+function presentOverRetention(ctx) {
+  cancelOverAnims();
+  const reduced = !!ctx.reduced;
+  const scoreEl = $('#over-score');
+  const coinsEl = $('#over-coins');
+  const scorePlan = countUpPlan({ from: 0, to: ctx.stats.score || 0, durationMs: 780, reduced });
+  animateCount(scoreEl, scorePlan);
+  const coinsPlan = countUpPlan({ from: 0, to: ctx.coins || 0, durationMs: 700, reduced });
+  animateCount(coinsEl, coinsPlan, (n) => `+${n} ${ctx.ci} gagnées${ctx.coinsTail || ''}`);
+
+  const xpPlan = xpAnimPlan({ prevXp: ctx.prevSeasonXp, nextXp: ctx.nextSeasonXp, reduced });
+  const fill = $('#over-xp-fill');
+  const tierEl = $('#over-xp-tier');
+  const metaEl = $('#over-xp-meta');
+  const xpBox = $('#over-xp');
+  const seasonBtn = $('#btn-over-season');
+  if (tierEl) tierEl.textContent = `Palier ${xpPlan.toTier}/${SEASON_TIERS}`;
+  if (metaEl) {
+    metaEl.textContent = xpPlan.gained > 0
+      ? `+${xpPlan.gained} XP · ${xpPlan.to.into}/${xpPlan.to.need || xpPlan.to.into || 0}`
+      : `${xpPlan.to.into}/${xpPlan.to.need || 0} XP`;
+  }
+  if (xpBox) xpBox.classList.toggle('tier-up', xpPlan.tierUp);
+  animateXpBar(fill, xpPlan);
+  const ready = listClaimableRewards(store.getSeason(), store.getSeasonUnlocks(), { supporter: store.isSupporter() });
+  if (seasonBtn) {
+    seasonBtn.classList.toggle('hidden', ready.length === 0);
+    seasonBtn.textContent = ready.length > 1 ? `🎁 ${ready.length} récompenses à réclamer` : '🎁 Récompense à réclamer';
+  }
+  fillNextRankCallout(ctx);
 }
 
 export function togglePause(force) {

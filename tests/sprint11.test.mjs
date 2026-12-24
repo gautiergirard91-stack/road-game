@@ -36,9 +36,9 @@ const gameSrc = readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
 const settingsSrc = readFileSync(new URL('../js/ui-settings.js', import.meta.url), 'utf8');
 const storeSrc = readFileSync(new URL('../js/store.js', import.meta.url), 'utf8');
 
-assert.equal(cfg.includes("VERSION = '1.3.116'"), true);
-assert.equal(sw.includes('roadtap-v122'), true);
-assert.equal(version.version, '1.3.116');
+assert.equal(cfg.includes("VERSION = '1.3.117'"), true);
+assert.equal(sw.includes('roadtap-v123'), true);
+assert.equal(version.version, '1.3.117');
 assert.equal(ci.includes('node tests/sprint11.test.mjs'), true);
 assert.ok(sw.includes("'./js/haptics.js'"), 'haptics.js dans le cache SW');
 
@@ -235,4 +235,4 @@ assert.ok(gameSrc.includes('spawnVictoryBurst'));
   assert.equal(calm.fxPool.some((p) => p.alive), false, 'reduced-motion : pas de trail pool');
 }
 
-console.log('OK - sprint 11 : haptics, calibration 5 taps, juice skin/trail, reduced-motion, version 1.3.116');
+console.log('OK - sprint 11 : haptics, calibration 5 taps, juice skin/trail, reduced-motion, version 1.3.117');
