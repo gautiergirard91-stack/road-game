@@ -45,5 +45,7 @@ jobs:
         run: node tests/sprint9.test.mjs
       - name: Sprint 10 (refonte visuelle du classement)
         run: node tests/sprint10.test.mjs
+      - name: Sprint 11 (haptics, calibration 5 taps, juice)
+        run: node tests/sprint11.test.mjs
       - name: Audit statique (IDs HTML↔JS, imports↔exports, assets SW, manifest)
         run: node tools/audit.mjs

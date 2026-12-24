@@ -805,3 +805,49 @@ export function armMenuMusicUnlock() {
 export function isMenuMusicOn() {
   return menuWanted && musicScene === 'menu';
 }
+
+// v1.3.115 : métronome de calibration 5 taps (120 BPM) — arrêt propre à la fermeture.
+let calibTimer = null;
+let calibBeatHandler = null;
+let calibBeatIndex = 0;
+
+export function playCalibClick(accent = false) {
+  if (!enabled) return;
+  try {
+    unlockAudio();
+    tone(accent ? 1480 : 980, 0.055, 'square', accent ? 0.16 : 0.11, 0, accent ? -420 : -260);
+  } catch {
+    /* audio indisponible */
+  }
+}
+
+export function stopCalibMetronome() {
+  if (calibTimer) {
+    clearTimeout(calibTimer);
+    calibTimer = null;
+  }
+  calibBeatHandler = null;
+  calibBeatIndex = 0;
+}
+
+export function startCalibMetronome(bpm, onBeat) {
+  stopCalibMetronome();
+  try { unlockAudio(); } catch { /* audio indisponible */ }
+  const interval = Math.max(200, Math.round(60000 / (Number(bpm) > 0 ? Number(bpm) : 120)));
+  calibBeatHandler = typeof onBeat === 'function' ? onBeat : null;
+  const tick = () => {
+    const t = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const idx = calibBeatIndex++;
+    playCalibClick(idx % 4 === 0);
+    if (calibBeatHandler) {
+      try { calibBeatHandler(idx, t); } catch { /* UI fermée */ }
+    }
+    calibTimer = setTimeout(tick, interval);
+  };
+  calibTimer = setTimeout(tick, 280);
+  return interval;
+}
+
+export function calibMetronomeRunning() {
+  return calibTimer != null;
+}

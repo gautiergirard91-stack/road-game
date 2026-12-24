@@ -19,6 +19,29 @@ import {
   shouldUseRhythmGrid,
   RHYTHM_REPLAY_FLAG,
 } from './rhythm.js';
+import { pulseHaptic } from './haptics.js';
+
+const HIT_RING = {
+  perfect: { color: '#ffe08a', sparks: 10, ring: 10, zoom: 1.014, kick: 1.6 },
+  good: { color: '#7ee081', sparks: 6, ring: 8, zoom: 1.008, kick: 0.9 },
+  passable: { color: '#9ecbff', sparks: 4, ring: 7, zoom: 1.004, kick: 0.4 },
+  miss: { color: '#ff5c5c', sparks: 5, ring: 9, zoom: 1, kick: 0 },
+};
+
+export function juicePalette(skin, trailId, time = 0) {
+  const sk = skin && typeof skin === 'object' ? skin : {};
+  const tr = findTrail(trailId);
+  const skinColor = sk.rainbow
+    ? `hsl(${Math.round(((Number(time) || 0) * 280) % 360)},90%,62%)`
+    : (sk.color || '#ffd54a');
+  let trailColor = skinColor;
+  if (tr && tr.id && tr.id !== 'none') {
+    if (tr.rainbow) trailColor = `hsl(${Math.round(((Number(time) || 0) * 220 + 40) % 360)},90%,60%)`;
+    else if (tr.id === 'flame') trailColor = '#ff7b2f';
+    else trailColor = tr.color || skinColor;
+  }
+  return { primary: skinColor, accent: trailColor, flash: '#fff6d0' };
+}
 
 function runSeed(level, mode) {
   if (level && Number.isFinite(Number(level.seed))) return Number(level.seed) >>> 0;
@@ -781,9 +804,15 @@ export class Game {
     this.trailTick = 0;
     this.fever = createFever();
     this.sparkPool = [];
-    for (let i = 0; i < 64; i++) this.sparkPool.push({ alive: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 2, color: '#ffd54a' });
+    for (let i = 0; i < 80; i++) this.sparkPool.push({ alive: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 2, color: '#ffd54a' });
     this.impactRings = [];
-    for (let i = 0; i < 6; i++) this.impactRings.push({ alive: false, x: 0, y: 0, r: 8, life: 0, max: 0.28 });
+    for (let i = 0; i < 8; i++) this.impactRings.push({ alive: false, x: 0, y: 0, r: 8, life: 0, max: 0.28, color: '#ffe08a', width: 2 });
+    this.fxPool = [];
+    for (let i = 0; i < 96; i++) this.fxPool.push({ alive: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 3, color: '#ffffff' });
+    this.camZoom = 1;
+    this.camKick = 0;
+    this.victoryFlash = 0;
+    this.recordFlash = 0;
     this.speedrun = !!opts.speedrun;
     this.training = !!opts.training; // v1.3.82 #1 : entraînement = vies infinies
     this.inputBuffer = makeInputBuffer(120); // v1.3.82 #2 : buffer d'input (coyote 120 ms)
@@ -880,11 +909,15 @@ export class Game {
     this.bestCombo = 0;
     this.stats = { perfects: 0, goods: 0, passables: 0, misses: 0, overtakes: 0, reactions: [], reactionsSigned: [], score: 0, baseScore: 0, lines: 0, feverTriggered: false } // v1.3.78 : dtMs signés (biais ±ms); // v1.3.35 : lignes résolues (paliers Survie ∞); v1.3.112 : Fever pour le Passe de Route
     this.popups = [];
-    this.particles = [];
     this.confetti = [];
     for (const p of this.trailPool) p.alive = false;
     for (const p of this.sparkPool) p.alive = false;
+    for (const p of this.fxPool) p.alive = false;
     for (const r of this.impactRings) r.alive = false;
+    this.camZoom = 1;
+    this.camKick = 0;
+    this.victoryFlash = 0;
+    this.recordFlash = 0;
     this.trailRibbonN = 0;
     this.trailTick = 0;
     resetFever(this.fever); // v1.3.108 : reset Fever à chaque run / retry / replay
@@ -941,24 +974,59 @@ export class Game {
     this.shake = Math.max(this.shake, amount);
   }
 
-  spawnPerfectJuice(axle) {
+  haptic(kind) {
+    pulseHaptic(kind, { enabled: this.access && this.access.vibrate !== false });
+  }
+
+  bumpCam(zoom, kick) {
     if (this.calmFx()) return;
-    const cx = this.roadX + this.roadW * this.carXFrac;
-    const ay = this.lineAxleY(axle);
-    let spawned = 0;
-    for (let i = 0; i < this.sparkPool.length && spawned < 10; i++) {
+    this.camZoom = Math.max(this.camZoom, zoom || 1);
+    this.camKick = Math.max(this.camKick, kick || 0);
+  }
+
+  palette() {
+    return juicePalette(this.skin, this.trailId, this.time);
+  }
+
+  spawnPooledSpark(x, y, vx, vy, life, size, color) {
+    for (let i = 0; i < this.sparkPool.length; i++) {
       const p = this.sparkPool[i];
       if (p.alive) continue;
-      const ang = (spawned / 10) * Math.PI * 2;
+      p.alive = true;
+      p.x = x;
+      p.y = y;
+      p.vx = vx;
+      p.vy = vy;
+      p.life = life;
+      p.max = life;
+      p.size = size;
+      p.color = color;
+      return p;
+    }
+    return null;
+  }
+
+  spawnHitJuice(axle, result) {
+    if (this.calmFx()) return;
+    const spec = HIT_RING[result] || HIT_RING.good;
+    const pal = this.palette();
+    const cx = this.roadX + this.roadW * this.carXFrac;
+    const ay = this.lineAxleY(axle);
+    const n = spec.sparks;
+    let spawned = 0;
+    for (let i = 0; i < this.sparkPool.length && spawned < n; i++) {
+      const p = this.sparkPool[i];
+      if (p.alive) continue;
+      const ang = (spawned / n) * Math.PI * 2;
       p.alive = true;
       p.x = cx;
       p.y = ay;
-      p.vx = Math.cos(ang) * (70 + (spawned % 3) * 18);
-      p.vy = Math.sin(ang) * (50 + (spawned % 4) * 12) - 20;
-      p.life = 0.28 + (spawned % 3) * 0.04;
-      p.max = 0.4;
-      p.size = 2.2 + (spawned % 3);
-      p.color = spawned % 2 ? '#ffd54a' : '#fff4c2';
+      p.vx = Math.cos(ang) * (64 + (spawned % 3) * 16);
+      p.vy = Math.sin(ang) * (46 + (spawned % 4) * 12) - 18;
+      p.life = 0.24 + (spawned % 3) * 0.04;
+      p.max = 0.38;
+      p.size = 2.1 + (spawned % 3);
+      p.color = spawned % 3 === 0 ? spec.color : spawned % 2 ? pal.primary : pal.accent;
       spawned++;
     }
     for (let i = 0; i < this.impactRings.length; i++) {
@@ -967,11 +1035,91 @@ export class Game {
       r.alive = true;
       r.x = cx;
       r.y = ay;
-      r.r = 10;
-      r.life = 0.28;
-      r.max = 0.28;
+      r.r = spec.ring;
+      r.life = result === 'perfect' ? 0.3 : 0.24;
+      r.max = r.life;
+      r.color = spec.color;
+      r.width = result === 'perfect' ? 2.6 : 2;
       break;
     }
+    if (result === 'perfect' || result === 'good') this.bumpCam(spec.zoom, spec.kick);
+  }
+
+  spawnPerfectJuice(axle) {
+    this.spawnHitJuice(axle, 'perfect');
+  }
+
+  spawnVictoryBurst(record = false) {
+    if (this.calmFx()) return;
+    const pal = this.palette();
+    const cx = this.roadX + this.roadW * this.carXFrac;
+    const cy = this.wheelY - 24;
+    const n = record ? 22 : 16;
+    for (let i = 0; i < n; i++) {
+      const ang = (i / n) * Math.PI * 2;
+      const spd = 80 + (i % 5) * 18;
+      this.spawnPooledSpark(
+        cx,
+        cy,
+        Math.cos(ang) * spd,
+        Math.sin(ang) * spd - 40,
+        0.55 + (i % 4) * 0.06,
+        2.6 + (i % 3),
+        record ? (i % 2 ? '#ffd54a' : pal.accent) : (i % 2 ? pal.primary : pal.flash),
+      );
+    }
+    for (let i = 0; i < this.impactRings.length; i++) {
+      const r = this.impactRings[i];
+      if (r.alive) continue;
+      r.alive = true;
+      r.x = cx;
+      r.y = cy;
+      r.r = 14;
+      r.life = 0.42;
+      r.max = 0.42;
+      r.color = record ? '#ffd54a' : pal.primary;
+      r.width = 3;
+      break;
+    }
+    this.victoryFlash = record ? 0.55 : 0.38;
+    if (record) this.recordFlash = 0.7;
+    this.bumpCam(record ? 1.02 : 1.012, record ? 2.2 : 1.4);
+  }
+
+  celebrateRecord() {
+    this.spawnVictoryBurst(true);
+    this.haptic('record');
+  }
+
+  tickJuice(dt) {
+    const d = Number.isFinite(dt) ? Math.max(0, dt) : 0;
+    for (let i = 0; i < this.sparkPool.length; i++) {
+      const p = this.sparkPool[i];
+      if (!p.alive) continue;
+      p.x += p.vx * d;
+      p.y += p.vy * d;
+      p.life -= d;
+      if (p.life <= 0) p.alive = false;
+    }
+    for (let i = 0; i < this.fxPool.length; i++) {
+      const p = this.fxPool[i];
+      if (!p.alive) continue;
+      p.x += p.vx * d;
+      p.y += p.vy * d;
+      p.life -= d;
+      if (p.life <= 0) p.alive = false;
+    }
+    for (let i = 0; i < this.impactRings.length; i++) {
+      const r = this.impactRings[i];
+      if (!r.alive) continue;
+      r.r += 96 * d;
+      r.life -= d;
+      if (r.life <= 0) r.alive = false;
+    }
+    this.camZoom += (1 - this.camZoom) * Math.min(1, d * 10);
+    this.camKick = Math.max(0, this.camKick - d * 14);
+    this.victoryFlash = Math.max(0, this.victoryFlash - d * 1.6);
+    this.recordFlash = Math.max(0, this.recordFlash - d * 1.2);
   }
 
   lineAxleY(axle) {
@@ -998,7 +1146,8 @@ export class Game {
       this.popups.push({ text: 'RATÉ −1 ❤', y: ay - 70, life: 0.9, color: '#ff5c5c', age: 0, bounce: false });
       if (!this.access.reduceAnims) this.bumpShake(4); // v1.3.80 #15 + v1.3.108 micro-shake
       this.audio.miss?.();
-      if (typeof navigator !== 'undefined' && navigator.vibrate && this.access.vibrate !== false) navigator.vibrate(80); // v1.3.82 #7 : raté = longue vibration (off si option off)
+      this.spawnHitJuice(axle, 'miss');
+      this.haptic('miss');
       this.onMiss(this.stats.misses);
       return;
     }
@@ -1015,7 +1164,8 @@ export class Game {
     this.popups.push({ text: 'RATÉ +0,5 s', y: ay - 70, life: 0.9, color: '#ff5c5c', age: 0, bounce: false });
     if (!this.access.reduceAnims) this.bumpShake(4); // v1.3.80 #15 + v1.3.108 micro-shake
     this.audio.miss?.();
-    if (typeof navigator !== 'undefined' && navigator.vibrate && this.access.vibrate !== false) navigator.vibrate(80); // v1.3.82 #7 : raté = longue vibration (off si option off)
+    this.spawnHitJuice(axle, 'miss');
+    this.haptic('miss');
     this.onMiss(this.stats.misses);
     if (this.stats.misses >= this.maxMisses && !this.pendingContinue) {
       if (this.replayPlay) { // v1.3.113 : un replay perdu se termine, sans overlay Continuer
@@ -1132,12 +1282,6 @@ export class Game {
       if (line.flash > 0) line.flash -= dt;
       if (line.glow > 0) line.glow -= dt;
     }
-    for (const p of this.particles) {
-      p.y += p.vy * dt;
-      p.x += p.vx * dt;
-      p.life -= dt;
-    }
-    this.particles = this.particles.filter((p) => p.life > 0);
     for (const c of this.confetti) {
       c.y += c.vy * dt;
       c.x += c.vx * dt;
@@ -1151,21 +1295,7 @@ export class Game {
       p.age = (p.age || 0) + dt;
     }
     this.popups = this.popups.filter((p) => p.life > 0);
-    for (let i = 0; i < this.sparkPool.length; i++) {
-      const p = this.sparkPool[i];
-      if (!p.alive) continue;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.life -= dt;
-      if (p.life <= 0) p.alive = false;
-    }
-    for (let i = 0; i < this.impactRings.length; i++) {
-      const r = this.impactRings[i];
-      if (!r.alive) continue;
-      r.r += 90 * dt;
-      r.life -= dt;
-      if (r.life <= 0) r.alive = false;
-    }
+    this.tickJuice(dt);
     this.shake = Math.max(0, this.shake - dt * 36);
     // changement de voie quasi instantané pendant un dépassement (évite de traverser la voiture doublée)
     this.prevCarX = this.carXFrac;
@@ -1644,25 +1774,28 @@ export class Game {
   }
 
   spawnTrail() {
-    if (this.particles.length > 220) return;
+    if (this.access.reduceAnims || this.calmFx()) return;
+    const pal = this.palette();
     const cx = this.roadX + this.roadW * this.carXFrac;
     const cw = (MODELS[this.skin.model] || MODELS.berline).w;
     const onFire = this.hasEffect('fire') && this.combo >= 10;
-    for (let i = 0; i < (onFire ? 3 : 2); i++) {
-      if (!this.access.reduceAnims) this.particles.push({ // v1.3.80 #15
-        x: cx + (Math.random() - 0.5) * cw * 0.7,
-        y: this.wheelY + 20 + Math.random() * 8,
-        vx: (Math.random() - 0.5) * (onFire ? 60 : 30),
-        vy: onFire ? 130 + Math.random() * 130 : 60 + Math.random() * 90,
-        life: 0.4 + Math.random() * (onFire ? 0.45 : 0.3),
-        max: 0.8,
-        color: onFire
-          ? (Math.random() < 0.5 ? '#ff7b2f' : '#ffd54a')
-          : this.skin.rainbow
-            ? `hsl(${Math.round((this.time * 300 + Math.random() * 60) % 360)},90%,60%)`
-            : this.skin.color,
-        size: onFire ? 5 + Math.random() * 5 : 3 + Math.random() * 4,
-      });
+    let spawned = 0;
+    const want = onFire ? 3 : 2;
+    for (let i = 0; i < this.fxPool.length && spawned < want; i++) {
+      const p = this.fxPool[i];
+      if (p.alive) continue;
+      p.alive = true;
+      p.x = cx + (Math.random() - 0.5) * cw * 0.7;
+      p.y = this.wheelY + 20 + Math.random() * 8;
+      p.vx = (Math.random() - 0.5) * (onFire ? 60 : 30);
+      p.vy = onFire ? 130 + Math.random() * 130 : 60 + Math.random() * 90;
+      p.life = 0.4 + Math.random() * (onFire ? 0.45 : 0.3);
+      p.max = 0.8;
+      p.color = onFire
+        ? (Math.random() < 0.5 ? '#ff7b2f' : '#ffd54a')
+        : spawned % 2 ? pal.primary : pal.accent;
+      p.size = onFire ? 5 + Math.random() * 5 : 3 + Math.random() * 4;
+      spawned++;
     }
   }
 
@@ -1740,15 +1873,19 @@ export class Game {
       age: 0,
       bounce: result === 'perfect' || result === 'good' || this.fever.active,
     });
-    if (result === 'perfect') this.spawnPerfectJuice(axle);
+    this.spawnHitJuice(axle, result);
+    if (result === 'perfect' && this.combo > 0 && this.combo % 5 === 0) this.bumpCam(1.016, 1.8);
     if (this.fever.justTriggered) {
       this.stats.feverTriggered = true; // v1.3.112 : XP Passe de Route
       this.popups.push({ text: 'MODE FEVER', y: ay - 108, life: 1.05, color: '#ffd54a', age: 0, bounce: true });
       this.bumpShake(5);
+      this.bumpCam(1.022, 2.4);
+      this.haptic('fever');
       this.audio.fever?.();
     }
     if (this.hasEffect('shake') && !this.access.reduceAnims) this.bumpShake(4);
-    if (result === 'perfect' && typeof navigator !== 'undefined' && navigator.vibrate && this.access.vibrate !== false) navigator.vibrate([15, 15, 15]);
+    if (result === 'perfect') this.haptic('perfect');
+    else if (result === 'good') this.haptic('good');
     if (this.hasEffect('confetti') && result === 'perfect') this.spawnConfetti();
     if (result === 'perfect') {
       if (typeof this.audio.perfectCombo === 'function') this.audio.perfectCombo(this.combo);
@@ -1856,6 +1993,10 @@ export class Game {
     const reason = typeof completedOrReason === 'string' ? completedOrReason : completed ? 'complete' : 'miss';
     this.stats.completed = completed;
     this.stats.reason = reason;
+    if (completed) {
+      this.spawnVictoryBurst(false);
+      this.haptic('victory');
+    }
     this.audio[completed ? 'win' : 'fail']?.();
     this.stats.timeMs = Math.round(this.lastResolveMs != null ? this.lastResolveMs : (this.elapsed + this.penaltyMs / 1000) * 1000); // v1.3.78 : figé au DERNIER TAP (résolution de la dernière ligne) — mesure équitable 60/120 Hz ; repli = comportement v1.3.77
     this.onEnd({ ...this.stats, score: this.score, baseScore: this.baseScore, bestCombo: this.bestCombo, completed, reason }, this.level);
@@ -1863,7 +2004,20 @@ export class Game {
 
   render() {
     const { ctx, w, h } = this;
+    if (!this.running) {
+      const now = typeof performance !== 'undefined' ? performance.now() : 0;
+      const dt = this._juiceT ? Math.min(0.05, (now - this._juiceT) / 1000) : 1 / 60;
+      this._juiceT = now;
+      this.tickJuice(dt);
+    } else {
+      this._juiceT = 0;
+    }
     ctx.save();
+    if (!this.calmFx() && (this.camZoom > 1.0008 || this.camKick > 0.05)) {
+      ctx.translate(w / 2, h / 2 + this.camKick);
+      ctx.scale(this.camZoom, this.camZoom);
+      ctx.translate(-w / 2, -h / 2);
+    }
     if (this.shake > 0) {
       ctx.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
     }
@@ -1898,6 +2052,15 @@ export class Game {
       g.addColorStop(1, 'rgba(4,7,18,0.45)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, this.w, this.h);
+    }
+    if (!this.calmFx() && this.victoryFlash > 0) {
+      ctx.fillStyle = `rgba(255, 213, 74, ${Math.min(0.22, this.victoryFlash * 0.28)})`;
+      ctx.fillRect(0, 0, this.w, this.h);
+    }
+    if (!this.calmFx() && this.recordFlash > 0) {
+      ctx.strokeStyle = `rgba(255, 224, 138, ${Math.min(0.85, this.recordFlash)})`;
+      ctx.lineWidth = 6;
+      ctx.strokeRect(8, 8, this.w - 16, this.h - 16);
     }
     // v1.3.95 : en mode replay, on voit OÙ et QUAND le joueur a tapé (anneaux qui s'estompent en 1,3 s)
     if (this.replayPlay && this.replayMarks.length) {
@@ -2130,9 +2293,9 @@ export class Game {
     for (let i = 0; i < this.impactRings.length; i++) {
       const r = this.impactRings[i];
       if (!r.alive) continue;
-      ctx.globalAlpha = Math.max(0, r.life / r.max) * 0.7;
-      ctx.strokeStyle = '#ffe08a';
-      ctx.lineWidth = 2;
+      ctx.globalAlpha = Math.max(0, r.life / r.max) * 0.78;
+      ctx.strokeStyle = r.color || '#ffe08a';
+      ctx.lineWidth = r.width || 2;
       ctx.beginPath();
       ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
       ctx.stroke();
@@ -2502,7 +2665,9 @@ export class Game {
 
   drawParticles() {
     const { ctx } = this;
-    for (const p of this.particles) {
+    for (let i = 0; i < this.fxPool.length; i++) {
+      const p = this.fxPool[i];
+      if (!p.alive) continue;
       ctx.globalAlpha = Math.max(0, p.life / p.max);
       ctx.fillStyle = p.color;
       ctx.beginPath();

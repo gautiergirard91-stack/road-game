@@ -1829,7 +1829,7 @@ console.log('BD. v1.3.80 : accessibilité P0 — #6 gros doigts/swipe, #15 anims
   ok('main.js : ratio 0,6 transmis si bigTargets + seuil swipe 25 px (trySwipe minSwipe)', mainSrc.includes('save.bigTargets ? 0.6 : 0.5') && mainSrc.includes('save.bigTargets ? 25 : 40') && mainSrc.includes('dx < -minSwipe') && mainSrc.includes('dx > minSwipe'));
   ok('store : bigTargets dans defaults + sanitize + setBigTargets', storeSrc.includes('bigTargets: false') && storeSrc.includes('s.bigTargets = bool(s.bigTargets)') && storeSrc.includes('export function setBigTargets'));
 
-  ok('game.js : reduceAnims coupe shake/particules/flash', (gameSrc.match(/!this\.access\.reduceAnims/g) || []).length >= 5 && gameSrc.includes("this.access.reduceAnims ? 0 : 0.3"));
+  ok('game.js : reduceAnims coupe shake/particules/flash', ((gameSrc.match(/!this\.access\.reduceAnims/g) || []).length >= 4 && gameSrc.includes('calmFx()')) && gameSrc.includes("this.access.reduceAnims ? 0 : 0.3"));
   ok('main.js : applyUiPrefs (dataset.textsize + body.reduce-anims) appelé au boot + select #s-opt-textsize câblé', mainSrc.includes('function applyUiPrefs()') && mainSrc.includes('applyUiPrefs();') && mainSrc.includes("on('s-opt-textsize', 'change'"));
   ok('css : body.reduce-anims coupe transitions/animations + html[data-textsize] règle la taille', css.includes('body.reduce-anims *') && css.includes("html[data-textsize='large'] body"));
 
@@ -1908,7 +1908,7 @@ console.log('BF. v1.3.82 : feel & social — #1 entraînement, #2 buffer/coyote,
   ok('core.makeInputBuffer : push/consume fenêtre 120 ms, consomme le tap', (() => { const b = core.makeInputBuffer(120); b.push(1000, 'rear'); b.push(1050, 'front'); return b.consume(1100, 'rear') === 1000 && b.consume(1100, 'rear') === null && b.consume(1100, 'front') === 1050 && b.consume(2000, 'front') === null; })());
   ok('game.js : tap bufferisé rejugé à son instant (fromBuffer, return true) + dtMs - latencyOffsetMs (#5)', gameSrc.includes('this.inputBuffer.consume(this.time * 1000, axle)') && gameSrc.includes('fromBuffer') && gameSrc.includes('return true;') && gameSrc.includes('(this.access.latencyOffsetMs || 0)'));
 
-  ok('game.js : fantôme du record (access.ghost[line._gi]) + vibration patterns (#7)', gameSrc.includes('this.access.ghost[line._gi]') && gameSrc.includes('navigator.vibrate([15, 15, 15])') && gameSrc.includes('vibrate(80)'));
+  ok('game.js : fantôme du record (access.ghost[line._gi]) + haptics calibrés (#7 / v1.3.115)', gameSrc.includes('this.access.ghost[line._gi]') && gameSrc.includes("this.haptic('perfect')") && gameSrc.includes("this.haptic('miss')") && gameSrc.includes("from './haptics.js'"));
   ok('main.js : calibration (#5) btn-calibrate + calib-zone + setLatencyOffsetMs + gaucher (#8) pointer/swipe/flèches inversés',
     mainSrc.includes("on('btn-calibrate', 'click'") && mainSrc.includes("on('calib-zone', 'pointerdown'") && mainSrc.includes('store.setLatencyOffsetMs(off)') && mainSrc.includes('window.innerWidth - e.clientX') && mainSrc.includes('if (save.leftHanded) dx = -dx;') && mainSrc.includes("action === 'swipeRight'"));
   ok('index.html : nouvelles options (vibrate/lefty/training/trainspeed/windowlevel/calibrate/calib-zone/calib-hint) + #duels-list', ['s-opt-vibrate', 's-opt-lefty', 's-opt-training', 's-opt-trainspeed', 's-opt-windowlevel', 'btn-calibrate', 'calib-zone', 'calib-hint', 'duels-list'].every((id) => html.includes(`id="${id}"`)));

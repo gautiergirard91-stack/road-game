@@ -32,7 +32,7 @@ const defaults = () => ({
   medals: {}, // v1.3.81 #22 : médailles par "mode:levelId" — 1=🥇 2=🥈 3=🥉 (déduites du rang au classement)
   training: false, // v1.3.82 #1 : mode entraînement (vies infinies, vitesse réglable) — hors classement
   trainSpeed: 1, // v1.3.82 #1 : 0.5 | 0.75 | 1
-  vibrate: true, // v1.3.82 #7 : vibration on/off
+  vibrate: true, // v1.3.82 #7 / v1.3.115 : vibrations haptiques on/off (défaut ON, no-op si non supporté)
   leftHanded: false, // v1.3.82 #8 : mode gaucher (zones + swipes inversés)
   windowLevel: 'standard', // v1.3.82 #11 : 'standard' | 'large' | 'xlarge' — hors classement si != standard
   latencyOffsetMs: 0, // v1.3.82 #5 : calibration latence (locale, jamais envoyée) — hors classement si != 0

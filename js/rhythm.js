@@ -250,3 +250,82 @@ export function shouldUseRhythmGrid(replay) {
   if (!replay) return true;
   return replay.rhythm === RHYTHM_REPLAY_FLAG || replay.rhythm === true;
 }
+
+// v1.3.115 : calibration audio 5 taps — médiane des offsets signés, outliers écartés, clamp ±150 ms.
+export const AUDIO_CALIB_BPM = 120;
+export const AUDIO_CALIB_TAPS = 5;
+export const AUDIO_CALIB_OUTLIER_MS = 90;
+
+export function medianMs(values) {
+  const a = Array.isArray(values) ? values.filter((v) => Number.isFinite(v)).slice().sort((x, y) => x - y) : [];
+  if (!a.length) return 0;
+  const mid = Math.floor(a.length / 2);
+  return a.length % 2 ? a[mid] : (a[mid - 1] + a[mid]) / 2;
+}
+
+export function signedBeatOffsetMs(tapMs, beatTimesMs) {
+  const tap = Number(tapMs);
+  if (!Number.isFinite(tap) || !Array.isArray(beatTimesMs) || !beatTimesMs.length) return 0;
+  let nearest = Number(beatTimesMs[0]);
+  let best = Math.abs(tap - nearest);
+  for (let i = 1; i < beatTimesMs.length; i++) {
+    const b = Number(beatTimesMs[i]);
+    if (!Number.isFinite(b)) continue;
+    const d = Math.abs(tap - b);
+    if (d < best) {
+      best = d;
+      nearest = b;
+    }
+  }
+  return Number.isFinite(nearest) ? tap - nearest : 0;
+}
+
+export function discardCalibOutliers(offsets, maxDev = AUDIO_CALIB_OUTLIER_MS) {
+  const src = Array.isArray(offsets) ? offsets.filter((v) => Number.isFinite(v)) : [];
+  if (src.length < 3) return src.slice();
+  const med = medianMs(src);
+  const kept = src.filter((v) => Math.abs(v - med) <= maxDev);
+  return kept.length >= 3 ? kept : src.slice();
+}
+
+export function calibrateAudioOffsetMs(tapTimesMs, beatTimesMs) {
+  const taps = Array.isArray(tapTimesMs) ? tapTimesMs : [];
+  const beats = Array.isArray(beatTimesMs) ? beatTimesMs : [];
+  if (!taps.length || !beats.length) return 0;
+  const offsets = [];
+  for (let i = 0; i < taps.length; i++) offsets.push(signedBeatOffsetMs(taps[i], beats));
+  return clampAudioOffsetMs(medianMs(discardCalibOutliers(offsets)));
+}
+
+export function createAudioCalibSession() {
+  return {
+    bpm: AUDIO_CALIB_BPM,
+    beats: [],
+    taps: [],
+    done: false,
+    offsetMs: 0,
+  };
+}
+
+export function recordCalibBeat(session, tMs) {
+  const s = session && typeof session === 'object' ? session : createAudioCalibSession();
+  if (Number.isFinite(Number(tMs))) s.beats.push(Number(tMs));
+  return s;
+}
+
+export function recordCalibTap(session, tMs) {
+  const s = session && typeof session === 'object' ? session : createAudioCalibSession();
+  if (s.done || s.taps.length >= AUDIO_CALIB_TAPS) return s;
+  if (!Number.isFinite(Number(tMs))) return s;
+  s.taps.push(Number(tMs));
+  if (s.taps.length >= AUDIO_CALIB_TAPS && s.beats.length) {
+    s.offsetMs = calibrateAudioOffsetMs(s.taps, s.beats);
+    s.done = true;
+  }
+  return s;
+}
+
+export function formatCalibOffsetFr(ms) {
+  const n = clampAudioOffsetMs(ms);
+  return `Offset calibré : ${n > 0 ? '+' : ''}${n} ms`;
+}

@@ -3,8 +3,9 @@ import { $, $$, on, escapeHtml, toast } from './dom.js';
 import { LEVELS, THEMES, SKINS, EFFECTS, DIFFICULTIES, CURRENCIES, WINDOWS, ACHIEVEMENTS, THEME_SHOP, ENDLESS_LEVEL, WEEKEND_LEVEL, WEEKLY_LEVEL, PACKS, SOUND_PACKS } from './data.js';
 import { Game, CAR_STYLE_LABEL, renderCarPreview, renderEffectPreview, renderThemePreview, renderPackPreview, renderSoundPreview } from './game.js';
 import * as store from './store.js';
-import { sfx, setEnabled, setMusicEnabled, unlockAudio, pauseAudio, resumeAudio, applySoundPack, setMusicCombo, musicComboForJudge, musicSting, musicVictory, scheduleLineBeat, clearLineBeats, musicKick, musicLineAnchor, setAudioOffsetMs as applyAudioOffset, startRhythmGroove, stopRhythmGroove } from './audio.js';
-import { clampAudioOffsetMs } from './rhythm.js';
+import { sfx, setEnabled, setMusicEnabled, unlockAudio, pauseAudio, resumeAudio, applySoundPack, setMusicCombo, musicComboForJudge, musicSting, musicVictory, scheduleLineBeat, clearLineBeats, musicKick, musicLineAnchor, setAudioOffsetMs as applyAudioOffset, startRhythmGroove, stopRhythmGroove, startCalibMetronome, stopCalibMetronome } from './audio.js';
+import { clampAudioOffsetMs, AUDIO_CALIB_BPM, AUDIO_CALIB_TAPS, createAudioCalibSession, recordCalibBeat, recordCalibTap, formatCalibOffsetFr } from './rhythm.js';
+import { setHapticsEnabled } from './haptics.js';
 import { coinsForResult, accuracy, avgReaction, biasReaction, levelSeed, weekKey, tierOf, maxMissesFor, firstClearBonus, isPerfectClear, perfectClearBonus, dailyChallenge, weeklyQuests, fmtTime, zoneFromPoint, keyToAction, isNewerVersion, starsFor, endlessMilestones, isWeekend, weekendCoinMultiplier, filterFriendsByPseudo, canSubmitToLeaderboard, keyLabel, reactionBonus, scoreIsPlausible, ghostByLine } from './core.js';
 import { Tutorial } from './tutorial.js';
 import * as leaderboard from './leaderboard.js';
@@ -26,7 +27,7 @@ export const ACCESS_OPTS = [
   { id: 'opt-reducefx', key: 'reduceFx', set: (v) => store.setReduceFx(v), on: 'Effets visuels réduits (pas de secousse ni flash intense)', off: 'Effets visuels standard' }, // v1.3.108
   { id: 'opt-highcontrast', key: 'highContrast', set: (v) => store.setHighContrast(v), on: '◼️ Contraste élevé (fond noir, lignes blanches épaisses)', off: 'Thème du niveau' }, // v1.3.80 #16
   { id: 'opt-hitmarker', key: 'hitMarker', set: (v) => store.setHitMarker(v), on: '🎯 Marqueur du 0 ms (flash sous la roue) — HORS classement', off: 'Pas de marqueur 0 ms' }, // v1.3.80 #27
-  { id: 'opt-vibrate', key: 'vibrate', set: (v) => store.setVibrate(v), on: '📳 Vibration activée (double pulsation PARFAIT, longue au raté)', off: 'Vibration désactivée' }, // v1.3.82 #7
+  { id: 'opt-vibrate', key: 'vibrate', set: (v) => { store.setVibrate(v); setHapticsEnabled(v); }, on: '📳 Vibrations haptiques activées', off: 'Vibrations haptiques désactivées' }, // v1.3.82 #7 / v1.3.115
   { id: 'opt-lefty', key: 'leftHanded', set: (v) => store.setLeftHanded(v), on: '🤚 Mode gaucher : zones et swipes inversés', off: 'Mode droitier (défaut)' }, // v1.3.82 #8
   { id: 'opt-training', key: 'training', set: (v) => store.setTraining(v), on: '🎓 Mode entraînement ON (vies infinies, vitesse réglable) — HORS classement', off: 'Mode entraînement OFF' }, // v1.3.82 #1
 ];
@@ -71,6 +72,7 @@ export function applyUiPrefs() {
   const offMs = clampAudioOffsetMs(app.save.audioOffsetMs || 0);
   if (aoff) aoff.value = String(offMs);
   if (aoffVal) aoffVal.textContent = `${offMs} ms`;
+  setHapticsEnabled(app.save.vibrate !== false);
 }
 applyUiPrefs();
 try {
@@ -83,15 +85,137 @@ on('s-opt-textsize', 'change', (e) => {
   toast(`Taille du texte : ${e.target.value === 'large' ? 'grand' : e.target.value === 'small' ? 'petit' : 'moyen'}`);
 });
 on('s-opt-trainspeed', 'change', (e) => { store.setTrainSpeed(Number(e.target.value) || 1); toast(`Vitesse entraînement : ${e.target.value}×`); applyUiPrefs(); }); // v1.3.82 #1
-on('s-opt-audio-offset', 'input', (e) => {
-  const ms = clampAudioOffsetMs(e.target.value);
-  store.setAudioOffsetMs(ms);
-  applyAudioOffset(ms);
+export function applyAudioOffsetSetting(ms) {
+  const n = clampAudioOffsetMs(ms);
+  store.setAudioOffsetMs(n);
+  applyAudioOffset(n);
+  const aoff = $('#s-opt-audio-offset');
   const lab = $('#s-opt-audio-offset-val');
-  if (lab) lab.textContent = `${ms} ms`;
-  if (app.game && app.game.access) app.game.access.audioOffsetMs = ms;
-  if (app.game && app.game.rhythm) app.game.rhythm.offsetMs = ms;
+  if (aoff) aoff.value = String(n);
+  if (lab) lab.textContent = `${n} ms`;
+  if (app.game && app.game.access) app.game.access.audioOffsetMs = n;
+  if (app.game && app.game.rhythm) app.game.rhythm.offsetMs = n;
+  return n;
+}
+on('s-opt-audio-offset', 'input', (e) => {
+  applyAudioOffsetSetting(e.target.value);
 });
+
+function paintCalibDots(n) {
+  const dots = document.querySelectorAll('#audio-calib-dots span');
+  dots.forEach((el, i) => el.classList.toggle('on', i < n));
+  const prog = $('#audio-calib-progress');
+  if (prog) prog.textContent = `${Math.min(AUDIO_CALIB_TAPS, n)}/${AUDIO_CALIB_TAPS}`;
+}
+
+function stopAudioCalib(closeModal) {
+  stopCalibMetronome();
+  app.audioCalib = null;
+  const pulse = $('#audio-calib-pulse');
+  if (pulse) pulse.classList.remove('beat');
+  if (closeModal) {
+    const m = $('#modal-audio-calib');
+    if (m) m.classList.add('hidden');
+  }
+}
+
+function finishAudioCalib() {
+  const session = app.audioCalib;
+  stopCalibMetronome();
+  if (!session) return;
+  const ms = applyAudioOffsetSetting(session.offsetMs);
+  const summary = $('#audio-calib-summary');
+  const hint = $('#audio-calib-hint');
+  if (summary) {
+    summary.textContent = formatCalibOffsetFr(ms);
+    summary.classList.remove('hidden');
+  }
+  if (hint) hint.textContent = 'Décalage appliqué au groove. Tu peux recommencer ou remettre 0 ms.';
+  paintCalibDots(AUDIO_CALIB_TAPS);
+}
+
+function startAudioCalib() {
+  stopAudioCalib(false);
+  unlockAudio();
+  app.audioCalib = createAudioCalibSession();
+  paintCalibDots(0);
+  const summary = $('#audio-calib-summary');
+  if (summary) {
+    summary.textContent = '';
+    summary.classList.add('hidden');
+  }
+  const hint = $('#audio-calib-hint');
+  if (hint) hint.textContent = 'Tape 5 fois au rythme du flash et du clic.';
+  const modal = $('#modal-audio-calib');
+  if (modal) modal.classList.remove('hidden');
+  startCalibMetronome(AUDIO_CALIB_BPM, (_idx, t) => {
+    if (!app.audioCalib || app.audioCalib.done) return;
+    recordCalibBeat(app.audioCalib, t);
+    const pulse = $('#audio-calib-pulse');
+    if (pulse) {
+      pulse.classList.add('beat');
+      setTimeout(() => pulse.classList.remove('beat'), 120);
+    }
+  });
+}
+
+function tapAudioCalib() {
+  if (!app.audioCalib || app.audioCalib.done) return;
+  if (!app.audioCalib.beats.length) return;
+  recordCalibTap(app.audioCalib, performance.now());
+  paintCalibDots(app.audioCalib.taps.length);
+  const pad = $('#audio-calib-pad');
+  if (pad) {
+    pad.classList.add('pulse');
+    setTimeout(() => pad.classList.remove('pulse'), 90);
+  }
+  if (app.audioCalib.done) finishAudioCalib();
+}
+
+on('btn-audio-calib', 'click', () => {
+  sfx.click();
+  startAudioCalib();
+});
+on('audio-calib-pad', 'pointerdown', (e) => {
+  e.preventDefault();
+  tapAudioCalib();
+});
+on('btn-audio-calib-retry', 'click', () => {
+  sfx.click();
+  startAudioCalib();
+});
+on('btn-audio-calib-reset', 'click', () => {
+  sfx.click();
+  applyAudioOffsetSetting(0);
+  const summary = $('#audio-calib-summary');
+  if (summary) {
+    summary.textContent = 'Offset calibré : 0 ms';
+    summary.classList.remove('hidden');
+  }
+  toast('Décalage audio remis à 0 ms');
+});
+on('btn-audio-calib-close', 'click', () => {
+  sfx.click();
+  stopAudioCalib(true);
+});
+on('modal-audio-calib', 'click', (e) => {
+  if (e.target && e.target.id === 'modal-audio-calib') stopAudioCalib(true);
+});
+if (typeof window !== 'undefined') {
+  window.addEventListener('keydown', (e) => {
+    const modal = $('#modal-audio-calib');
+    if (!modal || modal.classList.contains('hidden')) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      stopAudioCalib(true);
+      return;
+    }
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      tapAudioCalib();
+    }
+  });
+}
 on('s-opt-windowlevel', 'change', (e) => { // v1.3.82 #11
   store.setWindowLevel(e.target.value);
   applyUiPrefs();
@@ -275,6 +399,7 @@ on('btn-settings', 'click', () => {
 on('btn-settings-back', 'click', () => {
   sfx.click();
   app.keyCapture = null;
+  stopAudioCalib(true);
   if (app.settingsFrom === 'pause' && app.game && app.game.running) {
     // v1.3.52 : on revient à la pause (la partie reste en pause derrière)
     show('screen-game');

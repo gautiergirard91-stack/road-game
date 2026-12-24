@@ -162,7 +162,7 @@
       <label class="lb-optin"><input type="checkbox" id="s-opt-linebeat" checked> Effets : tic des lignes (−45 ms, reste au classement)</label>
 
       <div class="picker-label">📳 Vibrations</div>
-      <label class="lb-optin"><input type="checkbox" id="s-opt-vibrate"> 📳 Vibration (double pulsation PARFAIT, longue au raté)</label>
+      <label class="lb-optin"><input type="checkbox" id="s-opt-vibrate"> 📳 Vibrations haptiques (tic PARFAIT, tap BIEN, double bump RATÉ)</label>
 
       <div class="picker-label">☁️ Compte &amp; Sauvegarde cloud</div>
       <div class="settings-info" id="set-account">Progression locale — connecte Google pour synchroniser.</div>
@@ -199,9 +199,10 @@
         <div class="key-row"><span class="key-name">Fenêtres de timing</span><select id="s-opt-windowlevel" aria-label="Fenêtres de timing"><option value="standard">Standard 45/100/160 ms</option><option value="large">Larges 60/130/210 — hors classement</option><option value="xlarge">Très larges 90/200/320 — hors classement</option></select></div>
         <div class="audio-offset-block">
           <div class="key-row"><span class="key-name">Décalage audio (Bluetooth)</span><span id="s-opt-audio-offset-val">0 ms</span></div>
-          <input type="range" id="s-opt-audio-offset" min="-150" max="150" step="5" value="0" aria-label="Décalage audio Bluetooth">
+          <input type="range" id="s-opt-audio-offset" min="-150" max="150" step="1" value="0" aria-label="Décalage audio Bluetooth">
+          <button class="btn secondary" id="btn-audio-calib" type="button">🎯 Calibrer en 5 taps</button>
         </div>
-        <p class="card-sub">Si le groove arrive en retard dans les écouteurs, augmente le décalage. 0 ms par défaut.</p>
+        <p class="card-sub">Si le groove arrive en retard dans les écouteurs, augmente le décalage. 0 ms par défaut. La calibration 5 taps mesure ton décalage au métronome.</p>
         <button class="btn secondary" id="btn-calibrate">🎚️ Calibrer la latence de mon écran</button>
         <div id="calib-zone" class="calib-zone">Tape ici au rythme des pulsations</div>
         <div class="card-sub" id="calib-hint"></div>
@@ -524,6 +525,26 @@
   <script type="module" src="js/main.js"></script>
 
   <div id="sr-live" class="sr-only" aria-live="polite"></div> <!-- v1.3.80 #19 : annonces lecteur d'écran -->
+
+  <div id="modal-audio-calib" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-audio-calib-title">
+    <div class="panel audio-calib-panel">
+      <h2 id="modal-audio-calib-title">Calibrer en 5 taps</h2>
+      <p class="timing-lead">Tape sur le pad <b>au rythme du flash et du clic</b> (120 BPM). 5 taps suffisent.</p>
+      <div class="audio-calib-progress" id="audio-calib-progress" aria-live="polite">0/5</div>
+      <div class="audio-calib-dots" id="audio-calib-dots" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="audio-calib-pulse" id="audio-calib-pulse">●</div>
+      <button class="btn big audio-calib-pad" id="audio-calib-pad" type="button">Tape ici sur le temps</button>
+      <p class="card-sub" id="audio-calib-hint">Prépare-toi… le métronome démarre.</p>
+      <p class="audio-calib-summary hidden" id="audio-calib-summary"></p>
+      <div class="audio-calib-actions">
+        <button class="btn secondary" id="btn-audio-calib-retry" type="button">Recommencer</button>
+        <button class="btn secondary" id="btn-audio-calib-reset" type="button">Réinitialiser (0 ms)</button>
+        <button class="btn" id="btn-audio-calib-close" type="button">Fermer</button>
+      </div>
+    </div>
+  </div>
 
   <div id="modal-timing" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-timing-title">
     <div class="panel timing-panel">
