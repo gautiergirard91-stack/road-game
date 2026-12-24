@@ -1,4 +1,4 @@
-const CACHE = 'roadtap-v122';
+const CACHE = 'roadtap-v123';
 
 const ASSETS = [
   './',
@@ -45,6 +45,8 @@ const ASSETS = [
   './js/season.js',
   './js/ui-season.js',
   './js/haptics.js',
+  './js/over-run.js',
+  './js/share-card.js',
   './manifest.webmanifest',
   './icons/favicon-32.png',
   './icons/icon-192.png',

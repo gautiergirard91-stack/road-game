@@ -111,6 +111,10 @@ on('btn-menu-season', 'click', () => {
   sfx.click();
   openSeasonPass();
 });
+on('btn-over-season', 'click', () => {
+  sfx.click();
+  openSeasonPass();
+});
 on('btn-season-back', 'click', () => {
   sfx.click();
   updateSeasonBanner();

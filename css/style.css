@@ -2675,3 +2675,155 @@ body.reduce-anims .audio-calib-pulse.beat, body.reduce-fx .audio-calib-pulse.bea
     max-width: none;
   }
 }
+
+/* --- v1.3.117 : écran de fin studio + boucle Rejouer --- */
+#screen-over.over-studio {
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(255, 213, 74, 0.18) 0%, transparent 42%),
+    radial-gradient(ellipse at top, #1b2450 0%, #0d1226 68%);
+  justify-content: flex-start;
+  overflow-y: auto;
+  padding-top: calc(12px + env(safe-area-inset-top));
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+}
+
+#screen-over.over-studio .over-panel {
+  width: min(94vw, 440px);
+  max-height: none;
+  padding: 14px 14px 12px;
+  gap: 6px;
+  background: linear-gradient(180deg, #1a2348 0%, #141b38 100%);
+  border-color: #3a4678;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+
+#screen-over.over-studio #over-title {
+  font-size: 18px;
+}
+
+#screen-over.over-studio #over-score {
+  font-size: 48px;
+  letter-spacing: -0.03em;
+}
+
+#screen-over.over-studio .record {
+  font-size: 13px;
+}
+
+.over-next-rank {
+  width: 100%;
+  text-align: center;
+  font-weight: 800;
+  font-size: 14px;
+  color: #ffe08a;
+  background: rgba(255, 213, 74, 0.12);
+  border: 1px solid rgba(255, 213, 74, 0.35);
+  border-radius: 12px;
+  padding: 8px 10px;
+}
+
+.over-next-rank[data-kind='first'],
+.over-next-rank[data-kind='record'] {
+  color: #7ee081;
+  background: rgba(126, 224, 129, 0.12);
+  border-color: rgba(126, 224, 129, 0.35);
+}
+
+.over-xp {
+  width: 100%;
+  background: #10173a;
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.over-xp-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 800;
+  color: #dfe6ff;
+}
+
+.over-xp-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #0b1024;
+  overflow: hidden;
+}
+
+#over-xp-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffd54a, #ffb020);
+}
+
+.over-xp.tier-up #over-xp-fill {
+  box-shadow: 0 0 12px rgba(255, 213, 74, 0.7);
+}
+
+.over-xp .card-sub {
+  font-size: 12px;
+}
+
+.over-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.over-actions .btn {
+  width: 100%;
+  min-width: 0;
+}
+
+.over-actions-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.over-actions-row .btn.small,
+.over-actions-row .btn {
+  min-height: 44px;
+}
+
+#screen-over #btn-retry {
+  min-height: 54px;
+  font-size: 20px;
+}
+
+#screen-over .stats-grid {
+  gap: 6px;
+}
+
+#screen-over .stats-grid > div {
+  padding: 6px 3px;
+}
+
+#screen-over .stats-grid b {
+  font-size: 15px;
+}
+
+#screen-over .coins-earned {
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+@media (min-width: 860px) {
+  #screen-over.over-studio .over-panel {
+    width: min(92vw, 520px);
+    padding: 24px 22px 18px;
+  }
+}
+
+body.reduce-anims #over-xp-fill,
+body.reduce-fx #over-xp-fill {
+  transition: none;
+}
