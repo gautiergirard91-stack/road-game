@@ -479,6 +479,105 @@ export function renderCarPreview(canvas, skin, t = 0, w = 56, h = 64) {
   ctx.fill();
 }
 
+// v1.3.116 : reduced-motion pour les aperçus boutique/garage (save + media query).
+export function previewReducedMotion(save) {
+  const s = save && typeof save === 'object' ? save : {};
+  if (s.reduceAnims || s.reduceFx) return true;
+  try {
+    return typeof window !== 'undefined' && window.matchMedia
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+}
+
+export function garagePreviewShouldAnimate(screen, hidden, reduced) {
+  if (hidden || reduced) return false;
+  return screen === 'screen-shop' || screen === 'screen-garage';
+}
+
+// v1.3.116 : aperçu live garage/boutique — voiture + traînée sur une mini-route.
+// t figé à 0 si reducedMotion. Canvas redimensionné au cadre CSS (repli 320×160).
+export function renderGarageRoadPreview(canvas, opts = {}) {
+  if (!canvas || typeof canvas.getContext !== 'function') return;
+  const skin = opts.skin && typeof opts.skin === 'object' ? opts.skin : { color: '#9aa3b2', model: 'berline', style: 'photo' };
+  const trail = opts.trail && typeof opts.trail === 'object' ? opts.trail : { id: 'none' };
+  const reduced = !!opts.reducedMotion;
+  const t = reduced ? 0 : (Number.isFinite(opts.t) ? opts.t : 0);
+  const dpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2);
+  const cssW = Math.max(160, Math.round(opts.w || canvas.clientWidth || 320));
+  const cssH = Math.max(96, Math.round(opts.h || canvas.clientHeight || 160));
+  canvas.width = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
+  canvas.style.width = cssW + 'px';
+  canvas.style.height = cssH + 'px';
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const sky = ctx.createLinearGradient(0, 0, 0, cssH);
+  sky.addColorStop(0, '#1a2450');
+  sky.addColorStop(1, '#0b1024');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, cssW, cssH);
+
+  const roadW = Math.min(118, Math.round(cssW * 0.34));
+  const roadX = Math.round((cssW - roadW) / 2);
+  ctx.fillStyle = '#1c2236';
+  ctx.fillRect(roadX, 0, roadW, cssH);
+  ctx.fillStyle = '#2a3148';
+  ctx.fillRect(roadX + 5, 0, roadW - 10, cssH);
+  ctx.fillStyle = 'rgba(255, 213, 74, 0.55)';
+  ctx.fillRect(roadX, 0, 3, cssH);
+  ctx.fillRect(roadX + roadW - 3, 0, 3, cssH);
+
+  const dashH = 16;
+  const gap = 14;
+  const scroll = reduced ? 0 : (t * 92) % (dashH + gap);
+  ctx.fillStyle = 'rgba(255,255,255,0.88)';
+  for (let y = -dashH + scroll; y < cssH + dashH; y += dashH + gap) {
+    ctx.fillRect(roadX + roadW / 2 - 2, y, 4, dashH);
+  }
+
+  const pal = juicePalette(skin, trail.id || 'none', t);
+  const carY = cssH * 0.58;
+  if (trail.id && trail.id !== 'none') {
+    for (let i = 0; i < 11; i++) {
+      const py = carY - 18 - i * 9 - (reduced ? 0 : (t * 40) % 9);
+      const wobble = reduced ? 0 : Math.sin(t * 4 + i) * 3.2;
+      ctx.globalAlpha = Math.max(0.08, 0.72 - i * 0.06);
+      ctx.fillStyle = trail.rainbow ? `hsl(${Math.round((t * 180 + i * 28) % 360)},90%,60%)` : pal.accent;
+      ctx.beginPath();
+      ctx.arc(cssW / 2 + wobble, py, Math.max(1.4, 4.2 - i * 0.22), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  const m = MODELS[skin.model] || MODELS.berline;
+  const totalH = m.bodyH + 18;
+  const s = Math.min((roadW - 18) / m.w, (cssH * 0.62) / totalH);
+  const isHex = (skin.color || '').startsWith('#');
+  const bob = reduced ? 0 : Math.sin(t * 3) * 1.4;
+  ctx.save();
+  ctx.translate(cssW / 2, carY + bob);
+  ctx.scale(s, s);
+  paintCar(ctx, 0, 0, m, {
+    color: skin.rainbow ? '#ff5c8a' : skin.color,
+    dark: skin.shine || !isHex ? 'rgba(0,0,0,0.42)' : shade(skin.color, -48),
+    light: skin.shine || !isHex ? 'rgba(255,255,255,0.5)' : shade(skin.color, 48),
+    shine: Boolean(skin.shine),
+    tier: 3,
+    time: t,
+  }, skin.style || 'photo');
+  ctx.restore();
+
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.beginPath();
+  ctx.ellipse(cssW / 2, carY + (m.bodyH * 0.42) * s, m.w * 0.5 * s, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
 // v1.3.16 : aperçu réel d'un effet visuel dans la boutique (mini scène : route + ligne + effet)
 // v1.3.36 : t = temps (s) pour l'aperçu ANIMÉ (pluie qui tombe, confettis, flammes…). t=0 -> statique.
 export function renderEffectPreview(canvas, fx, t = 0) {

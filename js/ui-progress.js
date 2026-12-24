@@ -164,6 +164,8 @@ export function updateDailyTrackCard() {
   if (countEl) countEl.textContent = `⏱ ${formatUtcCountdown()}`;
   if (bestEl) bestEl.textContent = st.todayBestScore > 0 ? `Record : ${st.todayBestScore}` : 'Record : —';
   if (streakEl) streakEl.textContent = `🔥 ${st.streak || 0}`;
+  const menuStreak = $('#menu-streak-badge');
+  if (menuStreak) menuStreak.textContent = `🔥 ${st.streak || 0}`;
   if (!dailyTick) {
     dailyTick = setInterval(() => {
       if (app.currentScreen === 'screen-menu') updateDailyTrackCard();
@@ -188,6 +190,7 @@ export function show(id) {
     const chrome = $('#replay-chrome');
     if (chrome) chrome.classList.add('hidden');
   }
+  if (id !== 'screen-shop' && id !== 'screen-garage') clearPreviews(); // v1.3.116 : zéro CPU aperçu hors garage/boutique
   if ((id === 'screen-menu' || id === 'screen-over' || id === 'screen-more' || id === 'screen-levels') && app.save.music && app.save.sound) {
     fadeInMenuMusic(); // v1.3.113 : retour menu = fondu vers le thème d'accueil
   }
@@ -282,14 +285,54 @@ export async function renderChallenges() {
   }
 }
 
+const LEVEL_FILTERS = [
+  { id: 'all', name: 'Tout voir' },
+  { id: 'campaign', name: 'Campagne' },
+  { id: 'special', name: 'Sans repère' },
+  { id: 'endless', name: 'Survie ∞' },
+  { id: 'event', name: 'Événements' },
+];
+let levelsFilter = 'all';
+
+function levelMatchesFilter(l, filter) {
+  if (filter === 'campaign') return !l.endless && !l.weekend && !l.weekly && !l.special;
+  if (filter === 'special') return !!l.special;
+  if (filter === 'endless') return !!l.endless;
+  if (filter === 'event') return !!(l.weekend || l.weekly);
+  return true;
+}
+
+function renderLevelFilters() {
+  const el = $('#levels-filter');
+  if (!el) return;
+  el.innerHTML = '';
+  for (const f of LEVEL_FILTERS) {
+    if (f.id === 'event' && !isWeekend()) continue;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn small secondary levels-chip' + (levelsFilter === f.id ? ' active' : '');
+    b.textContent = f.name;
+    b.setAttribute('aria-pressed', levelsFilter === f.id ? 'true' : 'false');
+    b.addEventListener('click', () => {
+      levelsFilter = f.id;
+      sfx.click();
+      renderLevels();
+    });
+    el.appendChild(b);
+  }
+}
+
 export function renderLevels() {
   const list = $('#levels-list');
   list.innerHTML = '';
+  list.classList.add('levels-grid');
+  renderLevelFilters();
   const allDone = LEVELS.every((lv) => store.isCleared(lv.id));
   // v1.3.36 : niveau spécial de l'événement week-end, affiché UNIQUEMENT samedi/dimanche (core.isWeekend)
   const levelsShown = [ENDLESS_LEVEL, ...(isWeekend() ? [WEEKEND_LEVEL, WEEKLY_LEVEL] : []), ...LEVELS, ...SPECIAL_LEVELS]; // v1.3.81 #13 : niveau hebdo en plus le week-end
   let specialHead = false;
   for (const l of levelsShown) {
+    if (!levelMatchesFilter(l, levelsFilter)) continue;
     if (l.special && !specialHead) {
       specialHead = true;
       const head = document.createElement('div');
@@ -314,12 +357,23 @@ export function renderLevels() {
     const medal = (md ? ' ' + ['🥇', '🥈', '🥉'][md - 1] : '') + (app.save.trophies[l.id] ? ' 🥇' : '') + (l.boss ? ' 👹' : ''); // #22 médailles + #12 boss
     const starsTxt = app.save.stars[l.id] ? ' ' + '⭐'.repeat(Math.min(3, app.save.stars[l.id])) : ''; // v1.3.35
     const card = document.createElement('div');
-    card.className = 'card';
+    const cleared = !l.endless && store.isCleared(l.id);
+    card.className = 'card level-card' + (locked ? ' locked' : '') + (l.special ? ' special' : '') + (cleared ? ' cleared' : '');
+    const modeName = DIFFICULTIES.find((d) => d.id === cardMode)?.name || cardMode;
+    const lockLabel = locked ? (l.endless ? 'Verrouillé' : l.special ? `Niv. ${l.unlockAfter}` : canBuy ? 'À débloquer' : 'Précédent requis') : (cleared ? 'Terminé' : 'Ouvert');
     card.innerHTML = `
       <canvas class="card-theme level-preview" aria-label="Aperçu ${l.name}"></canvas>
       <div class="card-body">
-        <div class="card-title">${l.weekend ? '🎉 ' : l.weekly ? '🗓️ ' : l.special ? '★ ' : ''}${l.endless ? '∞' : l.special ? '' : l.id + '. '}${l.name}${medal}${starsTxt}${l.hideGuideLine ? '<div class="pill-sans-repere">Sans repère</div>' : ''}</div>
-        <div class="card-sub">${THEMES[l.theme].name} · ${DIFFICULTIES.find((d) => d.id === cardMode)?.name || cardMode} · ${l.weekend ? 'événement week-end : pièces ×2 !' : l.weekly ? 'niveau hebdo thématique 🗓️' : l.endless ? 'vitesse croissante · paliers 25/50/100 lignes 🏆' : l.special ? `sans ligne d’aide · vitesse ${l.speed} · ${l.lines} lignes` : `vitesse ${l.speed} · ${l.lines} lignes · +${firstClearBonus(l)} ${cur(l.diff || 'auto').icon} au 1er clear`}</div>
+        <div class="card-title">${l.weekend ? '🎉 ' : l.weekly ? '🗓️ ' : l.special ? '★ ' : ''}${l.endless ? '∞' : l.special ? '' : l.id + '. '}${l.name}${medal}${starsTxt}</div>
+        <div class="card-sub">${THEMES[l.theme].name} · ${modeName} · ${l.weekend ? 'événement week-end : pièces ×2 !' : l.weekly ? 'niveau hebdo thématique 🗓️' : l.endless ? 'vitesse croissante · paliers 25/50/100 lignes 🏆' : l.special ? `sans ligne d’aide · vitesse ${l.speed} · ${l.lines} lignes` : `vitesse ${l.speed} · ${l.lines} lignes · +${firstClearBonus(l)} ${cur(l.diff || 'auto').icon} au 1er clear`}</div>
+        <div class="level-badges">
+          <span class="level-badge mode">${modeName}</span>
+          ${l.hideGuideLine ? '<span class="level-badge lock">Sans repère</span>' : ''}
+          <span class="level-badge ${locked ? 'lock' : 'ok'}">${locked ? '🔒 ' : '✓ '}${lockLabel}</span>
+          ${best ? `<span class="level-badge">🏆 ${best}</span>` : ''}
+          ${app.save.stars[l.id] ? `<span class="level-badge">${'⭐'.repeat(Math.min(3, app.save.stars[l.id]))}</span>` : ''}
+          ${md ? `<span class="level-badge">${['🥇', '🥈', '🥉'][md - 1]}</span>` : ''}
+        </div>
         <div class="card-best">${best ? `🏆 Record : ${best}` : ''}${bt ? `${best ? ' · ' : ''}⏱ ${fmtTime(bt / 1000)}` : ''}</div>
       </div>
       <button class="btn small">${locked ? (l.endless ? '🔒 15 niveaux à finir' : l.special ? `🔒 Niv. ${l.unlockAfter}` : canBuy ? `🔒 ${l.cost} ${c.icon}` : `🔒 termine le niveau ${l.id - 1} en entier`) : '▶ Jouer'}</button>`;

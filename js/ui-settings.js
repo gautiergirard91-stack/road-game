@@ -396,6 +396,12 @@ on('btn-settings', 'click', () => {
   renderSettings();
   show('screen-settings');
 });
+on('btn-menu-settings', 'click', () => {
+  sfx.click();
+  app.settingsFrom = 'menu';
+  renderSettings();
+  show('screen-settings');
+});
 on('btn-settings-back', 'click', () => {
   sfx.click();
   app.keyCapture = null;
@@ -404,6 +410,8 @@ on('btn-settings-back', 'click', () => {
     // v1.3.52 : on revient à la pause (la partie reste en pause derrière)
     show('screen-game');
     $('#pause-overlay').classList.add('active');
+  } else if (app.settingsFrom === 'menu') {
+    show('screen-menu');
   } else {
     show('screen-more');
   }

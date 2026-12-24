@@ -1640,6 +1640,7 @@ body.reduce-anims .audio-calib-pulse.beat, body.reduce-fx .audio-calib-pulse.bea
   color: #0d1226;
   background: #ffd54a;
   vertical-align: middle;
+  white-space: nowrap;
 }
 .levels-special-head {
   width: 100%;
@@ -2237,4 +2238,440 @@ body.reduce-anims .audio-calib-pulse.beat, body.reduce-fx .audio-calib-pulse.bea
   .lb-podium { min-height: 188px; }
   .lb-podium-slot.gold { min-height: 188px; }
   .lb-podium-name { font-size: 15px; }
+}
+
+/* --- v1.3.116 : studio menu / niveaux / garage live --- */
+#screen-menu.menu-studio,
+#screen-levels.levels-studio,
+#screen-garage.garage-studio,
+#screen-shop {
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(255, 213, 74, 0.16) 0%, transparent 42%),
+    radial-gradient(ellipse at top, #1b2450 0%, #0d1226 68%);
+}
+
+#screen-levels.levels-studio,
+#screen-garage.garage-studio,
+#screen-shop {
+  justify-content: flex-start;
+  overflow-y: auto;
+  gap: 10px;
+}
+
+#screen-levels.levels-studio > *,
+#screen-garage.garage-studio > *,
+#screen-shop > *,
+#screen-menu.menu-studio > * {
+  flex-shrink: 0;
+}
+
+#screen-levels .coins-display,
+#screen-garage .coins-display,
+#screen-shop .coins-display,
+#screen-more .coins-display {
+  font-size: 10px;
+  padding: 4px 7px;
+  white-space: nowrap;
+  letter-spacing: -0.02em;
+  max-width: 46%;
+}
+
+#screen-levels .topbar h2,
+#screen-garage .topbar h2,
+#screen-shop .topbar h2 {
+  font-size: 20px;
+  white-space: nowrap;
+}
+
+#screen-menu.menu-studio {
+  gap: 10px;
+  width: 100%;
+  align-items: center;
+}
+
+.menu-brand {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.menu-kicker {
+  color: #ffd54a;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+#screen-menu .logo {
+  font-size: clamp(40px, 12vw, 64px);
+  text-align: left;
+  letter-spacing: 3px;
+}
+
+#screen-menu .coins-display {
+  font-size: 12px;
+  padding: 6px 10px;
+  white-space: nowrap;
+  max-width: 46%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu-status-row {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.menu-status-row .card-sub {
+  margin: 0;
+  font-size: 12px;
+}
+
+.menu-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 176, 32, 0.14);
+  border: 1px solid rgba(255, 176, 32, 0.38);
+  color: #ffb020;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.menu-chip-reward {
+  background: rgba(255, 92, 138, 0.14);
+  border-color: rgba(255, 92, 138, 0.4);
+  color: #ff8fb0;
+}
+
+#screen-menu .daily-track-card,
+#screen-menu .season-pass-card,
+#screen-menu .menu-cta,
+#screen-menu .menu-hub,
+#screen-menu #btn-daily,
+#screen-menu #btn-more,
+#screen-menu .menu-footer,
+#screen-menu #weekend-banner {
+  width: 100%;
+  max-width: 420px;
+}
+
+#screen-menu .menu-cta {
+  min-width: 0;
+  width: 100%;
+  max-width: 420px;
+  font-size: 20px;
+  padding: 15px 18px;
+}
+
+.menu-hub {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.menu-hub-card {
+  position: relative;
+  min-width: 0 !important;
+  min-height: 72px;
+  padding: 10px 6px !important;
+  border-radius: 16px !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: linear-gradient(180deg, rgba(35, 44, 77, 0.95), rgba(16, 23, 58, 0.95)) !important;
+  color: #eef2ff !important;
+  border: 1px solid rgba(84, 240, 255, 0.22) !important;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28) !important;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.menu-hub-ico {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.menu-hub-label {
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.menu-hub-badge {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #ff5c8a;
+  color: #fff;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+}
+
+#screen-menu #btn-daily,
+#screen-menu #btn-more {
+  min-width: 0;
+  width: 100%;
+}
+
+.levels-hero,
+#levels-filter,
+#screen-levels .picker-label,
+#screen-levels #difficulty-picker,
+#screen-levels .cards {
+  width: 100%;
+  max-width: 560px;
+}
+
+.levels-hero {
+  background: linear-gradient(180deg, rgba(35, 44, 77, 0.92), rgba(16, 23, 58, 0.92));
+  border: 1px solid rgba(255, 213, 74, 0.28);
+  border-radius: 20px;
+  padding: 14px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.levels-hero-title {
+  font-size: 22px;
+  font-weight: 800;
+  margin-top: 4px;
+}
+
+.levels-hero-sub {
+  color: #9aa6cc;
+  font-size: 13px;
+  margin-top: 3px;
+}
+
+#levels-filter.levels-filter {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 2px 0 4px;
+  flex-shrink: 0;
+}
+
+#levels-filter.levels-filter::-webkit-scrollbar { display: none; }
+
+#levels-filter .levels-chip {
+  flex: 0 0 auto;
+  min-width: max-content;
+  min-height: 40px;
+  padding: 8px 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+#levels-filter .levels-chip.active {
+  border-color: #54f0ff;
+  box-shadow: 0 0 10px rgba(84, 240, 255, 0.35);
+}
+
+.level-card {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+}
+
+.level-card .card-theme {
+  grid-row: 1;
+}
+
+.level-card .card-body {
+  min-width: 0;
+}
+
+.level-card .card-title {
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.level-card.locked { opacity: 0.78; }
+.level-card.special {
+  border-color: rgba(255, 213, 74, 0.45);
+  background: linear-gradient(180deg, #242044, #1a2142);
+}
+.level-card.cleared { border-color: rgba(126, 224, 129, 0.35); }
+
+.level-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.level-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #d7e3ff;
+  white-space: nowrap;
+}
+
+.level-badge.lock { color: #ffd54a; border-color: rgba(255, 213, 74, 0.35); }
+.level-badge.ok { color: #7ee081; border-color: rgba(126, 224, 129, 0.35); }
+.level-badge.mode { color: #54f0ff; border-color: rgba(84, 240, 255, 0.3); }
+
+.level-card .btn.small {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.garage-live,
+.garage-trail-preview,
+#screen-shop .garage-live,
+#screen-shop .garage-trail-preview {
+  width: 100%;
+  max-width: 560px;
+}
+
+.garage-live {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 10px;
+  background: linear-gradient(180deg, rgba(35, 44, 77, 0.92), rgba(16, 23, 58, 0.92));
+  border: 1px solid rgba(84, 240, 255, 0.28);
+  border-radius: 20px;
+  padding: 10px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+
+.garage-road-preview {
+  width: 100%;
+  height: 168px;
+  border-radius: 14px;
+  display: block;
+  background: #0b1024;
+}
+
+.garage-live-name {
+  font-size: 18px;
+  font-weight: 800;
+  margin-top: 2px;
+}
+
+.garage-live-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0 8px;
+}
+
+.garage-live-meta .btn {
+  min-width: 0;
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+
+.garage-trail-preview {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 2px 0 6px;
+  flex-shrink: 0;
+}
+
+.garage-trail-preview .trail-chip {
+  flex: 0 0 auto;
+  min-height: 40px;
+  white-space: nowrap;
+}
+
+.garage-trail-preview::-webkit-scrollbar { display: none; }
+
+.trail-chip.previewing {
+  border-color: #54f0ff;
+  box-shadow: 0 0 10px rgba(84, 240, 255, 0.35);
+}
+
+.trail-chip.locked { opacity: 0.72; }
+
+.shop-card.previewing,
+.garage-card.previewing {
+  border-color: #ffd54a;
+}
+
+@media (max-width: 420px) {
+  .garage-live {
+    grid-template-columns: 1fr;
+  }
+  .garage-road-preview { height: 148px; }
+  .menu-hub-label { font-size: 11px; }
+}
+
+@media (min-width: 760px) {
+  #screen-menu.menu-studio .menu-brand,
+  #screen-menu .daily-track-card,
+  #screen-menu .season-pass-card,
+  #screen-menu .menu-cta,
+  #screen-menu .menu-hub,
+  #screen-menu #btn-daily,
+  #screen-menu #btn-more,
+  #screen-menu .menu-footer,
+  #screen-menu #weekend-banner,
+  #screen-menu .menu-status-row {
+    max-width: 560px;
+  }
+  .menu-hub { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  #screen-levels .cards.levels-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 860px;
+  }
+  .levels-hero,
+  #levels-filter,
+  #screen-levels .picker-label,
+  #screen-levels #difficulty-picker {
+    max-width: 860px;
+  }
+  #screen-levels .levels-special-head {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
 }

@@ -1,6 +1,6 @@
 # 🔔 BLOC DE RAPPEL — checklist de test après CHAQUE mise à jour
 
-> Version de référence : **v1.3.115**, cache **`roadtap-v121`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
+> Version de référence : **v1.3.116**, cache **`roadtap-v122`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
 
 ## 1. Arrêter l'ancien serveur
 
@@ -19,7 +19,18 @@ python3 -m http.server 8080
 
 `http://localhost:8080` puis **Ctrl+Shift+R** (obligatoire après un bump de `CACHE`). Téléphone (même Wi-Fi) : `http://<IP-du-PC>:8080`.
 
-## 4. Checklist v1.3.115 (~10 min)
+## 4. Checklist v1.3.116 (~10 min)
+
+### Chantier 2 — menu, niveaux, garage live
+- [ ] **Menu** 390×844 : Course du Jour + ▶ Jouer dominent ; hubs Niveaux / Classement / Garage / Boutique / Passe / Paramètres sans texte coupé
+- [ ] Badges menu : série 🔥, récompense de saison 🎁 si un palier est à réclamer, pièces visibles
+- [ ] **Niveaux** : filtres Tous / Campagne / Sans repère / Survie ; cartes 201–205 distinctes ; badges record / étoiles / verrou
+- [ ] Desktop : grille 2 colonnes des niveaux, menu plus large
+- [ ] **Garage / Boutique** : aperçu live voiture + traînée sur mini-route ; toucher un skin verrouillé = aperçu sans achat
+- [ ] reduced-motion ou Animations réduites : aperçu figé ; fermer Garage = plus d’animation CPU
+- [ ] Ctrl+Shift+R après bump `roadtap-v122`
+
+## 4bis. Checklist v1.3.115 (~10 min)
 
 ### Chantier 1 — game feel, haptics, calibration
 - [ ] **Paramètres** : toggle **Vibrations haptiques** ON par défaut ; OFF coupe tout retour tactile

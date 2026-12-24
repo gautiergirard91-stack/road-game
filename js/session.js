@@ -3,7 +3,7 @@ import { $, $$, on, escapeHtml, toast } from './dom.js';
 import { LEVELS, THEMES, SKINS, EFFECTS, DIFFICULTIES, CURRENCIES, WINDOWS, ACHIEVEMENTS, THEME_SHOP, ENDLESS_LEVEL, WEEKEND_LEVEL, WEEKLY_LEVEL, SPECIAL_LEVELS, PACKS, SOUND_PACKS, DAILY_LEVEL_ID, findSkin, findLevelById } from './data.js';
 import { dailyLevelForDate, dailyLevelMatchingSeed, utcDayKey, dailyHudLabel, generateDailyTrack } from './daily.js';
 import { xpForRun } from './season.js';
-import { Game, CAR_STYLE_LABEL, renderCarPreview, renderEffectPreview, renderThemePreview, renderPackPreview, renderSoundPreview } from './game.js';
+import { Game, CAR_STYLE_LABEL, renderCarPreview, renderEffectPreview, renderThemePreview, renderPackPreview, renderSoundPreview, previewReducedMotion, garagePreviewShouldAnimate } from './game.js';
 import * as store from './store.js';
 import { sfx, setEnabled, setMusicEnabled, unlockAudio, pauseAudio, resumeAudio, applySoundPack, setMusicCombo, musicComboForJudge, musicSting, musicVictory, scheduleLineBeat, clearLineBeats, musicKick, musicLineAnchor, playPerfectCombo, feverChime, startRhythmGroove, stopRhythmGroove, setRhythmBpm, setRhythmFever, setAudioOffsetMs } from './audio.js';
 import { shouldUseRhythmGrid } from './rhythm.js';
@@ -826,8 +826,9 @@ export function loop(t) {
     }
   }
   if (app.tut && app.currentScreen === 'screen-game') app.tut.tick();
-  // v1.3.36 : aperçus animés de la boutique/garage — uniquement sur ces écrans et onglet visible
-  if (!document.hidden && app.previewAnims.length && (app.currentScreen === 'screen-shop' || app.currentScreen === 'screen-garage')) {
+  // v1.3.36 / v1.3.116 : aperçus boutique/garage — uniquement écran ouvert, onglet visible, hors reduced-motion
+  const reducedPreview = previewReducedMotion(app.save);
+  if (app.previewAnims.length && garagePreviewShouldAnimate(app.currentScreen, document.hidden, reducedPreview)) {
     const ts = t / 1000;
     for (const p of app.previewAnims) {
       try {
