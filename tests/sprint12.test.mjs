@@ -61,6 +61,7 @@ for (const id of ['btn-levels-back', 'btn-help-timing-levels', 'difficulty-picke
   assert.ok(levelsHtml.includes(`id="${id}"`), `niveaux conserve #${id}`);
 }
 assert.ok(levelsHtml.includes('levels-studio'));
+assert.ok(html.includes('Mode unique'), 'libellé Mode unique conservé (contrat v1.3.77)');
 assert.ok(css.includes('.level-card'));
 assert.ok(css.includes('.level-badge'));
 assert.ok(css.includes('#levels-filter.levels-filter'));
