@@ -1,6 +1,6 @@
 # 🔔 BLOC DE RAPPEL — checklist de test après CHAQUE mise à jour
 
-> Version de référence : **v1.3.114**, cache **`roadtap-v120`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
+> Version de référence : **v1.3.115**, cache **`roadtap-v121`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
 
 ## 1. Arrêter l'ancien serveur
 
@@ -19,7 +19,18 @@ python3 -m http.server 8080
 
 `http://localhost:8080` puis **Ctrl+Shift+R** (obligatoire après un bump de `CACHE`). Téléphone (même Wi-Fi) : `http://<IP-du-PC>:8080`.
 
-## 4. Checklist v1.3.114 (~10 min)
+## 4. Checklist v1.3.115 (~10 min)
+
+### Chantier 1 — game feel, haptics, calibration
+- [ ] **Paramètres** : toggle **Vibrations haptiques** ON par défaut ; OFF coupe tout retour tactile
+- [ ] En course Android : PARFAIT = tic sec, BIEN = tap léger, RATÉ = double bump, Fever / victoire / record distincts
+- [ ] **Avancé** : slider Bluetooth puis **Calibrer en 5 taps** ; métronome 120 BPM, pastilles 1/5…5/5, pad tactile / souris / Espace
+- [ ] Résumé **Offset calibré : ±N ms**, slider mis à jour ; **Recommencer** et **Réinitialiser (0 ms)** ; fermer stoppe le son
+- [ ] Impact essieu/ligne : anneau PARFAIT / BIEN / RATÉ ; reduced-motion = pas de zoom ni sparks
+- [ ] Sparks d’impact teintés selon la voiture / traînée équipée
+- [ ] Ctrl+Shift+R après bump `roadtap-v121`
+
+## 4bis. Checklist v1.3.114 (~10 min)
 
 ### Wave 2 — classement
 - [ ] **Classement** : onglets Tous / Amis, modes et niveaux en défilement horizontal, lisibles en 390×844

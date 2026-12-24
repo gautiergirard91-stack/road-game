@@ -1,6 +1,6 @@
 # ✅ Assurance qualité
 
-> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.114** (`CACHE` `roadtap-v120`, `version.json` `1.3.114`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.114 restent décochées tant que la QA appareil n’a pas été faite.
+> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.115** (`CACHE` `roadtap-v121`, `version.json` `1.3.115`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.115 restent décochées tant que la QA appareil n’a pas été faite.
 
 ## Processus de test
 
@@ -21,6 +21,7 @@
    - `node tests/sprint8.test.mjs` — Sprint 8 Passe de Route / saisons cosmétiques
    - `node tests/sprint9.test.mjs` — Sprint 9 Double vue RTDB / guide 0 ms / musique menu / replay
    - `node tests/sprint10.test.mjs` — Sprint 10 refonte visuelle du classement
+   - `node tests/sprint11.test.mjs` — Sprint 11 haptics / calibration 5 taps / juice
    - `node tools/audit.mjs` — IDs HTML↔JS, imports, assets SW, manifest, secrets, `version.json` == `VERSION`
 2. **Checklist manuelle** : `TESTING.md` (bloc de rappel après chaque mise à jour).
 3. **Tests appareils** : au minimum 1 Android (Chrome) + 1 iPhone (Safari) + 1 desktop, en portrait, avec et sans service worker (hors ligne).
@@ -1059,3 +1060,16 @@ Ouvrir une issue GitHub avec : comportement attendu / observé, appareil + navig
 - [ ] Amis : demandes Accepter/Refuser, bouton Défier, filtres toujours fonctionnels.
 - [ ] Course du Jour : podium + liste, retour vers le classement.
 - [ ] CI : sprint10 + audit.
+
+## v1.3.115 — Chantier 1 : game feel, haptics Android, calibration 5 taps
+
+- Vibrations haptiques calibrées (`js/haptics.js`) : PARFAIT 10 ms, BIEN 6 ms, RATÉ `[18, 24, 18]`, Fever, victoire, record. Toggle **Vibrations haptiques** persisté, no-op si `navigator.vibrate` absent.
+- Paramètres → Avancé : **Calibrer en 5 taps** à côté du slider Bluetooth (−150..+150 ms). Métronome 120 BPM, médiane des offsets, résumé FR, Recommencer / Réinitialiser (0 ms). Audio coupé à la fermeture.
+- Juice : anneau d’impact selon la qualité, micro-zoom caméra (bloqué si reduced-motion), sparks teintés skin/trail via pools, burst victoire / record.
+- SW `roadtap-v121`.
+- [ ] Android : PARFAIT / BIEN / RATÉ / Fever / victoire ont un retour tactile distinct ; toggle coupe tout.
+- [ ] Calibration 5 taps : 120 BPM, 1/5…5/5, offset appliqué au slider, Recommencer et 0 ms OK, fermeture stoppe le clic.
+- [ ] Impact lisible PARFAIT/BIEN/RATÉ ; reduced-motion : pas de zoom, sparks ni flash.
+- [ ] Cosmétiques : sparks d’impact reprennent la couleur de la voiture / traînée.
+- [ ] 390×844 et desktop : modal calibration lisible, pad ≥ 44 px.
+- [ ] CI : sprint11 + audit.

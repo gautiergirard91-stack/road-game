@@ -1470,6 +1470,27 @@ canvas.swatch.garage-preview {
 
 .key-row .key-name {
   font-size: 14px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.settings-panel select,
+.key-row select {
+  flex: 0 1 62%;
+  max-width: 62%;
+  min-width: 0;
+  background: #1a2340;
+  color: #eef2ff;
+  border: 1px solid rgba(148, 163, 216, 0.35);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+@media (max-width: 420px) {
+  .settings-panel .key-row { flex-wrap: wrap; }
+  .settings-panel select,
+  .settings-panel .key-row select {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
 }
 
 .settings-info {
@@ -1593,7 +1614,20 @@ html[data-textsize='large'] body { font-size: 19px; }
 .settings-advanced .picker-label { margin-top: 10px; }
 .audio-offset-block { margin: 8px 0 4px; }
 .audio-offset-block input[type="range"] { width: 100%; margin-top: 6px; }
+.audio-offset-block #btn-audio-calib { width: 100%; margin-top: 8px; }
 #s-opt-audio-offset-val { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; }
+.audio-calib-panel { width: min(420px, 100%); text-align: center; }
+.audio-calib-progress { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 22px; margin: 6px 0 8px; color: #ffe08a; }
+.audio-calib-dots { display: flex; justify-content: center; gap: 8px; margin: 0 0 10px; }
+.audio-calib-dots span { width: 12px; height: 12px; border-radius: 50%; background: rgba(148,163,216,.28); border: 1px solid rgba(148,163,216,.45); }
+.audio-calib-dots span.on { background: #7ee081; border-color: #7ee081; }
+.audio-calib-pulse { width: 54px; height: 54px; margin: 0 auto 12px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; color: #54f0ff; background: rgba(84,240,255,.08); border: 2px solid rgba(84,240,255,.35); }
+.audio-calib-pulse.beat { background: rgba(255,224,138,.42); border-color: #ffe08a; color: #ffe08a; transform: scale(1.08); }
+.audio-calib-pad { width: 100%; min-height: 72px; margin: 4px 0 8px; touch-action: manipulation; }
+.audio-calib-summary { margin: 8px 0; font-weight: 800; color: #7ee081; }
+.audio-calib-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+.audio-calib-actions .btn { flex: 1 1 120px; }
+body.reduce-anims .audio-calib-pulse.beat, body.reduce-fx .audio-calib-pulse.beat { transform: none; }
 
 .pill-sans-repere {
   display: inline-block;

@@ -13,9 +13,9 @@ const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url),
 const lbHtml = html.slice(html.indexOf('id="screen-leaderboard"'), html.indexOf('id="screen-season"'));
 const dailyHtml = html.slice(html.indexOf('id="screen-daily-lb"'), html.indexOf('id="screen-replays"'));
 
-assert.equal(cfg.includes("VERSION = '1.3.114'"), true);
-assert.equal(sw.includes('roadtap-v120'), true);
-assert.equal(version.version, '1.3.114');
+assert.equal(cfg.includes("VERSION = '1.3.115'"), true);
+assert.equal(sw.includes('roadtap-v121'), true);
+assert.equal(version.version, '1.3.115');
 assert.equal(ci.includes('node tests/sprint10.test.mjs'), true);
 
 for (const id of [
@@ -96,4 +96,4 @@ assert.ok(uiProg.includes('function paintDailyPodium'));
 assert.ok(uiProg.includes('Ta position'));
 assert.ok(uiProg.includes('top.slice(3)'));
 
-console.log('OK - sprint 10 : refonte classement, podium, Ta position, version 1.3.114');
+console.log('OK - sprint 10 : refonte classement, podium, Ta position, version 1.3.115');

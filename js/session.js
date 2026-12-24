@@ -489,6 +489,9 @@ export async function onGameEnd(stats, level) {
   const firstClear = !!stats.completed && !level.daily && !store.getBest(runMode, level.id) && !store.isCleared(level.id);
   const isRecord = !isReplay && !usedContinue && plausible ? store.setBest(runMode, level.id, stats.score) : false; // un replay, un continuer ou un score impossible ne deviennent pas le record
   const isTimeRecord = stats.completed && !isReplay ? store.setBestTime(runMode, level.id, stats.timeMs || 0) : false; // v1.3.77 + v1.3.90 : pas en replay
+  if ((isRecord || isTimeRecord) && app.game && typeof app.game.celebrateRecord === 'function') {
+    app.game.celebrateRecord();
+  }
   if (!isReplay) store.addTotals({ runs: 1, perfects: stats.perfects, overtakes: stats.overtakes || 0 }); // v1.3.90
   // v1.3.17 : niveau "terminé" = partie complétée en entier (débloque l'achat du suivant)
   if (stats.completed && !isReplay && !level.daily) store.markCleared(level.id); // v1.3.77 + v1.3.90 ; Course du Jour hors campagne

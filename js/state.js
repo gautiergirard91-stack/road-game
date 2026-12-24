@@ -36,6 +36,7 @@ export const app = {
   keyCapture: null,
   calib: null,
   calibTimer: null,
+  audioCalib: null,
   settingsFrom: 'menu',
   pointerStart: null,
   pointerLast: null,
