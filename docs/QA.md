@@ -1,6 +1,6 @@
 # ✅ Assurance qualité
 
-> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.115** (`CACHE` `roadtap-v121`, `version.json` `1.3.115`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.115 restent décochées tant que la QA appareil n’a pas été faite.
+> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.116** (`CACHE` `roadtap-v122`, `version.json` `1.3.116`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.116 restent décochées tant que la QA appareil n’a pas été faite.
 
 ## Processus de test
 
@@ -22,6 +22,7 @@
    - `node tests/sprint9.test.mjs` — Sprint 9 Double vue RTDB / guide 0 ms / musique menu / replay
    - `node tests/sprint10.test.mjs` — Sprint 10 refonte visuelle du classement
    - `node tests/sprint11.test.mjs` — Sprint 11 haptics / calibration 5 taps / juice
+   - `node tests/sprint12.test.mjs` — Sprint 12 menu studio / niveaux / garage live
    - `node tools/audit.mjs` — IDs HTML↔JS, imports, assets SW, manifest, secrets, `version.json` == `VERSION`
 2. **Checklist manuelle** : `TESTING.md` (bloc de rappel après chaque mise à jour).
 3. **Tests appareils** : au minimum 1 Android (Chrome) + 1 iPhone (Safari) + 1 desktop, en portrait, avec et sans service worker (hors ligne).
@@ -1073,3 +1074,15 @@ Ouvrir une issue GitHub avec : comportement attendu / observé, appareil + navig
 - [ ] Cosmétiques : sparks d’impact reprennent la couleur de la voiture / traînée.
 - [ ] 390×844 et desktop : modal calibration lisible, pad ≥ 44 px.
 - [ ] CI : sprint11 + audit.
+
+## v1.3.116 — Chantier 2 : menu studio, niveaux, garage live
+
+- Menu principal : hiérarchie Course du Jour + ▶ Jouer, hubs Niveaux / Classement / Garage / Boutique / Passe / Paramètres, badges série et récompense de saison.
+- Sélection de niveaux : filtres, cartes avec badges (mode, verrou, record, étoiles, médailles), section **Sans repère** 201–205, grille 2 colonnes desktop.
+- Garage et Boutique : aperçu canvas live (voiture + traînée sur mini-route), preview des cosmétiques verrouillés, pause hors écran et si reduced-motion.
+- SW `roadtap-v122`.
+- [ ] 390×844 : menu sans texte coupé, CTA Jouer / Course du Jour immédiatement visibles.
+- [ ] Niveaux : filtres, Sans repère distinct, cibles tactiles confortables.
+- [ ] Garage live : changer de skin/trail met à jour la route ; verrouillé = aperçu seulement.
+- [ ] reduced-motion : aperçu fixe ; quitter Garage/Boutique stoppe l’animation.
+- [ ] CI : sprint12 + audit.

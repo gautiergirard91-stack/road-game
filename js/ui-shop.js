@@ -1,8 +1,8 @@
 import { app } from './state.js';
 import { $, $$, on, escapeHtml, toast } from './dom.js';
-import { LEVELS, THEMES, SKINS, ALL_SKINS, EFFECTS, DIFFICULTIES, CURRENCIES, WINDOWS, ACHIEVEMENTS, THEME_SHOP, ENDLESS_LEVEL, WEEKEND_LEVEL, WEEKLY_LEVEL, PACKS, SOUND_PACKS, IAP_SKUS, TRAILS, findSkin } from './data.js';
+import { LEVELS, THEMES, SKINS, ALL_SKINS, EFFECTS, DIFFICULTIES, CURRENCIES, WINDOWS, ACHIEVEMENTS, THEME_SHOP, ENDLESS_LEVEL, WEEKEND_LEVEL, WEEKLY_LEVEL, PACKS, SOUND_PACKS, IAP_SKUS, TRAILS, findSkin, findTrail } from './data.js';
 import { isBillingAvailable, formatSkuPrice, purchaseSku, restorePurchases, getBillingState } from './billing.js';
-import { Game, CAR_STYLE_LABEL, renderCarPreview, renderEffectPreview, renderThemePreview, renderPackPreview, renderSoundPreview } from './game.js';
+import { Game, CAR_STYLE_LABEL, renderCarPreview, renderEffectPreview, renderThemePreview, renderPackPreview, renderSoundPreview, renderGarageRoadPreview, previewReducedMotion } from './game.js';
 import * as store from './store.js';
 import { sfx, setEnabled, setMusicEnabled, unlockAudio, pauseAudio, resumeAudio, applySoundPack, setMusicCombo, musicComboForJudge, musicSting, musicVictory, scheduleLineBeat, clearLineBeats, musicKick, musicLineAnchor } from './audio.js';
 import { coinsForResult, accuracy, avgReaction, biasReaction, levelSeed, weekKey, tierOf, maxMissesFor, firstClearBonus, isPerfectClear, perfectClearBonus, dailyChallenge, weeklyQuests, fmtTime, zoneFromPoint, keyToAction, isNewerVersion, starsFor, endlessMilestones, isWeekend, weekendCoinMultiplier, filterFriendsByPseudo, canSubmitToLeaderboard, keyLabel, reactionBonus, scoreIsPlausible, ghostByLine } from './core.js';
@@ -18,6 +18,175 @@ import { renderSeasonCosmeticPickers } from './ui-season.js';
 import { pushCloud } from './cloud-sync.js';
 
 export const SHOP_CATS = ['skins', 'effects', 'themes', 'packs', 'sounds', 'support'];
+
+let previewSkinId = null;
+let previewTrailId = null;
+let liveCtaBound = false;
+
+export function getPreviewSkinId() {
+  return previewSkinId || app.save.skin || 'default';
+}
+export function getPreviewTrailId() {
+  return previewTrailId || app.save.trail || 'none';
+}
+export function setPreviewSkin(id) {
+  previewSkinId = id || app.save.skin || 'default';
+}
+export function setPreviewTrail(id) {
+  previewTrailId = id || app.save.trail || 'none';
+}
+
+function currentPreviewSkin() {
+  return findSkin(getPreviewSkinId()) || findSkin(app.save.skin) || ALL_SKINS[0];
+}
+function currentPreviewTrail() {
+  return findTrail(getPreviewTrailId()) || findTrail('none');
+}
+
+function skinUnlockLabel(skin) {
+  if (!skin) return '';
+  if (app.save.skins.includes(skin.id)) return app.save.skin === skin.id ? 'Équipée' : 'Possédée';
+  if (skin.iapSku) return 'Pack cosmétique';
+  if ((skin.cost || 0) <= 0 && skin.id !== 'default') return 'Survie ∞ 50 lignes';
+  return `${skin.cost} ${cur(skin.currency || 'auto').icon}`;
+}
+
+function trailUnlockLabel(trail) {
+  if (!trail || trail.id === 'none') return 'Aucune traînée';
+  const unlocked = store.unlockedTrails().some((t) => t.id === trail.id);
+  if (unlocked) return (app.save.trail || 'none') === trail.id ? 'Traînée équipée' : 'Traînée possédée';
+  if (trail.sku === 'supporter_pack') return 'Pack Supporter';
+  if (trail.sku) return 'Pack cosmétique';
+  return 'Saison';
+}
+
+function paintLiveMeta(prefix) {
+  const skin = currentPreviewSkin();
+  const trail = currentPreviewTrail();
+  const nameEl = $(`#${prefix}-live-name`);
+  const statusEl = $(`#${prefix}-live-status`);
+  const badgesEl = $(`#${prefix}-live-badges`);
+  const cta = $(`#btn-${prefix}-live-cta`);
+  if (nameEl) nameEl.textContent = skin ? skin.name : 'Voiture';
+  const owned = skin && app.save.skins.includes(skin.id);
+  const equipped = skin && app.save.skin === skin.id;
+  if (statusEl) {
+    statusEl.textContent = `${skinUnlockLabel(skin)} · ${trailUnlockLabel(trail)}`;
+  }
+  if (badgesEl) {
+    const bits = [];
+    if (skin && skin.iapSku === 'supporter_pack') bits.push('<span class="iap-badge">Pack Supporter</span>');
+    else if (skin && skin.iapSku) bits.push('<span class="iap-badge">Pack cosmétique</span>');
+    if (trail && trail.sku === 'supporter_pack') bits.push('<span class="iap-badge">Traînée Supporter</span>');
+    else if (trail && trail.sku) bits.push('<span class="iap-badge">Pack traînées</span>');
+    if (!owned) bits.push('<span class="level-badge lock">Aperçu verrouillé</span>');
+    badgesEl.innerHTML = bits.join('');
+  }
+  if (cta) {
+    if (equipped) cta.textContent = '✓ Équipée';
+    else if (owned) cta.textContent = 'Équiper';
+    else if (skin && skin.iapSku) cta.textContent = 'Voir le pack';
+    else if (skin && (skin.cost || 0) <= 0) cta.textContent = '🏆 Survie ∞';
+    else if (skin) cta.textContent = `Acheter · ${skin.cost} ${cur(skin.currency || 'auto').icon}`;
+  }
+}
+
+function drawLivePreview(canvas, t) {
+  if (!canvas) return;
+  renderGarageRoadPreview(canvas, {
+    skin: currentPreviewSkin(),
+    trail: currentPreviewTrail(),
+    t,
+    reducedMotion: previewReducedMotion(app.save),
+    w: canvas.clientWidth || 320,
+    h: canvas.clientHeight || 160,
+  });
+}
+
+function registerLivePreview(canvasId) {
+  const cv = $(canvasId);
+  if (!cv) return;
+  registerPreview(cv, (tt) => drawLivePreview(cv, tt));
+}
+
+function applyLiveCta() {
+  const skin = currentPreviewSkin();
+  if (!skin) return;
+  const owned = app.save.skins.includes(skin.id);
+  const equipped = app.save.skin === skin.id;
+  if (equipped) return;
+  if (owned) {
+    if (store.selectSkin(skin.id)) {
+      sfx.click();
+      toast(`🚗 ${skin.name} équipée !`);
+      pushCloud();
+    }
+  } else if (skin.iapSku) {
+    showShopPage('support');
+    toast('Débloque ce cosmétique dans Soutenir & Cosmétiques');
+    return;
+  } else if ((skin.cost || 0) <= 0 && skin.id !== 'default') {
+    toast('🏆 Atteins 50 lignes en Survie ∞ pour débloquer cette voiture');
+    return;
+  } else if (store.buySkin(skin.id, skin.cost, skin.currency || 'auto')) {
+    store.selectSkin(skin.id);
+    sfx.coin();
+    logEvent('purchase', { item: `skin:${skin.id}`, cost: skin.cost });
+    toast(`${skin.name} achetée et équipée !`);
+    pushCloud();
+  } else {
+    toast(`Il te manque ${skin.cost - store.getWallet(skin.currency || 'auto')} ${cur(skin.currency || 'auto').icon}`);
+    return;
+  }
+  refreshCoins();
+  if (app.currentScreen === 'screen-shop') renderShop();
+  if (app.currentScreen === 'screen-garage') renderGarage();
+}
+
+function bindLiveCtas() {
+  if (liveCtaBound) return;
+  liveCtaBound = true;
+  const g = $('#btn-garage-live-cta');
+  const s = $('#btn-shop-live-cta');
+  if (g) g.addEventListener('click', () => applyLiveCta());
+  if (s) s.addEventListener('click', () => applyLiveCta());
+}
+
+function renderTrailPreviewRow(el) {
+  if (!el) return;
+  el.innerHTML = '';
+  const unlocked = new Set(store.unlockedTrails().map((t) => t.id));
+  for (const t of TRAILS) {
+    const b = document.createElement('button');
+    const previewing = getPreviewTrailId() === t.id;
+    const owned = unlocked.has(t.id);
+    b.type = 'button';
+    b.className = 'btn small trail-chip' + (previewing ? ' previewing' : '') + (owned ? '' : ' locked') + ((app.save.trail || 'none') === t.id ? ' active' : '');
+    b.textContent = `${owned ? '' : '🔒 '}${t.name}`;
+    b.addEventListener('click', () => {
+      setPreviewTrail(t.id);
+      sfx.click();
+      if (owned && store.selectTrail(t.id)) {
+        toast(t.id === 'none' ? 'Traînée retirée' : `Traînée ${t.name} équipée`);
+        pushCloud();
+      } else if (!owned) {
+        toast(t.sku ? 'Aperçu — débloque cette traînée dans Soutenir' : 'Aperçu — traînée de saison');
+      }
+      if (app.currentScreen === 'screen-shop') renderShop();
+      else renderGarage();
+    });
+    el.appendChild(b);
+  }
+}
+
+function refreshLiveStage(kind) {
+  bindLiveCtas();
+  if (!previewSkinId) previewSkinId = app.save.skin || 'default';
+  if (!previewTrailId) previewTrailId = app.save.trail || 'none';
+  paintLiveMeta(kind);
+  registerLivePreview(kind === 'shop' ? '#shop-road-preview' : '#garage-road-preview');
+  renderTrailPreviewRow($(kind === 'shop' ? '#shop-trail-preview' : '#garage-trail-preview'));
+}
 
 // v1.3.36 : aperçus ANIMÉS — registre des canvas à redessiner à chaque frame.
 // La boucle rAF ne les anime que sur les écrans boutique/garage (et onglet visible) ;
@@ -46,13 +215,14 @@ export function showShopPage(cat) {
 
 export function renderShop() {
   clearPreviews(); // v1.3.36 : on repart d'un registre propre (les anciens canvas sont remplacés)
+  refreshLiveStage('shop');
   const skinsEl = $('#shop-skins');
   skinsEl.innerHTML = '';
   for (const s of SKINS) {
     const owned = app.save.skins.includes(s.id);
     const selected = app.save.skin === s.id;
     const card = document.createElement('div');
-    card.className = 'card shop-card';
+    card.className = 'card shop-card' + (getPreviewSkinId() === s.id ? ' previewing' : '');
     // v1.3.50 : le libellé 'photo' est vidé (CAR_STYLE_LABEL.photo = '')
     card.innerHTML = `
       <canvas class="swatch car-preview" aria-label="Aperçu ${s.name}"></canvas>
@@ -84,6 +254,12 @@ export function renderShop() {
     });
     const cv = card.querySelector('canvas.car-preview'); // v1.3.36 : aperçu animé
     registerPreview(cv, (tt) => renderCarPreview(cv, s, tt));
+    card.addEventListener('click', (ev) => {
+      if (ev.target.closest('button')) return;
+      setPreviewSkin(s.id);
+      sfx.click();
+      renderShop();
+    });
     skinsEl.appendChild(card);
   }
   const thEl = $('#shop-themes');
@@ -227,6 +403,14 @@ export function renderSupportShop() {
       const trail = TRAILS.find((t) => t.sku === sku.id && t.id !== 'none') || TRAILS[2];
       registerPreview(cv, (tt) => renderTrailPreview(cv, trail, tt));
     }
+    card.addEventListener('click', (ev) => {
+      if (ev.target.closest('button')) return;
+      if (previewSkin) setPreviewSkin(previewSkin.id);
+      const trail = TRAILS.find((t) => t.sku === sku.id && t.id !== 'none');
+      if (trail) setPreviewTrail(trail.id);
+      sfx.click();
+      renderShop();
+    });
     el.appendChild(card);
   }
   renderTrailPicker($('#shop-trails'));
@@ -399,24 +583,33 @@ export function renderGarage() {
   const list = $('#garage-list');
   if (!list) return;
   list.innerHTML = '';
+  refreshLiveStage('garage');
   const owned = ALL_SKINS.filter((s) => app.save.skins.includes(s.id));
+  const locked = ALL_SKINS.filter((s) => !app.save.skins.includes(s.id));
   if (!owned.length) {
     list.innerHTML = '<div class="card-sub">Aucune voiture… la berline grise est pourtant déjà à toi 😉</div>';
-    return;
   }
-  for (const s of owned) {
+  for (const s of [...owned, ...locked]) {
+    const isOwned = app.save.skins.includes(s.id);
     const selected = app.save.skin === s.id;
     const card = document.createElement('div');
-    card.className = 'card shop-card garage-card' + (selected ? ' selected' : '');
+    card.className = 'card shop-card garage-card' + (selected ? ' selected' : '') + (getPreviewSkinId() === s.id ? ' previewing' : '') + (isOwned ? '' : ' locked');
     // v1.3.50 : le libellé 'photo' est vidé (CAR_STYLE_LABEL.photo = '')
     card.innerHTML = `
       <canvas class="swatch garage-preview" aria-label="Aperçu ${s.name}"></canvas>
       <div class="card-body">
-        <div class="card-title">${selected ? '✓ ' : ''}${escapeHtml(s.name)}</div>
-        <div class="card-sub">${[MODEL_LABEL[s.model] || 'Berline', CAR_STYLE_LABEL[s.style || 'photo'], s.iapSku ? 'Cosmétique Play' : ''].filter(Boolean).join(' · ')}</div>
+        <div class="card-title">${selected ? '✓ ' : isOwned ? '' : '🔒 '}${escapeHtml(s.name)}</div>
+        <div class="card-sub">${[MODEL_LABEL[s.model] || 'Berline', CAR_STYLE_LABEL[s.style || 'photo'], s.iapSku ? 'Cosmétique Play' : '', isOwned ? '' : skinUnlockLabel(s)].filter(Boolean).join(' · ')}</div>
       </div>
-      <button class="btn small">${selected ? '✓ Équipée' : 'Équiper'}</button>`;
+      <button class="btn small">${selected ? '✓ Équipée' : isOwned ? 'Équiper' : 'Aperçu'}</button>`;
     card.querySelector('button').addEventListener('click', () => {
+      setPreviewSkin(s.id);
+      if (!isOwned) {
+        sfx.click();
+        toast(`Aperçu : ${s.name}`);
+        renderGarage();
+        return;
+      }
       if (selected) return;
       if (store.selectSkin(s.id)) {
         sfx.click();
@@ -424,6 +617,12 @@ export function renderGarage() {
         pushCloud();
         renderGarage();
       }
+    });
+    card.addEventListener('click', (ev) => {
+      if (ev.target.closest('button')) return;
+      setPreviewSkin(s.id);
+      sfx.click();
+      renderGarage();
     });
     // v1.3.36 : aperçu animé, affiché en plus grand dans le garage (72×84)
     const cv = card.querySelector('canvas.garage-preview');

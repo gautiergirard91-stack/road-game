@@ -86,13 +86,22 @@
     </div>
   </div>
 
-  <section id="screen-menu" class="screen active">
-    <h1 class="logo">ROAD<br>TAP</h1>
+  <section id="screen-menu" class="screen active menu-studio">
+    <div class="menu-brand">
+      <div>
+        <div class="menu-kicker">Road Tap Racer</div>
+        <h1 class="logo">ROAD<br>TAP</h1>
+      </div>
+      <div class="coins-display">🪙 0</div>
+    </div>
     <div id="weekend-banner" class="hidden"><span id="weekend-banner-text"></span></div>
-    <div id="menu-tier" class="card-sub"></div> <!-- v1.3.81 #23 : tier actuel (médailles) -->
-    <div id="menu-supporter" class="supporter-badge hidden">★ Supporter</div>
-    <div id="menu-season-title" class="season-equipped-title hidden"></div>
-    <div class="coins-display">🪙 0</div>
+    <div class="menu-status-row">
+      <div id="menu-tier" class="card-sub"></div> <!-- v1.3.81 #23 : tier actuel (médailles) -->
+      <div id="menu-supporter" class="supporter-badge hidden">★ Supporter</div>
+      <div id="menu-season-title" class="season-equipped-title hidden"></div>
+      <span id="menu-streak-badge" class="menu-chip">🔥 0</span>
+      <span id="menu-season-reward" class="menu-chip menu-chip-reward hidden">🎁 Palier</span>
+    </div>
     <div id="daily-track-card" class="daily-track-card">
       <div class="daily-track-head">
         <div>
@@ -114,6 +123,7 @@
         <button class="btn secondary" id="btn-daily-lb">Classement</button>
       </div>
     </div>
+    <button class="btn big menu-cta" id="btn-play">▶ Jouer</button>
     <button class="season-pass-card" id="season-pass-card" type="button">
       <span id="season-pass-dot" class="season-pass-dot hidden" aria-hidden="true"></span>
       <div class="season-pass-kicker" id="season-pass-meta">Passe de Route</div>
@@ -124,10 +134,34 @@
       </div>
       <div class="season-pass-track"><div id="season-pass-fill"></div></div>
     </button>
-    <button class="btn big" id="btn-play">▶ Jouer</button>
+    <div class="menu-hub" id="menu-hub">
+      <button class="menu-hub-card" id="btn-menu-levels" type="button">
+        <span class="menu-hub-ico" aria-hidden="true">🏁</span>
+        <span class="menu-hub-label">Niveaux</span>
+      </button>
+      <button class="btn menu-hub-card" id="btn-leaderboard" type="button">
+        <span class="menu-hub-ico" aria-hidden="true">🏆</span>
+        <span class="menu-hub-label">Classement</span>
+      </button>
+      <button class="menu-hub-card" id="btn-menu-garage" type="button">
+        <span class="menu-hub-ico" aria-hidden="true">🚗</span>
+        <span class="menu-hub-label">Garage</span>
+      </button>
+      <button class="btn menu-hub-card" id="btn-shop" type="button">
+        <span class="menu-hub-ico" aria-hidden="true">🛒</span>
+        <span class="menu-hub-label">Boutique</span>
+      </button>
+      <button class="menu-hub-card" id="btn-menu-season" type="button">
+        <span class="menu-hub-ico" aria-hidden="true">🎫</span>
+        <span class="menu-hub-label">Passe</span>
+        <span id="menu-hub-season-badge" class="menu-hub-badge hidden">!</span>
+      </button>
+      <button class="menu-hub-card" id="btn-menu-settings" type="button">
+        <span class="menu-hub-ico" aria-hidden="true">⚙️</span>
+        <span class="menu-hub-label">Paramètres</span>
+      </button>
+    </div>
     <button class="btn secondary" id="btn-daily">Défi du jour</button>
-    <button class="btn" id="btn-shop">🛒 Boutique</button>
-    <button class="btn" id="btn-leaderboard">🏆 Classement</button>
     <button class="btn secondary" id="btn-more">Plus</button>
     <div class="menu-footer">
       <span id="version-label"></span>
@@ -226,26 +260,43 @@
     <div id="achievements-list" class="cards"></div>
   </section>
 
-  <section id="screen-levels" class="screen">
+  <section id="screen-levels" class="screen levels-studio">
     <header class="topbar">
       <button class="btn back" id="btn-levels-back">←</button>
       <h2>Niveaux</h2>
       <button class="btn small" id="btn-help-timing-levels" aria-label="Aide : où viser (0 ms)">❓</button>
       <div class="coins-display">🪙 0</div>
     </header>
-    <div class="picker-label">Survie ∞ — difficulté (les niveaux 1-5, 6-10 et 11-15 ont la leur)</div>
+    <div class="levels-hero">
+      <div class="lb-hero-kicker">Progression</div>
+      <div class="levels-hero-title">Choisis ta piste</div>
+      <div class="levels-hero-sub">Campagne, Survie ∞ et maîtrise « Sans repère »</div>
+    </div>
+    <div class="picker-label">Survie ∞ — difficulté</div>
     <div id="difficulty-picker"></div>
-    <div class="picker-label">Mode unique : score et chrono. Raté +0,5 s. Continuer +2 s.</div>
+    <div class="picker-label">Score et chrono · Raté +0,5 s · Continuer +2 s</div>
+    <div id="levels-filter" class="levels-filter lb-scroll" role="tablist" aria-label="Filtrer les niveaux"></div>
     <div id="levels-list" class="cards"></div>
   </section>
 
-  <section id="screen-garage" class="screen">
+  <section id="screen-garage" class="screen garage-studio">
     <header class="topbar">
       <button class="btn back" id="btn-garage-back">←</button>
       <h2>🚗 Garage</h2>
       <div class="coins-display">🪙 0</div>
     </header>
-    <p class="card-sub garage-sub">Toutes tes voitures — touche une carte pour l'équiper.</p>
+    <div class="garage-live" id="garage-live">
+      <canvas id="garage-road-preview" class="garage-road-preview" aria-label="Aperçu live de la voiture et de la traînée"></canvas>
+      <div class="garage-live-meta">
+        <div id="garage-live-kicker" class="lb-hero-kicker">Aperçu live</div>
+        <div id="garage-live-name" class="garage-live-name">Berline grise</div>
+        <div id="garage-live-status" class="card-sub">Équipée</div>
+        <div id="garage-live-badges" class="garage-live-badges"></div>
+        <button class="btn" id="btn-garage-live-cta" type="button">✓ Équipée</button>
+      </div>
+    </div>
+    <p class="card-sub garage-sub">Touche une voiture ou une traînée pour l’essayer sur la route — même verrouillée.</p>
+    <div id="garage-trail-preview" class="trail-picker garage-trail-preview" aria-label="Aperçu des traînées"></div>
     <div id="garage-list" class="cards garage-grid"></div>
     <p class="card-sub garage-sub">Effets achetés — touche une carte pour activer/désactiver.</p>
     <div id="garage-effects" class="cards garage-grid"></div>
@@ -410,6 +461,17 @@
         <button class="shop-tab" data-cat="support">💛 Soutenir</button>
       </div>
     </nav>
+    <div class="garage-live" id="shop-live">
+      <canvas id="shop-road-preview" class="garage-road-preview" aria-label="Aperçu live boutique"></canvas>
+      <div class="garage-live-meta">
+        <div class="lb-hero-kicker">Aperçu live</div>
+        <div id="shop-live-name" class="garage-live-name">Berline grise</div>
+        <div id="shop-live-status" class="card-sub">Équipée</div>
+        <div id="shop-live-badges" class="garage-live-badges"></div>
+        <button class="btn" id="btn-shop-live-cta" type="button">✓ Équipée</button>
+      </div>
+    </div>
+    <div id="shop-trail-preview" class="trail-picker garage-trail-preview" aria-label="Aperçu des traînées"></div>
     <div class="shop-page active" data-cat="skins">
       <h3 class="shop-section-title">🚗 Voitures</h3>
       <div id="shop-skins" class="cards"></div>

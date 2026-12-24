@@ -40,6 +40,13 @@ export function updateSeasonBanner() {
   card.style.setProperty('--season-accent', season.accent);
   const ready = listClaimableRewards(st, store.getSeasonUnlocks(), { supporter: store.isSupporter() });
   if (dot) dot.classList.toggle('hidden', ready.length === 0);
+  const rewardChip = $('#menu-season-reward');
+  if (rewardChip) {
+    rewardChip.classList.toggle('hidden', ready.length === 0);
+    rewardChip.textContent = ready.length ? `🎁 ${ready.length}` : '🎁 Palier';
+  }
+  const hubBadge = $('#menu-hub-season-badge');
+  if (hubBadge) hubBadge.classList.toggle('hidden', ready.length === 0);
   const titleEl = $('#menu-season-title');
   if (titleEl) {
     const titleId = app.save.seasonTitle;

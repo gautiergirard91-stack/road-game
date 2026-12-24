@@ -99,7 +99,15 @@ on('btn-play', 'click', () => {
   renderLevels();
   show('screen-levels');
 });
+on('btn-menu-levels', 'click', () => {
+  const play = $('#btn-play');
+  if (play) play.click();
+});
 on('season-pass-card', 'click', () => {
+  sfx.click();
+  openSeasonPass();
+});
+on('btn-menu-season', 'click', () => {
   sfx.click();
   openSeasonPass();
 });
@@ -213,14 +221,22 @@ on('friend-input', 'keydown', (e) => {
     addFriendFromInput();
   }
 });
+let garageFrom = 'more';
 on('btn-garage', 'click', () => {
+  garageFrom = 'more';
   sfx.click();
   show('screen-garage'); // v1.3.66 : on affiche AVANT de rendre (aperçus canvas)
   renderGarage(); // v1.3.36 : garage purement visuel
 });
+on('btn-menu-garage', 'click', () => {
+  garageFrom = 'menu';
+  sfx.click();
+  show('screen-garage');
+  renderGarage();
+});
 on('btn-garage-back', 'click', () => {
   sfx.click();
-  show('screen-more');
+  show(garageFrom === 'menu' ? 'screen-menu' : 'screen-more');
 });
 on('btn-challenges', 'click', () => {
   sfx.click();
