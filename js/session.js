@@ -17,6 +17,7 @@ import { Game, CAR_STYLE_LABEL, renderCarPreview, renderEffectPreview, renderThe
 import * as store from './store.js';
 import { sfx, setEnabled, setMusicEnabled, unlockAudio, pauseAudio, resumeAudio, applySoundPack, setMusicCombo, musicComboForJudge, musicSting, musicVictory, scheduleLineBeat, clearLineBeats, musicKick, musicLineAnchor, playPerfectCombo, feverChime, startRhythmGroove, stopRhythmGroove, setRhythmBpm, setRhythmFever, setAudioOffsetMs } from './audio.js';
 import { shouldUseRhythmGrid } from './rhythm.js';
+import { clampDt } from './perf.js';
 import { coinsForResult, accuracy, avgReaction, biasReaction, levelSeed, weekKey, tierOf, maxMissesFor, firstClearBonus, isPerfectClear, perfectClearBonus, dailyChallenge, weeklyQuests, fmtTime, zoneFromPoint, keyToAction, isNewerVersion, starsFor, endlessMilestones, isWeekend, weekendCoinMultiplier, filterFriendsByPseudo, canSubmitToLeaderboard, keyLabel, reactionBonus, scoreIsPlausible, ghostByLine } from './core.js';
 import { Tutorial } from './tutorial.js';
 import * as leaderboard from './leaderboard.js';
@@ -911,14 +912,14 @@ export function togglePause(force) {
 
 export function loop(t) {
   app.rafId = requestAnimationFrame(loop);
-  const dt = Math.min(0.05, app.lastT ? (t - app.lastT) / 1000 : 0);
+  const dt = clampDt(app.lastT ? (t - app.lastT) / 1000 : 0);
   app.lastT = t;
   if (app.game && app.currentScreen === 'screen-game' && !document.hidden) {
     if (!app.replayScrubbing) {
       const rate = app.game.replayPlay ? (app.replayRate || 1) : 1;
       let remain = dt * rate;
       while (remain > 1e-6 && app.game.running) {
-        const step = Math.min(0.05, remain);
+        const step = clampDt(remain);
         app.game.update(step);
         remain -= step;
       }

@@ -29,7 +29,7 @@ describe('CORS allowlist', () => {
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'https://roadtap.uk');
     const body = await res.json();
-    assert.deepEqual(body, { ok: true, service: 'roadtap-api', version: '1.0.0' });
+    assert.deepEqual(body, { ok: true, service: 'roadtap-api', version: '1.3.118' });
   });
 
   it('refuse le preflight d\'une origine inconnue', async () => {

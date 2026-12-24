@@ -27,9 +27,9 @@ const sessionSrc = readFileSync(new URL('../js/session.js', import.meta.url), 'u
 const shareSrc = readFileSync(new URL('../js/share-card.js', import.meta.url), 'utf8');
 const replayShareSrc = readFileSync(new URL('../js/replay-share.js', import.meta.url), 'utf8');
 
-assert.equal(cfg.includes("VERSION = '1.3.117'"), true);
-assert.equal(sw.includes('roadtap-v123'), true);
-assert.equal(version.version, '1.3.117');
+assert.equal(cfg.includes("VERSION = '1.3.118'"), true);
+assert.equal(sw.includes('roadtap-v124'), true);
+assert.equal(version.version, '1.3.118');
 assert.equal(ci.includes('node tests/sprint13.test.mjs'), true);
 assert.ok(sw.includes("'./js/share-card.js'"));
 assert.ok(sw.includes("'./js/over-run.js'"));
@@ -253,4 +253,4 @@ assert.ok(shared && shared.files && shared.files.length === 1);
 assert.equal(shared.url, 'https://roadtap.uk/?challenge=xyz');
 assert.equal(shared.files[0].name || shared.files[0].filename, 'roadtap-score-nuit.png');
 
-console.log('OK - sprint 13 : écran de fin animé, delta de rang, carte PNG, version 1.3.117');
+console.log('OK - sprint 13 : écran de fin animé, delta de rang, carte PNG, version 1.3.118');

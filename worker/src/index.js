@@ -1,6 +1,6 @@
 /**
  * Road Tap Racer API — Cloudflare Worker
- * GET  /api/health
+ * GET  /health  et  GET /api/health
  * POST /api/score
  * POST /api/billing/verify
  */
@@ -12,7 +12,7 @@ import { firebaseConfigured, writeVerifiedScore } from './firebase.js';
 import { verifyPlayPurchase } from './play-billing.js';
 
 export const SERVICE_NAME = 'roadtap-api';
-export const SERVICE_VERSION = '1.0.0';
+export const SERVICE_VERSION = '1.3.118';
 
 const MAX_JSON_BYTES = 32_768;
 
@@ -86,7 +86,7 @@ export async function handleRequest(request, env = {}, ctx = {}, deps = {}) {
 }
 
 async function route(request, env, ctx, deps, method, path) {
-  if (path === '/api/health' && method === 'GET') {
+  if ((path === '/health' || path === '/api/health') && method === 'GET') {
     return json({ ok: true, service: SERVICE_NAME, version: SERVICE_VERSION });
   }
 
@@ -98,7 +98,7 @@ async function route(request, env, ctx, deps, method, path) {
     return handleBilling(request, env, deps);
   }
 
-  if (path === '/api/health' || path === '/api/score' || path === '/api/billing/verify') {
+  if (path === '/health' || path === '/api/health' || path === '/api/score' || path === '/api/billing/verify') {
     return json({ ok: false, reason: 'METHOD_NOT_ALLOWED' }, 405);
   }
 

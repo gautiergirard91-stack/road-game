@@ -20,11 +20,42 @@ function ac() {
   return ctx;
 }
 
+let audioWarmed = false;
+
 export function unlockAudio() {
   try {
     ac();
+    warmAudio();
   } catch {
     /* audio indisponible */
+  }
+}
+
+export function isAudioWarmed() {
+  return audioWarmed;
+}
+
+/** Prépare le graphe WebAudio (buffer bruit, bus, silence) au 1er geste — évite le hitch du 1er tap. */
+export function warmAudio() {
+  try {
+    const c = ac();
+    if (!c) return false;
+    if (c.state === 'suspended') c.resume();
+    getNoise(c);
+    getBus(c);
+    if (!audioWarmed) {
+      const buf = c.createBuffer(1, 1, c.sampleRate || 44100);
+      const src = c.createBufferSource();
+      const g = c.createGain();
+      g.gain.value = 0;
+      src.buffer = buf;
+      src.connect(g).connect(c.destination);
+      src.start(0);
+      audioWarmed = true;
+    }
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -794,6 +825,7 @@ export function armMenuMusicUnlock() {
     menuUnlockArmed = false;
     try {
       unlockAudio();
+      warmAudio();
       if (musicScene === 'menu' && musicOn && enabled) startMenuMusic();
     } catch { /* audio indisponible */ }
   };

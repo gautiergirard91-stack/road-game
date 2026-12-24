@@ -225,16 +225,27 @@ function drawBuilding(ctx, s, night, neon) {
   }
 }
 
-function drawLamp(ctx, s, theme) {
+function lampHalo(ctx, game, k, theme) {
+  const factory = () => {
+    const g = ctx.createRadialGradient(12 * k, -45 * k, 2, 12 * k, -45 * k, 28 * k);
+    g.addColorStop(0, theme.id === 'neon' ? 'rgba(255,80,220,0.55)' : 'rgba(255,230,150,0.8)');
+    g.addColorStop(1, 'rgba(255,230,150,0)');
+    return g;
+  };
+  if (game && game.gradCache) {
+    const key = `lamp:${theme.id || ''}:${Math.round(k * 20)}`;
+    return game.gradCache.get(key, factory);
+  }
+  return factory();
+}
+
+function drawLamp(ctx, s, theme, game) {
   const k = s.size;
   ctx.fillStyle = '#2b2f3a';
   ctx.fillRect(-2.5 * k, -46 * k, 5 * k, 46 * k);
   ctx.fillRect(-2.5 * k, -48 * k, 15 * k, 4 * k);
   if (theme.night) {
-    const g = ctx.createRadialGradient(12 * k, -45 * k, 2, 12 * k, -45 * k, 28 * k);
-    g.addColorStop(0, theme.id === 'neon' ? 'rgba(255,80,220,0.55)' : 'rgba(255,230,150,0.8)');
-    g.addColorStop(1, 'rgba(255,230,150,0)');
-    ctx.fillStyle = g;
+    ctx.fillStyle = lampHalo(ctx, game, k, theme);
     ctx.beginPath();
     ctx.arc(12 * k, -45 * k, 28 * k, 0, Math.PI * 2);
     ctx.fill();
@@ -331,7 +342,7 @@ export function drawSceneryItem(game, s, x, y) {
   ctx.save();
   ctx.translate(px, py);
   const kind = s.kind;
-  if (kind === 'lamp') drawLamp(ctx, s, theme);
+  if (kind === 'lamp') drawLamp(ctx, s, theme, game);
   else if (kind === 'tree' || kind === 'trees') drawTree(ctx, s, theme.night);
   else if (kind === 'bush') drawBush(ctx, s, theme.night);
   else if (kind === 'pine' || kind === 'pines') drawPine(ctx, s, theme.id === 'neige' || theme.id === 'noel');

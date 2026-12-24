@@ -268,9 +268,9 @@ function makeCanvas() {
   assert.ok(html.includes('id="over-ghost"'));
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   assert.ok(sw.includes("'./js/ghost.js'"));
-  assert.ok(sw.includes('roadtap-v123'));
+  assert.ok(sw.includes('roadtap-v124'));
   const cfg = readFileSync(new URL('../js/config.js', import.meta.url), 'utf8');
-  assert.ok(cfg.includes("VERSION = '1.3.117'"));
+  assert.ok(cfg.includes("VERSION = '1.3.118'"));
 }
 
 console.log('OK - sprint 6 : défis fantômes, timeline, delta live, rétrocompat replay');
