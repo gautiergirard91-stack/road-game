@@ -13,6 +13,7 @@ import { restoreGoogleSession, setAuthToken, getAuthToken, signOutGoogle, isGoog
 import { initAppCheck, installAppCheckFetch, appCheckDebug, warmAppCheck } from './appcheck.js';
 import { logEvent } from './analytics.js';
 import { VERSION } from './config.js';
+import { capDpr } from './perf.js';
 import { refreshCoins, cur, MODEL_LABEL } from './ui-progress.js';
 import { renderSeasonCosmeticPickers } from './ui-season.js';
 import { pushCloud } from './cloud-sync.js';
@@ -444,7 +445,7 @@ export function renderTrailPicker(el) {
 }
 
 function renderTrailPreview(canvas, trail, t = 0) {
-  const dpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2);
+  const dpr = capDpr((typeof window !== 'undefined' && window.devicePixelRatio) || 1);
   const cssW = 56;
   const cssH = 64;
   canvas.width = Math.round(cssW * dpr);

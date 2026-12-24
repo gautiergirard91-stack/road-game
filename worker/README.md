@@ -4,7 +4,7 @@ Backend **isolé** Cloudflare Worker pour :
 
 - l’anti-triche du classement (`POST /api/score`) ;
 - la vérification serveur Google Play Billing + acknowledge (`POST /api/billing/verify`) ;
-- un healthcheck (`GET /api/health`).
+- un healthcheck (`GET /health` et `GET /api/health`).
 
 Ce dossier **ne modifie pas** le jeu (`index.html`, `sw.js`, `js/*`). Le client actuel continue d’écrire dans Firebase comme avant. Les scores vérifiés par le Worker vont dans le nœud RTDB **`/verifiedScores/<mode>`** (base `europe-west1`).
 
@@ -63,8 +63,8 @@ npx wrangler deploy
 Vérifier :
 
 ```bash
-curl -s https://roadtap-api.<sous-domaine>.workers.dev/api/health
-# {"ok":true,"service":"roadtap-api","version":"1.0.0"}
+curl -s https://roadtap-api.<sous-domaine>.workers.dev/health
+# {"ok":true,"service":"roadtap-api","version":"1.3.118"}
 ```
 
 Dev local (CORS localhost) :
@@ -87,14 +87,14 @@ Pour l’API :
 
 ```toml
 [[routes]]
-pattern = "api.roadtap.uk/*"
-zone_name = "roadtap.uk"
+pattern = "api.roadtap.uk"
+custom_domain = true
 ```
 
 5. `npx wrangler deploy` puis :
 
 ```bash
-curl -s https://api.roadtap.uk/api/health
+curl -s https://api.roadtap.uk/health
 ```
 
 CORS production : uniquement `https://roadtap.uk` et `https://www.roadtap.uk`.  
@@ -102,10 +102,10 @@ CORS production : uniquement `https://roadtap.uk` et `https://www.roadtap.uk`.
 
 ## Contrats HTTP
 
-### `GET /api/health`
+### `GET /health` (alias `GET /api/health`)
 
 ```json
-{ "ok": true, "service": "roadtap-api", "version": "1.0.0" }
+{ "ok": true, "service": "roadtap-api", "version": "1.3.118" }
 ```
 
 ### `POST /api/score`

@@ -51,5 +51,9 @@ jobs:
         run: node tests/sprint12.test.mjs
       - name: Sprint 13 (écran de fin animé, carte de score PNG)
         run: node tests/sprint13.test.mjs
+      - name: Sprint 14 (120 Hz, petits écrans, Worker /health)
+        run: node tests/sprint14.test.mjs
+      - name: Tests Worker Cloudflare (api.roadtap.uk)
+        run: npm test --prefix worker
       - name: Audit statique (IDs HTML↔JS, imports↔exports, assets SW, manifest)
         run: node tools/audit.mjs

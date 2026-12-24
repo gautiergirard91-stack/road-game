@@ -1,6 +1,6 @@
 # 🔔 BLOC DE RAPPEL — checklist de test après CHAQUE mise à jour
 
-> Version de référence : **v1.3.117**, cache **`roadtap-v123`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
+> Version de référence : **v1.3.118**, cache **`roadtap-v124`**. Après un push, refaire ce test. Les checklists historiques restent dans `docs/QA.md`.
 
 ## 1. Arrêter l'ancien serveur
 
@@ -19,7 +19,17 @@ python3 -m http.server 8080
 
 `http://localhost:8080` puis **Ctrl+Shift+R** (obligatoire après un bump de `CACHE`). Téléphone (même Wi-Fi) : `http://<IP-du-PC>:8080`.
 
-## 4. Checklist v1.3.117 (~10 min)
+## 4. Checklist v1.3.118 (~10 min)
+
+### Chantier 4 — 120 Hz, petits écrans, Worker
+- [ ] 360×640 et 390×844 : Menu, Niveaux, Garage, Classement, Fin de course, Paramètres, HUD — aucun scroll horizontal
+- [ ] Encoche / TWA : HUD, pause et boutons restent dans la zone sûre (`safe-area`)
+- [ ] Cibles tactiles principales ≥ 44 px (Jouer, hubs, pause, aide HUD, chips niveaux / classement)
+- [ ] Premier tap / premier PARFAIT / Fever : son immédiat, pas de hitch image
+- [ ] Reprise après changement d’onglet : la voiture ne saute pas
+- [ ] Ctrl+Shift+R après bump `roadtap-v124`
+
+## 4bis. Checklist v1.3.117 (~10 min)
 
 ### Chantier 3 — écran de fin, carte PNG
 - [ ] Fin de course 390×844 : score et pièces montent, barre **Passe de Route** avance, **Rejouer** est le gros bouton du pouce

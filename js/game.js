@@ -20,6 +20,20 @@ import {
   RHYTHM_REPLAY_FLAG,
 } from './rhythm.js';
 import { pulseHaptic } from './haptics.js';
+import {
+  clampDt,
+  capDpr,
+  fillPool,
+  acquireOldestSlot,
+  compactInPlace,
+  createGradientCache,
+  makePopupSlot,
+  makeConfettiSlot,
+  makeDropSlot,
+  POPUP_POOL,
+  CONFETTI_POOL,
+  DROP_POOL,
+} from './perf.js';
 
 const HIT_RING = {
   perfect: { color: '#ffe08a', sparks: 10, ring: 10, zoom: 1.014, kick: 1.6 },
@@ -446,7 +460,7 @@ function paintCar(ctx, cx, baseY, m, col, style) {
 // v1.3.36 : t = temps (s) pour l'aperçu ANIMÉ (petit flottement + shine/rainbow qui bougent via paintCar) ;
 // w/h optionnels (le garage affiche les voitures en plus grand). t=0 -> rendu statique.
 export function renderCarPreview(canvas, skin, t = 0, w = 56, h = 64) {
-  const dpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2);
+  const dpr = capDpr((typeof window !== 'undefined' && window.devicePixelRatio) || 1);
   const cssW = w;
   const cssH = h;
   canvas.width = Math.round(cssW * dpr);
@@ -504,7 +518,7 @@ export function renderGarageRoadPreview(canvas, opts = {}) {
   const trail = opts.trail && typeof opts.trail === 'object' ? opts.trail : { id: 'none' };
   const reduced = !!opts.reducedMotion;
   const t = reduced ? 0 : (Number.isFinite(opts.t) ? opts.t : 0);
-  const dpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2);
+  const dpr = capDpr((typeof window !== 'undefined' && window.devicePixelRatio) || 1);
   const cssW = Math.max(160, Math.round(opts.w || canvas.clientWidth || 320));
   const cssH = Math.max(96, Math.round(opts.h || canvas.clientHeight || 160));
   canvas.width = Math.round(cssW * dpr);
@@ -581,7 +595,7 @@ export function renderGarageRoadPreview(canvas, opts = {}) {
 // v1.3.16 : aperçu réel d'un effet visuel dans la boutique (mini scène : route + ligne + effet)
 // v1.3.36 : t = temps (s) pour l'aperçu ANIMÉ (pluie qui tombe, confettis, flammes…). t=0 -> statique.
 export function renderEffectPreview(canvas, fx, t = 0) {
-  const dpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2);
+  const dpr = capDpr((typeof window !== 'undefined' && window.devicePixelRatio) || 1);
   const cssW = 56;
   const cssH = 64;
   canvas.width = Math.round(cssW * dpr);
@@ -700,7 +714,7 @@ export function renderEffectPreview(canvas, fx, t = 0) {
 }
 
 function previewSetup(canvas, w = 56, h = 64) {
-  const dpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2);
+  const dpr = capDpr((typeof window !== 'undefined' && window.devicePixelRatio) || 1);
   const cssW = w;
   const cssH = h;
   canvas.width = Math.round(cssW * dpr);
@@ -908,6 +922,12 @@ export class Game {
     for (let i = 0; i < 8; i++) this.impactRings.push({ alive: false, x: 0, y: 0, r: 8, life: 0, max: 0.28, color: '#ffe08a', width: 2 });
     this.fxPool = [];
     for (let i = 0; i < 96; i++) this.fxPool.push({ alive: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 3, color: '#ffffff' });
+    this.popups = fillPool(POPUP_POOL, makePopupSlot);
+    this.confetti = fillPool(CONFETTI_POOL, makeConfettiSlot);
+    this.dropPool = fillPool(DROP_POOL, makeDropSlot);
+    this.dropCount = 0;
+    this.drops = this.dropPool;
+    this.gradCache = createGradientCache();
     this.camZoom = 1;
     this.camKick = 0;
     this.victoryFlash = 0;
@@ -952,7 +972,7 @@ export class Game {
   }
 
   resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = capDpr(window.devicePixelRatio || 1);
     const vv = typeof window !== 'undefined' ? window.visualViewport : null;
     const w = Math.round((vv && vv.width) || window.innerWidth);
     const h = Math.round((vv && vv.height) || window.innerHeight);
@@ -972,6 +992,7 @@ export class Game {
     if (this.wheelY < safeTop + 160) this.wheelY = Math.round(h * 0.78);
     const m = MODELS[this.skin ? this.skin.model : 'berline'] || MODELS.berline;
     this.frontAxleY = frontGuideY(this.wheelY, m.bodyH);
+    if (this.gradCache) this.gradCache.clear();
   }
 
   start() {
@@ -1007,8 +1028,8 @@ export class Game {
     this.combo = 0;
     this.bestCombo = 0;
     this.stats = { perfects: 0, goods: 0, passables: 0, misses: 0, overtakes: 0, reactions: [], reactionsSigned: [], score: 0, baseScore: 0, lines: 0, feverTriggered: false } // v1.3.78 : dtMs signés (biais ±ms); // v1.3.35 : lignes résolues (paliers Survie ∞); v1.3.112 : Fever pour le Passe de Route
-    this.popups = [];
-    this.confetti = [];
+    for (const p of this.popups) p.alive = false;
+    for (const c of this.confetti) c.alive = false;
     for (const p of this.trailPool) p.alive = false;
     for (const p of this.sparkPool) p.alive = false;
     for (const p of this.fxPool) p.alive = false;
@@ -1048,7 +1069,8 @@ export class Game {
     this.tSame = 4;
     this.ped = null;
     this.autoStop = false;
-    this.drops = [];
+    this.drops = this.dropPool;
+    this.dropCount = 0;
     this.maxMisses = this.training ? Infinity : maxMissesFor(this.mode); // v1.3.82 #1 : entraînement = vies infinies
     const mm = MODELS[this.skin.model] || MODELS.berline;
     this.frontAxleY = frontGuideY(this.wheelY, mm.bodyH);
@@ -1085,6 +1107,19 @@ export class Game {
 
   palette() {
     return juicePalette(this.skin, this.trailId, this.time);
+  }
+
+  spawnPopup(text, y, life, color, bounce = false) {
+    const p = acquireOldestSlot(this.popups);
+    if (!p) return null;
+    p.alive = true;
+    p.text = text;
+    p.y = y;
+    p.life = life;
+    p.color = color;
+    p.age = 0;
+    p.bounce = !!bounce;
+    return p;
   }
 
   spawnPooledSpark(x, y, vx, vy, life, size, color) {
@@ -1191,7 +1226,7 @@ export class Game {
   }
 
   tickJuice(dt) {
-    const d = Number.isFinite(dt) ? Math.max(0, dt) : 0;
+    const d = clampDt(dt);
     for (let i = 0; i < this.sparkPool.length; i++) {
       const p = this.sparkPool[i];
       if (!p.alive) continue;
@@ -1242,7 +1277,7 @@ export class Game {
       this.stats.misses++;
       this.combo = 0;
       applyFeverEvent(this.fever, 'miss');
-      this.popups.push({ text: 'RATÉ −1 ❤', y: ay - 70, life: 0.9, color: '#ff5c5c', age: 0, bounce: false });
+      this.spawnPopup('RATÉ −1 ❤', ay - 70, 0.9, '#ff5c5c', false);
       if (!this.access.reduceAnims) this.bumpShake(4); // v1.3.80 #15 + v1.3.108 micro-shake
       this.audio.miss?.();
       this.spawnHitJuice(axle, 'miss');
@@ -1258,9 +1293,9 @@ export class Game {
     if (this.speedrun) {
       // v1.3.19 : un raté = TOUTE la vitesse accumulée est perdue
       this.bonusSpeed = 0;
-      this.popups.push({ text: '⚡ VITESSE PERDUE !', y: ay - 100, life: 0.9, color: '#ff9f1c', age: 0, bounce: false });
+      this.spawnPopup('⚡ VITESSE PERDUE !', ay - 100, 0.9, '#ff9f1c', false);
     }
-    this.popups.push({ text: 'RATÉ +0,5 s', y: ay - 70, life: 0.9, color: '#ff5c5c', age: 0, bounce: false });
+    this.spawnPopup('RATÉ +0,5 s', ay - 70, 0.9, '#ff5c5c', false);
     if (!this.access.reduceAnims) this.bumpShake(4); // v1.3.80 #15 + v1.3.108 micro-shake
     this.audio.miss?.();
     this.spawnHitJuice(axle, 'miss');
@@ -1381,19 +1416,23 @@ export class Game {
       if (line.flash > 0) line.flash -= dt;
       if (line.glow > 0) line.glow -= dt;
     }
-    for (const c of this.confetti) {
+    for (let i = 0; i < this.confetti.length; i++) {
+      const c = this.confetti[i];
+      if (!c.alive) continue;
       c.y += c.vy * dt;
       c.x += c.vx * dt;
       c.rot += dt * 6;
       c.life -= dt;
+      if (c.life <= 0 || c.y >= this.h + 20) c.alive = false;
     }
-    this.confetti = this.confetti.filter((c) => c.life > 0 && c.y < this.h + 20);
-    for (const p of this.popups) {
+    for (let i = 0; i < this.popups.length; i++) {
+      const p = this.popups[i];
+      if (!p.alive) continue;
       p.y -= 46 * dt;
       p.life -= dt;
       p.age = (p.age || 0) + dt;
+      if (p.life <= 0) p.alive = false;
     }
-    this.popups = this.popups.filter((p) => p.life > 0);
     this.tickJuice(dt);
     this.shake = Math.max(0, this.shake - dt * 36);
     // changement de voie quasi instantané pendant un dépassement (évite de traverser la voiture doublée)
@@ -1409,9 +1448,12 @@ export class Game {
     this.updatePedestrian(dt);
     this.updateTraffic(dt);
     if (!this.running) return;
-    const pending = this.lines.filter((l) => l.state === 'pending');
-    if (this.level.endless && pending.length < 8) this.extendPattern();
-    if (pending.length === 0) {
+    let pendingCount = 0;
+    for (let i = 0; i < this.lines.length; i++) {
+      if (this.lines[i].state === 'pending') pendingCount++;
+    }
+    if (this.level.endless && pendingCount < 8) this.extendPattern();
+    if (pendingCount === 0) {
       const last = this.lines[this.lines.length - 1];
       if (this.lineY(last) > this.wheelY + 80) {
         this.stats.score = this.score;
@@ -1453,14 +1495,21 @@ export class Game {
     const rain = this.hasEffect('rain');
     const snow = this.hasEffect('snowfall');
     if (!rain && !snow) {
-      this.drops = [];
+      this.dropCount = 0;
       return;
     }
     const target = rain ? 90 : 60;
-    while (this.drops.length < target) {
-      this.drops.push({ x: Math.random() * this.w, y: Math.random() * this.h, s: rain ? 500 + Math.random() * 400 : 60 + Math.random() * 80, r: rain ? 0 : 2 + Math.random() * 3 });
+    const pool = this.dropPool;
+    while (this.dropCount < target && this.dropCount < pool.length) {
+      const d = pool[this.dropCount++];
+      d.x = Math.random() * this.w;
+      d.y = Math.random() * this.h;
+      d.s = rain ? 500 + Math.random() * 400 : 60 + Math.random() * 80;
+      d.r = rain ? 0 : 2 + Math.random() * 3;
     }
-    for (const d of this.drops) {
+    if (this.dropCount > target) this.dropCount = target;
+    for (let i = 0; i < this.dropCount; i++) {
+      const d = pool[i];
       d.y += d.s * dt;
       d.x += (rain ? -60 : 20) * dt;
       if (d.y > this.h) {
@@ -1472,18 +1521,22 @@ export class Game {
 
   drawWeather() {
     const { ctx } = this;
+    const n = this.dropCount || 0;
+    const pool = this.dropPool;
     if (this.hasEffect('rain')) {
       ctx.strokeStyle = 'rgba(180,210,255,0.5)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      for (const d of this.drops) {
+      for (let i = 0; i < n; i++) {
+        const d = pool[i];
         ctx.moveTo(d.x, d.y);
         ctx.lineTo(d.x - 6, d.y + 14);
       }
       ctx.stroke();
     } else if (this.hasEffect('snowfall')) {
       ctx.fillStyle = 'rgba(255,255,255,0.8)';
-      for (const d of this.drops) {
+      for (let i = 0; i < n; i++) {
+        const d = pool[i];
         ctx.beginPath();
         ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
         ctx.fill();
@@ -1581,7 +1634,7 @@ export class Game {
       }
     }
     for (const c of this.oncoming) c.p = this.yieldForPedestrian(c, c.p + c.v * dt, true);
-    this.oncoming = this.oncoming.filter((c) => this.wheelY + this.distance - c.p < this.h + 260);
+    compactInPlace(this.oncoming, (c) => this.wheelY + this.distance - c.p < this.h + 260);
     // v1.3.76 : collision frontale — joueur à gauche + voiture de face au même niveau = crash
     if (this.carXFrac < 0.5) {
       for (const c of this.oncoming) {
@@ -1642,7 +1695,7 @@ export class Game {
       this.blocker = blocker;
       if (blocker) blocker.grace += dt;
       // v1.3.76 : PLUS de retour automatique à droite — le joueur revient avec swipe → / flèche ➡ (swipeRight)
-      this.sameDir = this.sameDir.filter((c) => this.wheelY + this.distance - c.p < this.h + 300);
+      compactInPlace(this.sameDir, (c) => this.wheelY + this.distance - c.p < this.h + 300);
     } else {
       this.sameDir = [];
       this.blocker = null;
@@ -1718,7 +1771,7 @@ export class Game {
     if (target) {
       target.overtaken = true;
       // on vide l'entre-sens devant la voiture : aucun chevauchement visuel pendant le dépassement
-      this.oncoming = this.oncoming.filter((c) => this.wheelY + this.distance - c.p > this.h + 40);
+      compactInPlace(this.oncoming, (c) => this.wheelY + this.distance - c.p > this.h + 40);
       this.tOncoming = Math.max(this.tOncoming, piloteTune(this.level).swipeWindow); // v1.3.105 : fenêtre plus large en 11-13
       this.lastOvertaken = target;
       this.laneTarget = ONCOMING_LANE;
@@ -1731,7 +1784,7 @@ export class Game {
       this.stats.baseScore = this.baseScore;
       // v1.3.103 : le dépassement donne des points et de la vitesse, sans gonfler le combo (réservé aux PARFAIT de ligne)
       if (this.speedrun) this.bonusSpeed = Math.min(this.bonusSpeed + 30, this.level.speed * 0.8);
-      this.popups.push({ text: `DÉPASSEMENT +${bonus}`, y: this.wheelY - 120, life: 0.9, color: '#54f0ff', age: 0, bounce: true });
+      this.spawnPopup(`DÉPASSEMENT +${bonus}`, this.wheelY - 120, 0.9, '#54f0ff', true);
       if (!this.access.reduceAnims) this.bumpShake(3); // v1.3.80 #15
       this.audio.perfect?.();
       this.onJudge({ result: 'good', pts: bonus, combo: this.combo, score: this.score, overtake: true });
@@ -1747,7 +1800,7 @@ export class Game {
     this.laneTarget = CAR_LANE;
     this.lastOvertaken = null;
     if (!this.replayPlay) this.replay.taps.push({ a: 'laneR', lane: 'right', t: Math.round(this.time * 1000) });
-    this.popups.push({ text: '↩ VOIE DE DROITE', y: this.wheelY - 120, life: 0.7, color: '#8affc1' });
+    this.spawnPopup('↩ VOIE DE DROITE', this.wheelY - 120, 0.7, '#8affc1', false);
     this.audio.good?.();
   }
 
@@ -1901,16 +1954,17 @@ export class Game {
   spawnConfetti() {
     const colors = ['#ffd54a', '#ff5c8a', '#54f0ff', '#7ee081', '#c792ff'];
     for (let i = 0; i < 24; i++) {
-      this.confetti.push({
-        x: this.roadX + this.roadW * this.carXFrac + (Math.random() - 0.5) * 80,
-        y: this.wheelY - 40 - Math.random() * 60,
-        vx: (Math.random() - 0.5) * 160,
-        vy: 120 + Math.random() * 160,
-        rot: Math.random() * 6,
-        size: 5 + Math.random() * 5,
-        color: colors[i % colors.length],
-        life: 1.2 + Math.random() * 0.5,
-      });
+      const c = acquireOldestSlot(this.confetti);
+      if (!c) break;
+      c.alive = true;
+      c.x = this.roadX + this.roadW * this.carXFrac + (Math.random() - 0.5) * 80;
+      c.y = this.wheelY - 40 - Math.random() * 60;
+      c.vx = (Math.random() - 0.5) * 160;
+      c.vy = 120 + Math.random() * 160;
+      c.rot = Math.random() * 6;
+      c.size = 5 + Math.random() * 5;
+      c.color = colors[i % colors.length];
+      c.life = 1.2 + Math.random() * 0.5;
     }
   }
 
@@ -1964,19 +2018,18 @@ export class Game {
     else if (result === 'good') this.stats.goods++;
     else this.stats.passables++;
     const ay = this.lineAxleY(axle);
-    this.popups.push({
-      text: `${axle === 'front' ? 'AV ' : 'AR '}${label} +${pts}`,
-      y: ay - 70,
-      life: 0.8,
-      color: this.fever.active ? '#ffe08a' : RESULT_STYLE[result].color,
-      age: 0,
-      bounce: result === 'perfect' || result === 'good' || this.fever.active,
-    });
+    this.spawnPopup(
+      `${axle === 'front' ? 'AV ' : 'AR '}${label} +${pts}`,
+      ay - 70,
+      0.8,
+      this.fever.active ? '#ffe08a' : RESULT_STYLE[result].color,
+      result === 'perfect' || result === 'good' || this.fever.active,
+    );
     this.spawnHitJuice(axle, result);
     if (result === 'perfect' && this.combo > 0 && this.combo % 5 === 0) this.bumpCam(1.016, 1.8);
     if (this.fever.justTriggered) {
       this.stats.feverTriggered = true; // v1.3.112 : XP Passe de Route
-      this.popups.push({ text: 'MODE FEVER', y: ay - 108, life: 1.05, color: '#ffd54a', age: 0, bounce: true });
+      this.spawnPopup('MODE FEVER', ay - 108, 1.05, '#ffd54a', true);
       this.bumpShake(5);
       this.bumpCam(1.022, 2.4);
       this.haptic('fever');
@@ -2105,7 +2158,7 @@ export class Game {
     const { ctx, w, h } = this;
     if (!this.running) {
       const now = typeof performance !== 'undefined' ? performance.now() : 0;
-      const dt = this._juiceT ? Math.min(0.05, (now - this._juiceT) / 1000) : 1 / 60;
+      const dt = this._juiceT ? clampDt((now - this._juiceT) / 1000) : 1 / 60;
       this._juiceT = now;
       this.tickJuice(dt);
     } else {
@@ -2120,6 +2173,7 @@ export class Game {
     if (this.shake > 0) {
       ctx.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
     }
+    this.gradCache.sync(this.gradientStamp());
     this.drawBackground();
     this.drawRoad();
     this.drawFeverEdges();
@@ -2146,9 +2200,7 @@ export class Game {
     ctx.restore();
     // effet vignette cinéma : assombrit les bords de l'écran
     if (this.hasEffect('vignette')) {
-      const g = ctx.createRadialGradient(this.w / 2, this.h / 2, Math.min(this.w, this.h) * 0.45, this.w / 2, this.h / 2, Math.max(this.w, this.h) * 0.78);
-      g.addColorStop(0, 'rgba(0,0,0,0)');
-      g.addColorStop(1, 'rgba(4,7,18,0.45)');
+      const g = this.cachedVignette();
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, this.w, this.h);
     }
@@ -2185,12 +2237,51 @@ export class Game {
     }
   }
 
+  gradientStamp() {
+    const theme = this.theme || {};
+    return `${this.w}x${this.h}:${theme.id || ''}:${theme.skyTop || ''}:${theme.skyBottom || ''}:${theme.road || ''}`;
+  }
+
+  cachedSkyGradient() {
+    this.gradCache.sync(this.gradientStamp());
+    return this.gradCache.get('sky', () => {
+      const g = this.ctx.createLinearGradient(0, 0, 0, this.h);
+      g.addColorStop(0, this.theme.skyTop);
+      g.addColorStop(1, this.theme.skyBottom);
+      return g;
+    });
+  }
+
+  cachedVignette() {
+    this.gradCache.sync(this.gradientStamp());
+    return this.gradCache.get('vignette', () => {
+      const g = this.ctx.createRadialGradient(
+        this.w / 2,
+        this.h / 2,
+        Math.min(this.w, this.h) * 0.45,
+        this.w / 2,
+        this.h / 2,
+        Math.max(this.w, this.h) * 0.78,
+      );
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(1, 'rgba(4,7,18,0.45)');
+      return g;
+    });
+  }
+
+  cachedHeadlightGradient() {
+    this.gradCache.sync(this.gradientStamp());
+    return this.gradCache.get('headlight', () => {
+      const g = this.ctx.createRadialGradient(0, 0, 10, 0, 0, 210);
+      g.addColorStop(0, 'rgba(255,244,190,0.3)');
+      g.addColorStop(1, 'rgba(255,244,190,0)');
+      return g;
+    });
+  }
+
   drawBackground() {
     const { ctx, w, h, theme } = this;
-    const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, theme.skyTop);
-    g.addColorStop(1, theme.skyBottom);
-    ctx.fillStyle = g;
+    ctx.fillStyle = this.cachedSkyGradient();
     ctx.fillRect(0, 0, w, h);
     if (theme.night) {
       ctx.fillStyle = '#e8ecff';
@@ -2233,10 +2324,12 @@ export class Game {
       ctx.fillRect(-2.5 * k, -46 * k, 5 * k, 46 * k);
       ctx.fillRect(-2.5 * k, -48 * k, 15 * k, 4 * k);
       if (theme.night) {
-        const g = ctx.createRadialGradient(12 * k, -45 * k, 2, 12 * k, -45 * k, 20 * k);
-        g.addColorStop(0, 'rgba(255,230,150,0.85)');
-        g.addColorStop(1, 'rgba(255,230,150,0)');
-        ctx.fillStyle = g;
+        ctx.fillStyle = this.gradCache.get(`lamp-legacy:${Math.round(k * 20)}`, () => {
+          const g = ctx.createRadialGradient(12 * k, -45 * k, 2, 12 * k, -45 * k, 20 * k);
+          g.addColorStop(0, 'rgba(255,230,150,0.85)');
+          g.addColorStop(1, 'rgba(255,230,150,0)');
+          return g;
+        });
         ctx.beginPath();
         ctx.arc(12 * k, -45 * k, 20 * k, 0, Math.PI * 2);
         ctx.fill();
@@ -2646,17 +2739,17 @@ export class Game {
     ctx.ellipse(cx, baseY + 13, bw * 0.64, 11, 0, 0, Math.PI * 2);
     ctx.fill();
     if (theme.night) {
-      const g = ctx.createRadialGradient(cx, baseY - m.bodyH, 10, cx, baseY - m.bodyH, 210);
-      g.addColorStop(0, 'rgba(255,244,190,0.3)');
-      g.addColorStop(1, 'rgba(255,244,190,0)');
-      ctx.fillStyle = g;
+      ctx.save();
+      ctx.translate(cx, baseY - m.bodyH);
+      ctx.fillStyle = this.cachedHeadlightGradient();
       ctx.beginPath();
-      ctx.moveTo(cx - bw * 0.32, baseY - m.bodyH + 6);
-      ctx.lineTo(cx + bw * 0.32, baseY - m.bodyH + 6);
-      ctx.lineTo(cx + bw * 0.95, baseY - m.bodyH - 210);
-      ctx.lineTo(cx - bw * 0.95, baseY - m.bodyH - 210);
+      ctx.moveTo(-bw * 0.32, 6);
+      ctx.lineTo(bw * 0.32, 6);
+      ctx.lineTo(bw * 0.95, -210);
+      ctx.lineTo(-bw * 0.95, -210);
       ctx.closePath();
       ctx.fill();
+      ctx.restore();
     }
     // v1.3.14 : voiture en VUE DE DESSUS, rendue par paintCar (7 styles)
     const carStyle = skin.style || 'photo';
@@ -2774,7 +2867,9 @@ export class Game {
       ctx.fill();
     }
     ctx.globalAlpha = 1;
-    for (const c of this.confetti) {
+    for (let i = 0; i < this.confetti.length; i++) {
+      const c = this.confetti[i];
+      if (!c.alive) continue;
       ctx.save();
       ctx.translate(c.x, c.y);
       ctx.rotate(c.rot);
@@ -2790,7 +2885,9 @@ export class Game {
     const { ctx, roadX, roadW } = this;
     ctx.textAlign = 'center';
     ctx.font = 'bold 26px system-ui, sans-serif';
-    for (const p of this.popups) {
+    for (let i = 0; i < this.popups.length; i++) {
+      const p = this.popups[i];
+      if (!p.alive) continue;
       const age = p.age || 0;
       const bounce = p.bounce && !this.calmFx() ? 1 + 0.22 * Math.sin(Math.min(1, age / 0.16) * Math.PI) : 1;
       ctx.save();

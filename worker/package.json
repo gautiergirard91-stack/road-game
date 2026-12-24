@@ -1,6 +1,6 @@
 {
   "name": "roadtap-api",
-  "version": "1.0.0",
+  "version": "1.3.118",
   "private": true,
   "description": "Backend Cloudflare Worker Road Tap Racer — anti-triche classement et vérification Play Billing",
   "type": "module",

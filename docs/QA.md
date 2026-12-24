@@ -1,6 +1,6 @@
 # ✅ Assurance qualité
 
-> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.117** (`CACHE` `roadtap-v123`, `version.json` `1.3.117`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.117 restent décochées tant que la QA appareil n’a pas été faite.
+> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.118** (`CACHE` `roadtap-v124`, `version.json` `1.3.118`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.118 restent décochées tant que la QA appareil n’a pas été faite.
 
 ## Processus de test
 
@@ -24,6 +24,8 @@
    - `node tests/sprint11.test.mjs` — Sprint 11 haptics / calibration 5 taps / juice
    - `node tests/sprint12.test.mjs` — Sprint 12 menu studio / niveaux / garage live
    - `node tests/sprint13.test.mjs` — Sprint 13 écran de fin animé / carte de score PNG
+   - `node tests/sprint14.test.mjs` — Sprint 14 120 Hz / petits écrans / Worker `/health`
+   - `npm test --prefix worker` — Worker Cloudflare (`api.roadtap.uk`)
    - `node tools/audit.mjs` — IDs HTML↔JS, imports, assets SW, manifest, secrets, `version.json` == `VERSION`
 2. **Checklist manuelle** : `TESTING.md` (bloc de rappel après chaque mise à jour).
 3. **Tests appareils** : au minimum 1 Android (Chrome) + 1 iPhone (Safari) + 1 desktop, en portrait, avec et sans service worker (hors ligne).
@@ -1100,3 +1102,16 @@ Ouvrir une issue GitHub avec : comportement attendu / observé, appareil + navig
 - [ ] **📸 Partager la carte** : partage fichier si dispo, sinon PNG `roadtap-score-<niveau>.png` + toast FR.
 - [ ] reduced-motion : pas de count-up ni barre animée.
 - [ ] CI : sprint13 + audit.
+
+## v1.3.118 — Chantier 4 : 120 Hz, petits écrans, Worker `api.roadtap.uk`
+
+- Boucle 120 Hz : `clampDt` (plafond 50 ms), DPR ≤ 2, pools sparks / anneaux / popups / confettis / gouttes, cache de gradients ciel / vignette / phares / lampadaires.
+- WebAudio : `warmAudio()` au 1er geste (buffer bruit + silence) pour éviter le hitch du premier tap / Fever.
+- Petits écrans 360×640 et 390×844 : overflow-x masqué, safe-area left/right, cibles ≥ 44 px.
+- Worker isolé : `GET /health` → `{ ok: true, service: "roadtap-api", version: "1.3.118" }`, CORS `https://roadtap.uk`, secrets optionnels.
+- SW `roadtap-v124`.
+- [ ] 360×640 et 390×844 : Menu, HUD, Niveaux, Garage, Classement, Fin, Paramètres sans scroll horizontal.
+- [ ] Encoche / TWA : HUD et boutons hors safe-area.
+- [ ] Premier tap : son immédiat, pas de freeze.
+- [ ] `curl https://api.roadtap.uk/health` après déploiement Worker (secrets optionnels).
+- [ ] CI : sprint14 + tests worker + audit.
