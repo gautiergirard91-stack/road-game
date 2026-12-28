@@ -12,7 +12,7 @@ import { firebaseConfigured, writeVerifiedScore } from './firebase.js';
 import { verifyPlayPurchase } from './play-billing.js';
 
 export const SERVICE_NAME = 'roadtap-api';
-export const SERVICE_VERSION = '1.3.118';
+export const SERVICE_VERSION = '1.3.119';
 
 const MAX_JSON_BYTES = 32_768;
 

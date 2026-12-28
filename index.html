@@ -123,7 +123,10 @@
         <button class="btn secondary" id="btn-daily-lb">Classement</button>
       </div>
     </div>
-    <button class="btn big menu-cta" id="btn-play">▶ Jouer</button>
+    <div class="menu-play">
+      <button class="btn big menu-cta" id="btn-play">▶ Jouer</button>
+      <div id="play-target" class="menu-play-sub">1. Premiers tours · Auto école</div>
+    </div>
     <button class="season-pass-card" id="season-pass-card" type="button">
       <span id="season-pass-dot" class="season-pass-dot hidden" aria-hidden="true"></span>
       <div class="season-pass-kicker" id="season-pass-meta">Passe de Route</div>
@@ -175,13 +178,16 @@
       <h2>Plus</h2>
       <div class="coins-display">🪙 0</div>
     </header>
-    <button class="btn" id="btn-garage">🚗 Garage</button>
     <button class="btn" id="btn-challenges">🎯 Défis</button>
     <button class="btn" id="btn-replays">🎞 Replays</button>
     <button class="btn secondary" id="btn-help">👶 Tutoriel</button>
     <button class="btn secondary" id="btn-achievements">🏅 Succès</button>
-    <button class="btn secondary" id="btn-settings">⚙️ Paramètres</button>
   </section>
+
+  <div id="legacy-menu-anchors" hidden>
+    <button class="btn" id="btn-garage" type="button">🚗 Garage</button>
+    <button class="btn secondary" id="btn-settings" type="button">⚙️ Paramètres</button>
+  </div>
 
   <section id="screen-settings" class="screen">
     <header class="topbar">

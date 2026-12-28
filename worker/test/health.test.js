@@ -14,7 +14,7 @@ describe('health + dégradation sans secrets', () => {
     assert.equal(res.headers.get('Cache-Control'), 'no-store');
     const body = await res.json();
     assert.deepEqual(body, { ok: true, service: SERVICE_NAME, version: SERVICE_VERSION });
-    assert.equal(SERVICE_VERSION, '1.3.118');
+    assert.equal(SERVICE_VERSION, '1.3.119');
   });
 
   it('GET /api/health reste un alias', async () => {

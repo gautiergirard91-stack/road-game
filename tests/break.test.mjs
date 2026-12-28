@@ -1964,7 +1964,7 @@ console.log('BI. v1.3.85 : jeu libre sans compte/pseudo — connexion+pseudo dem
   const playBlock = (mainSrc.match(/on\('btn-play'[\s\S]*?\}\);/) || [''])[0];
   const lbBlock = (mainSrc.match(/on\('btn-leaderboard'[\s\S]*?show\('screen-leaderboard'\);\s*\}\);/) || [''])[0];
   const helpBlock = (mainSrc.match(/on\('btn-help'[\s\S]*?\}\);/) || [''])[0];
-  ok('btn-play joue SANS ensurePseudoThen (tutoriel une fois puis niveaux directement)', !playBlock.includes('ensurePseudoThen') && playBlock.includes('setTutorialDone()') && playBlock.includes("show('screen-levels')"));
+  ok('btn-play joue SANS ensurePseudoThen (tutoriel une fois puis lance la partie)', !playBlock.includes('ensurePseudoThen') && playBlock.includes('setTutorialDone()') && playBlock.includes('startLevel(') && !playBlock.includes("show('screen-levels')"));
   ok('btn-help (tutoriel) sans pseudo non plus', !helpBlock.includes('ensurePseudoThen') && helpBlock.includes('startTutorial();'));
   ok("btn-leaderboard : s'ouvre sans bloquer (retour possible sans compte) et flushQueue reste appelé", !lbBlock.includes('ensurePseudoThen') && lbBlock.includes("show('screen-leaderboard')") && lbBlock.includes('flushQueue'));
   ok('toast anonyme : le résultat local sera envoyé à la connexion et lié au compte', mainSrc.includes('ce résultat y sera envoyé et lié à ton compte'));

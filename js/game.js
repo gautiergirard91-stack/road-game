@@ -510,71 +510,229 @@ export function garagePreviewShouldAnimate(screen, hidden, reduced) {
   return screen === 'screen-shop' || screen === 'screen-garage';
 }
 
-// v1.3.116 : aperçu live garage/boutique — voiture + traînée sur une mini-route.
-// t figé à 0 si reducedMotion. Canvas redimensionné au cadre CSS (repli 320×160).
+// v1.3.119 : une seule porte pour la boucle rAF (démarre en boutique/garage, s'arrête dès qu'on part).
+export function stepPreviewAnims(anims, screen, hidden, reduced, timeSec) {
+  if (!anims || !anims.length || !garagePreviewShouldAnimate(screen, hidden, reduced)) return 0;
+  const ts = Number.isFinite(timeSec) ? timeSec : 0;
+  let n = 0;
+  for (const p of anims) {
+    try {
+      p.fn(ts);
+      n += 1;
+    } catch {
+      /* un aperçu en échec ne bloque pas la boucle */
+    }
+  }
+  return n;
+}
+
+// Géométrie partagée rendu + tests : l'ombre colle au pare-chocs (drawCar : baseY + 13),
+// la traînée part DERRIÈRE la voiture (y plus grand), jamais sous la caisse.
+export function garagePreviewLayout(skin, cssW = 320, cssH = 160) {
+  const sk = skin && typeof skin === 'object' ? skin : {};
+  const m = MODELS[sk.model] || MODELS.berline;
+  const w = Math.max(160, Math.round(Number(cssW) || 320));
+  const h = Math.max(96, Math.round(Number(cssH) || 160));
+  const roadW = Math.min(118, Math.round(w * 0.34));
+  const totalH = m.bodyH + 18;
+  const s = Math.min((roadW - 18) / m.w, (h * 0.62) / totalH);
+  const carRearY = h * 0.58;
+  const shadowRy = Math.max(3.5, 11 * s);
+  const shadowY = carRearY + 13 * s;
+  return {
+    w,
+    h,
+    model: m,
+    scale: s,
+    roadW,
+    roadX: Math.round((w - roadW) / 2),
+    carRearY,
+    shadowY,
+    shadowRy,
+    shadowRx: m.w * 0.64 * s,
+  };
+}
+
+export function garagePreviewRoadScroll(t, reduced) {
+  if (reduced) return 0;
+  return ((Number(t) || 0) * 92) % 30;
+}
+
+export function garagePreviewTrailYs(carRearY, t, reduced) {
+  const rear = Number(carRearY) || 0;
+  const scroll = reduced ? 0 : ((Number(t) || 0) * 46) % 8;
+  const ys = [];
+  for (let i = 0; i < 12; i++) ys.push(rear + 8 + i * 7 + scroll);
+  return ys;
+}
+
+export function liveTrailBadgeLabel(trail) {
+  if (!trail || !trail.id || trail.id === 'none') return '';
+  if (trail.sku === 'supporter_pack') return 'Traînée Supporter';
+  if (trail.sku) return 'Pack traînées';
+  return trail.name || 'Traînée';
+}
+
+export function trailChipActive(trailId, previewId) {
+  return trailId === (previewId || 'none');
+}
+
+function paintPreviewWeather(ctx, effect, cssW, cssH, t, rearY) {
+  if (!effect) return;
+  if (effect === 'rain') {
+    ctx.strokeStyle = 'rgba(130, 180, 255, 0.72)';
+    ctx.lineWidth = 1.4;
+    for (let i = 0; i < 18; i++) {
+      const x = 8 + ((i * 37) % (cssW - 16));
+      const y = (i * 23 + t * 140) % cssH;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - 4, y + 12);
+      ctx.stroke();
+    }
+  } else if (effect === 'snowfall') {
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    for (let i = 0; i < 16; i++) {
+      const x = 6 + ((i * 41) % (cssW - 12)) + Math.sin(t * 2 + i) * 3;
+      const y = (i * 29 + t * 28) % cssH;
+      ctx.beginPath();
+      ctx.arc(x, y, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (effect === 'confetti') {
+    const cols = ['#ff5c8a', '#ffd54a', '#7ee081', '#54f0ff', '#c792ff'];
+    for (let i = 0; i < 14; i++) {
+      ctx.save();
+      ctx.translate(12 + ((i * 47) % (cssW - 24)), (i * 19 + t * 36) % cssH);
+      ctx.rotate(i + t * 2);
+      ctx.fillStyle = cols[i % cols.length];
+      ctx.fillRect(-3, -1.5, 6, 3);
+      ctx.restore();
+    }
+  } else if (effect === 'vignette') {
+    const vg = ctx.createRadialGradient(cssW / 2, cssH / 2, cssH * 0.2, cssW / 2, cssH / 2, cssH * 0.72);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(0,0,0,0.62)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, cssW, cssH);
+  } else if (effect === 'fire') {
+    for (let i = 0; i < 5; i++) {
+      const fx = cssW / 2 + (i - 2) * 7;
+      const hgt = 14 + ((i * 9 + t * 16) % 10);
+      ctx.fillStyle = i % 2 ? '#ffd54a' : '#ff5c1c';
+      ctx.beginPath();
+      ctx.moveTo(fx - 4, rearY + 6);
+      ctx.lineTo(fx, rearY + 6 + hgt);
+      ctx.lineTo(fx + 4, rearY + 6);
+      ctx.closePath();
+      ctx.fill();
+    }
+  } else if (effect === 'ghost') {
+    ctx.fillStyle = 'rgba(180,220,255,0.28)';
+    ctx.fillRect(cssW / 2 - 28, rearY - 78, 22, 70);
+  }
+}
+
+// v1.3.116 / v1.3.119 : aperçu live garage/boutique — thème, voiture, ombre collée, traînée DERRIÈRE.
+// t figé à 0 si reducedMotion. Le bitmap n'est redimensionné que si le cadre change.
 export function renderGarageRoadPreview(canvas, opts = {}) {
   if (!canvas || typeof canvas.getContext !== 'function') return;
   const skin = opts.skin && typeof opts.skin === 'object' ? opts.skin : { color: '#9aa3b2', model: 'berline', style: 'photo' };
   const trail = opts.trail && typeof opts.trail === 'object' ? opts.trail : { id: 'none' };
   const reduced = !!opts.reducedMotion;
   const t = reduced ? 0 : (Number.isFinite(opts.t) ? opts.t : 0);
+  const effect = typeof opts.effect === 'string' ? opts.effect : '';
+  const th = THEMES[opts.theme] || THEMES.autoroute;
   const dpr = capDpr((typeof window !== 'undefined' && window.devicePixelRatio) || 1);
   const cssW = Math.max(160, Math.round(opts.w || canvas.clientWidth || 320));
   const cssH = Math.max(96, Math.round(opts.h || canvas.clientHeight || 160));
-  canvas.width = Math.round(cssW * dpr);
-  canvas.height = Math.round(cssH * dpr);
-  canvas.style.width = cssW + 'px';
-  canvas.style.height = cssH + 'px';
+  const bw = Math.round(cssW * dpr);
+  const bh = Math.round(cssH * dpr);
+  if (canvas.width !== bw) canvas.width = bw;
+  if (canvas.height !== bh) canvas.height = bh;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cssW, cssH);
 
-  const sky = ctx.createLinearGradient(0, 0, 0, cssH);
-  sky.addColorStop(0, '#1a2450');
-  sky.addColorStop(1, '#0b1024');
+  const layout = garagePreviewLayout(skin, cssW, cssH);
+  const { roadW, roadX } = layout;
+  const horizon = cssH * 0.2;
+  const sky = ctx.createLinearGradient(0, 0, 0, horizon);
+  sky.addColorStop(0, th.skyTop);
+  sky.addColorStop(1, th.skyBottom);
   ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, cssW, cssH);
+  ctx.fillRect(0, 0, cssW, horizon);
+  if (th.night) {
+    for (let i = 0; i < 10; i++) {
+      ctx.fillStyle = `rgba(255,255,255,${0.35 + 0.5 * Math.abs(Math.sin(t * 3 + i))})`;
+      ctx.beginPath();
+      ctx.arc(8 + ((i * 29) % (cssW - 16)), 4 + ((i * 11) % Math.max(8, horizon - 8)), 1.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.fillStyle = th.shoulder;
+  ctx.fillRect(0, horizon, cssW, cssH - horizon);
+  ctx.fillStyle = th.road;
+  ctx.fillRect(roadX, horizon, roadW, cssH - horizon);
+  ctx.fillStyle = th.edge;
+  ctx.fillRect(roadX, horizon, 3, cssH - horizon);
+  ctx.fillRect(roadX + roadW - 3, horizon, 3, cssH - horizon);
 
-  const roadW = Math.min(118, Math.round(cssW * 0.34));
-  const roadX = Math.round((cssW - roadW) / 2);
-  ctx.fillStyle = '#1c2236';
-  ctx.fillRect(roadX, 0, roadW, cssH);
-  ctx.fillStyle = '#2a3148';
-  ctx.fillRect(roadX + 5, 0, roadW - 10, cssH);
-  ctx.fillStyle = 'rgba(255, 213, 74, 0.55)';
-  ctx.fillRect(roadX, 0, 3, cssH);
-  ctx.fillRect(roadX + roadW - 3, 0, 3, cssH);
-
-  const dashH = 16;
-  const gap = 14;
-  const scroll = reduced ? 0 : (t * 92) % (dashH + gap);
-  ctx.fillStyle = 'rgba(255,255,255,0.88)';
-  for (let y = -dashH + scroll; y < cssH + dashH; y += dashH + gap) {
-    ctx.fillRect(roadX + roadW / 2 - 2, y, 4, dashH);
+  const scroll = garagePreviewRoadScroll(t, reduced);
+  const rainbow = effect === 'rainbow';
+  for (let y = horizon - 16 + scroll, i = 0; y < cssH + 16; y += 30, i++) {
+    ctx.fillStyle = rainbow ? `hsl(${Math.round((i * 48 + t * 120) % 360)},90%,62%)` : th.centerLine;
+    ctx.fillRect(roadX + roadW / 2 - 2, y, 4, 16);
+    if (effect === 'glow') {
+      ctx.fillStyle = 'rgba(255, 213, 74, 0.45)';
+      ctx.fillRect(roadX + roadW / 2 - 5, y, 10, 16);
+    }
   }
 
+  const bob = reduced ? 0 : Math.sin(t * 3) * 1.4;
+  const rear = layout.carRearY + bob;
+  ctx.fillStyle = 'rgba(0,0,0,0.32)';
+  ctx.beginPath();
+  ctx.ellipse(cssW / 2, layout.shadowY + bob, layout.shadowRx, layout.shadowRy, 0, 0, Math.PI * 2);
+  ctx.fill();
+
   const pal = juicePalette(skin, trail.id || 'none', t);
-  const carY = cssH * 0.58;
-  if (trail.id && trail.id !== 'none') {
-    for (let i = 0; i < 11; i++) {
-      const py = carY - 18 - i * 9 - (reduced ? 0 : (t * 40) % 9);
-      const wobble = reduced ? 0 : Math.sin(t * 4 + i) * 3.2;
-      ctx.globalAlpha = Math.max(0.08, 0.72 - i * 0.06);
-      ctx.fillStyle = trail.rainbow ? `hsl(${Math.round((t * 180 + i * 28) % 360)},90%,60%)` : pal.accent;
+  const showCosmetic = trail.id && trail.id !== 'none';
+  const showFxTrail = effect === 'trail';
+  if (showCosmetic || showFxTrail) {
+    const ys = garagePreviewTrailYs(rear, t, reduced);
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = showCosmetic ? pal.accent : 'rgba(158,203,255,0.9)';
+    ctx.globalAlpha = 0.55;
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(cssW / 2, rear + 4);
+    ctx.lineTo(cssW / 2, ys[ys.length - 1]);
+    ctx.stroke();
+    ctx.restore();
+    for (let i = 0; i < ys.length; i++) {
+      const wobble = reduced ? 0 : Math.sin(t * 4 + i) * 3.4;
+      const col = !showCosmetic
+        ? 'rgba(158,203,255,0.95)'
+        : trail.rainbow
+          ? `hsl(${Math.round((t * 180 + i * 28) % 360)},90%,62%)`
+          : (trail.id === 'flame' && i % 2 ? '#ffd54a' : pal.accent);
+      ctx.globalAlpha = Math.max(0.2, 0.9 - i * 0.055);
+      ctx.fillStyle = col;
       ctx.beginPath();
-      ctx.arc(cssW / 2 + wobble, py, Math.max(1.4, 4.2 - i * 0.22), 0, Math.PI * 2);
+      ctx.arc(cssW / 2 + wobble, ys[i], Math.max(2.2, 5.6 - i * 0.28), 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
   }
 
-  const m = MODELS[skin.model] || MODELS.berline;
-  const totalH = m.bodyH + 18;
-  const s = Math.min((roadW - 18) / m.w, (cssH * 0.62) / totalH);
+  const m = layout.model;
+  const s = layout.scale;
   const isHex = (skin.color || '').startsWith('#');
-  const bob = reduced ? 0 : Math.sin(t * 3) * 1.4;
   ctx.save();
-  ctx.translate(cssW / 2, carY + bob);
+  ctx.translate(cssW / 2, rear);
   ctx.scale(s, s);
   paintCar(ctx, 0, 0, m, {
     color: skin.rainbow ? '#ff5c8a' : skin.color,
@@ -586,10 +744,9 @@ export function renderGarageRoadPreview(canvas, opts = {}) {
   }, skin.style || 'photo');
   ctx.restore();
 
-  ctx.fillStyle = 'rgba(0,0,0,0.28)';
-  ctx.beginPath();
-  ctx.ellipse(cssW / 2, carY + (m.bodyH * 0.42) * s, m.w * 0.5 * s, 5, 0, 0, Math.PI * 2);
-  ctx.fill();
+  if (effect === 'ghost' || effect === 'fire' || effect === 'rain' || effect === 'snowfall' || effect === 'confetti' || effect === 'vignette') {
+    paintPreviewWeather(ctx, effect, cssW, cssH, t, rear);
+  }
 }
 
 // v1.3.16 : aperçu réel d'un effet visuel dans la boutique (mini scène : route + ligne + effet)

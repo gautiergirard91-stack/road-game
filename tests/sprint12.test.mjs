@@ -19,9 +19,9 @@ const sessionSrc = readFileSync(new URL('../js/session.js', import.meta.url), 'u
 const gameSrc = readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
 const mainSrc = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
 
-assert.equal(cfg.includes("VERSION = '1.3.118'"), true);
-assert.equal(sw.includes('roadtap-v124'), true);
-assert.equal(version.version, '1.3.118');
+assert.equal(cfg.includes("VERSION = '1.3.119'"), true);
+assert.equal(sw.includes('roadtap-v125'), true);
+assert.equal(version.version, '1.3.119');
 assert.equal(ci.includes('node tests/sprint12.test.mjs'), true);
 
 const menuHtml = html.slice(html.indexOf('id="screen-menu"'), html.indexOf('id="screen-more"'));
@@ -97,7 +97,7 @@ assert.ok(gameSrc.includes('export function garagePreviewShouldAnimate'));
 assert.ok(shopSrc.includes('renderGarageRoadPreview'));
 assert.ok(shopSrc.includes('setPreviewSkin'));
 assert.ok(shopSrc.includes('TRAILS'));
-assert.ok(sessionSrc.includes('garagePreviewShouldAnimate'));
+assert.ok(sessionSrc.includes('stepPreviewAnims'));
 assert.ok(sessionSrc.includes('previewReducedMotion'));
 assert.ok(progSrc.includes("id !== 'screen-shop' && id !== 'screen-garage'"));
 assert.ok(progSrc.includes('clearPreviews()'));
@@ -137,4 +137,4 @@ assert.ok(canvas.width > 0 && canvas.height > 0, 'aperçu live dimensionne le ca
 renderGarageRoadPreview(canvas, { skin, trail, t: 4.2, reducedMotion: true, w: 320, h: 160 });
 renderGarageRoadPreview(canvas, { skin: findSkin('default'), trail: findTrail('none'), t: 0 });
 
-console.log('OK - sprint 12 : menu studio, niveaux, garage live, reduced-motion, version 1.3.118');
+console.log('OK - sprint 12 : menu studio, niveaux, garage live, reduced-motion, version 1.3.119');

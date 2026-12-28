@@ -31,9 +31,9 @@ const wrangler = readFileSync(new URL('../worker/wrangler.toml', import.meta.url
 const workerReadme = readFileSync(new URL('../worker/README.md', import.meta.url), 'utf8');
 const workerIndex = readFileSync(new URL('../worker/src/index.js', import.meta.url), 'utf8');
 
-assert.equal(cfg.includes("VERSION = '1.3.118'"), true);
-assert.equal(sw.includes('roadtap-v124'), true);
-assert.equal(version.version, '1.3.118');
+assert.equal(cfg.includes("VERSION = '1.3.119'"), true);
+assert.equal(sw.includes('roadtap-v125'), true);
+assert.equal(version.version, '1.3.119');
 assert.equal(ci.includes('node tests/sprint14.test.mjs'), true);
 assert.ok(sw.includes("'./js/perf.js'"));
 
@@ -122,7 +122,7 @@ assert.ok(css.includes('@media (max-width: 360px)'));
 assert.ok(css.includes('#btn-hud-help'));
 assert.ok(css.includes('max-width: 100%'));
 
-assert.equal(SERVICE_VERSION, '1.3.118');
+assert.equal(SERVICE_VERSION, '1.3.119');
 assert.ok(workerIndex.includes("path === '/health'"));
 assert.ok(wrangler.includes('api.roadtap.uk'));
 assert.ok(wrangler.includes('FIREBASE_SERVICE_ACCOUNT_JSON'));
@@ -143,7 +143,7 @@ const health = await handleRequest(
 );
 assert.equal(health.status, 200);
 assert.equal(health.headers.get('Access-Control-Allow-Origin'), 'https://roadtap.uk');
-assert.deepEqual(await health.json(), { ok: true, service: 'roadtap-api', version: '1.3.118' });
+assert.deepEqual(await health.json(), { ok: true, service: 'roadtap-api', version: '1.3.119' });
 
 const denied = await handleRequest(
   new Request('https://api.roadtap.uk/health', { headers: { Origin: 'https://evil.example' } }),
@@ -185,4 +185,4 @@ const billing = await handleRequest(
 assert.equal(billing.status, 503);
 assert.equal((await billing.json()).reason, 'BILLING_UNCONFIGURED');
 
-console.log('OK - sprint 14 : 120 Hz, pools, cache gradients, Worker /health, petits écrans, version 1.3.118');
+console.log('OK - sprint 14 : 120 Hz, pools, cache gradients, Worker /health, petits écrans, version 1.3.119');

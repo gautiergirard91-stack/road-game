@@ -13,7 +13,7 @@ import {
   animateXpBar,
   cancelOverAnims,
 } from './over-run.js';
-import { Game, CAR_STYLE_LABEL, renderCarPreview, renderEffectPreview, renderThemePreview, renderPackPreview, renderSoundPreview, previewReducedMotion, garagePreviewShouldAnimate } from './game.js';
+import { Game, CAR_STYLE_LABEL, renderCarPreview, renderEffectPreview, renderThemePreview, renderPackPreview, renderSoundPreview, previewReducedMotion, stepPreviewAnims } from './game.js';
 import * as store from './store.js';
 import { sfx, setEnabled, setMusicEnabled, unlockAudio, pauseAudio, resumeAudio, applySoundPack, setMusicCombo, musicComboForJudge, musicSting, musicVictory, scheduleLineBeat, clearLineBeats, musicKick, musicLineAnchor, playPerfectCombo, feverChime, startRhythmGroove, stopRhythmGroove, setRhythmBpm, setRhythmFever, setAudioOffsetMs } from './audio.js';
 import { shouldUseRhythmGrid } from './rhythm.js';
@@ -377,6 +377,9 @@ export function startLevel(level, replayRep = null) {
   unlockAudio();
   setMusicEnabled(app.save.music && app.save.sound);
   musicKick(level.id);
+  if (!replayRep && !ghostRep && level && level.id >= 1 && level.id <= 15 && !level.daily && !level.endless && !level.special && !level.weekend && !level.weekly) {
+    store.setLastLevel(level.id);
+  }
   cancelOverAnims();
   setAudioOffsetMs(app.save.audioOffsetMs || 0);
 
@@ -938,16 +941,6 @@ export function loop(t) {
     }
   }
   if (app.tut && app.currentScreen === 'screen-game') app.tut.tick();
-  // v1.3.36 / v1.3.116 : aperçus boutique/garage — uniquement écran ouvert, onglet visible, hors reduced-motion
-  const reducedPreview = previewReducedMotion(app.save);
-  if (app.previewAnims.length && garagePreviewShouldAnimate(app.currentScreen, document.hidden, reducedPreview)) {
-    const ts = t / 1000;
-    for (const p of app.previewAnims) {
-      try {
-        p.fn(ts);
-      } catch {
-        /* un aperçu en échec ne bloque pas la boucle */
-      }
-    }
-  }
+  // v1.3.36 / v1.3.119 : aperçus boutique/garage — rAF seulement écran ouvert, onglet visible, hors reduced-motion
+  stepPreviewAnims(app.previewAnims, app.currentScreen, document.hidden, previewReducedMotion(app.save), t / 1000);
 }
