@@ -4,7 +4,7 @@ import { LEVELS, SPECIAL_LEVELS } from './data.js';
 import * as store from './store.js';
 import { sfx, setEnabled, setMusicEnabled, applySoundPack, setAudioOffsetMs, stopRhythmGroove, startMenuMusic, armMenuMusicUnlock, setMusicScene } from './audio.js';
 import { setHapticsEnabled } from './haptics.js';
-import { dailyChallenge, fmtTime } from './core.js';
+import { dailyChallenge, fmtTime, resolveQuickPlayLevel } from './core.js';
 import * as leaderboard from './leaderboard.js';
 import * as cloudsave from './cloudsave.js';
 import { restoreGoogleSession, setAuthToken, getAuthToken } from './auth.js';
@@ -95,13 +95,14 @@ on('btn-play', 'click', () => {
     startTutorial();
     return;
   }
+  // v1.3.119 : ▶ Jouer lance tout de suite le dernier niveau (ou le prochain débloqué / le 1)
+  startLevel(resolveQuickPlayLevel(app.save));
+});
+on('btn-menu-levels', 'click', () => {
+  sfx.click();
   renderDifficultyPicker();
   renderLevels();
   show('screen-levels');
-});
-on('btn-menu-levels', 'click', () => {
-  const play = $('#btn-play');
-  if (play) play.click();
 });
 on('season-pass-card', 'click', () => {
   sfx.click();

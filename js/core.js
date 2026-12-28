@@ -474,3 +474,29 @@ export function weeklyQuests(d = new Date()) {
   }
   return out;
 }
+
+function clearedFlag(save, id) {
+  const c = save && save.cleared;
+  return Boolean(c && (c[id] || c[String(id)]));
+}
+
+// Un niveau de campagne est lançable s'il est le 1, ou si le précédent est terminé et qu'il est payé.
+export function levelIsPlayable(level, save) {
+  if (!level || level.endless || level.special || level.daily || level.weekend || level.weekly) return false;
+  if (level.id === 1) return true;
+  const prev = clearedFlag(save, level.id - 1);
+  const unlocked = Array.isArray(save && save.unlockedLevels) && save.unlockedLevels.map(Number).includes(level.id);
+  const paid = !level.cost || unlocked;
+  return prev && paid;
+}
+
+// ▶ Jouer : dernier niveau joué s'il est encore lançable, sinon le prochain débloqué, sinon le 1.
+export function resolveQuickPlayLevel(save, levels = LEVELS) {
+  const s = save && typeof save === 'object' ? save : {};
+  const list = (levels || LEVELS).filter((l) => l && !l.endless && !l.special && !l.daily && !l.weekend && !l.weekly);
+  const last = list.find((l) => l.id === Number(s.lastLevelId));
+  if (last && levelIsPlayable(last, s)) return last;
+  const open = list.filter((l) => levelIsPlayable(l, s));
+  const next = open.find((l) => !clearedFlag(s, l.id));
+  return next || open[open.length - 1] || list[0] || LEVELS[0];
+}

@@ -1115,3 +1115,16 @@ Ouvrir une issue GitHub avec : comportement attendu / observé, appareil + navig
 - [ ] Premier tap : son immédiat, pas de freeze.
 - [ ] `curl https://api.roadtap.uk/health` après déploiement Worker (secrets optionnels).
 - [ ] CI : sprint14 + tests worker + audit.
+
+## v1.3.119 — Aperçu live, Jouer direct, Plus sans doublons
+
+- Aperçu boutique/garage : la route défile tant que l’écran est ouvert (pause au menu et si animations réduites). L’ombre colle au pare-chocs, comme en course. La traînée part derrière la voiture, y compris les pastilles verrouillées. La pastille bleue et le badge suivent la traînée affichée (« Aucune » n’affiche plus « Traînée Supporter »).
+- Onglets : une voiture, un effet, un thème, un pack ou un pack Soutenir (même verrouillé) met à jour tout de suite la voiture, la palette et la traînée du canvas.
+- ▶ Jouer lance le dernier niveau de campagne encore jouable, sinon le prochain débloqué, sinon le niveau 1. Niveaux ouvre la liste. Sous-titre sous le bouton.
+- Plus ne répète plus Garage ni Paramètres (ils restent au menu). Défis, Replays, Tutoriel et Succès restent dans Plus.
+- SW `roadtap-v125`.
+- [ ] Boutique → Thèmes : la route change de couleurs au toucher d’un thème, même verrouillé. L’ombre est sous la voiture, pas 30 px plus bas.
+- [ ] Pastille Or Supporter (verrouillée) : le bouton devient bleu, le badge dit Traînée Supporter, les particules sont derrière la voiture.
+- [ ] ▶ Jouer démarre une partie. Niveaux ouvre la grille. Plus n’a plus Garage ni Paramètres.
+- [ ] Animations réduites : aperçu fixe. Quitter la boutique arrête l’animation.
+- [ ] CI : sprint15 + audit.

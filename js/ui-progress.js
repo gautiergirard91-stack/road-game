@@ -5,7 +5,7 @@ import { generateDailyTrack, utcDayKey, formatUtcCountdown } from './daily.js';
 import { Game, CAR_STYLE_LABEL, renderCarPreview, renderEffectPreview, renderThemePreview, renderPackPreview, renderSoundPreview } from './game.js';
 import * as store from './store.js';
 import { sfx, setEnabled, setMusicEnabled, unlockAudio, pauseAudio, resumeAudio, applySoundPack, setMusicCombo, musicComboForJudge, musicSting, musicVictory, scheduleLineBeat, clearLineBeats, musicKick, musicLineAnchor, stopRhythmGroove, fadeInMenuMusic } from './audio.js';
-import { coinsForResult, accuracy, avgReaction, biasReaction, levelSeed, weekKey, tierOf, maxMissesFor, firstClearBonus, isPerfectClear, perfectClearBonus, dailyChallenge, weeklyQuests, fmtTime, zoneFromPoint, keyToAction, isNewerVersion, starsFor, endlessMilestones, isWeekend, weekendCoinMultiplier, filterFriendsByPseudo, canSubmitToLeaderboard, keyLabel, reactionBonus, scoreIsPlausible, ghostByLine } from './core.js';
+import { coinsForResult, accuracy, avgReaction, biasReaction, levelSeed, weekKey, tierOf, maxMissesFor, firstClearBonus, isPerfectClear, perfectClearBonus, dailyChallenge, weeklyQuests, fmtTime, zoneFromPoint, keyToAction, isNewerVersion, starsFor, endlessMilestones, isWeekend, weekendCoinMultiplier, filterFriendsByPseudo, canSubmitToLeaderboard, keyLabel, reactionBonus, scoreIsPlausible, ghostByLine, resolveQuickPlayLevel } from './core.js';
 import { Tutorial } from './tutorial.js';
 import * as leaderboard from './leaderboard.js';
 import * as cloudsave from './cloudsave.js';
@@ -201,7 +201,17 @@ export function show(id) {
     updateDailyTrackCard();
     updateSeasonBanner();
     updateTier();
+    updatePlayCue();
   }
+}
+
+function updatePlayCue() {
+  const el = $('#play-target');
+  if (!el) return;
+  const lvl = resolveQuickPlayLevel(app.save);
+  if (!lvl) return;
+  const mode = (DIFFICULTIES.find((d) => d.id === (lvl.diff || 'auto')) || {}).name || '';
+  el.textContent = `${lvl.id}. ${lvl.name}${mode ? ' · ' + mode : ''}`;
 }
 
 export const cur = (diff) => CURRENCIES[diff] || CURRENCIES.auto;

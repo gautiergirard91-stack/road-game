@@ -87,6 +87,7 @@ const defaults = () => ({
   seasonUnlocks: [], // v1.3.112 : traînées / badges / titres de saison, conservés après rollover
   seasonBadge: '',
   seasonTitle: '',
+  lastLevelId: 0, // v1.3.119 : dernier niveau de campagne lancé (▶ Jouer)
 });
 
 let save;
@@ -220,6 +221,10 @@ function sanitize(s) {
   s.soundPack = str(s.soundPack, 'default');
   s.achievements = arrStr(s.achievements);
   s.difficulty = ['auto', 'permisA', 'pilote'].includes(s.difficulty) ? s.difficulty : 'auto';
+  {
+    const n = Math.round(num(s.lastLevelId, 0));
+    s.lastLevelId = n >= 1 && n <= 15 ? n : 0;
+  }
   s.pseudo = str(s.pseudo).slice(0, 16);
   s.leaderboardOptIn = bool(s.leaderboardOptIn);
   s.sound = bool(s.sound, true);
@@ -707,6 +712,15 @@ export function setSound(on) {
 export function setDifficulty(id) {
   save.difficulty = id;
   persist();
+}
+
+export function setLastLevel(id) {
+  const n = Math.round(Number(id));
+  if (!(n >= 1 && n <= 15)) return false;
+  if (save.lastLevelId === n) return true;
+  save.lastLevelId = n;
+  persist();
+  return true;
 }
 
 export function setSurvivalMode(id) {
