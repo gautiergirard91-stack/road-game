@@ -16,7 +16,7 @@ import { renderShop, showShopPage, renderGarage, restorePurchasesFromUi, refresh
 import { openSeasonPass, claimAllSeasonFromUi, openSupporterShopFromSeason, renderSeasonPass, updateSeasonBanner } from './ui-season.js';
 import { initBilling, onBillingChange } from './billing.js';
 import { renderLeaderboard, renderLbScope, renderLbFilter, renderLbLevelFilter, renderFriends, addFriendFromInput, lbSortLabel, saveLbFilters } from './ui-leaderboard.js';
-import { startTutorial, startLevel, startDailyTrack, startGhostChallenge, openLevel, togglePause, hideContinue, loop } from './session.js';
+import { startTutorial, startLevel, startDailyTrack, startGhostChallenge, openLevel, togglePause, hideContinue, loop, skipOverAnims } from './session.js';
 import { renderSettings, syncAccessCheckboxes, wireAccessCheckboxes, openTimingHelp, updateServerStatus, applyUiPrefs } from './ui-settings.js';
 import { noteRestoredPseudo, updatePseudoSaveState, updateGoogleStatus } from './ui-auth.js';
 import { renderReplays } from './replays-ui.js';
@@ -326,6 +326,7 @@ on('btn-pause-retry', 'click', () => {
 });
 on('btn-retry', 'click', () => {
   sfx.click();
+  skipOverAnims();
   if (app.ghostChallenge) startGhostChallenge(app.ghostChallenge);
   else if (app.currentLevel) startLevel(app.currentLevel);
 });
@@ -337,6 +338,10 @@ on('btn-over-levels', 'click', () => {
 on('btn-over-menu', 'click', () => {
   sfx.click();
   show('screen-menu');
+});
+on('screen-over', 'pointerdown', (e) => {
+  if (e.target.closest && e.target.closest('button, a, input')) return;
+  skipOverAnims();
 });
 on('btn-over-next', 'click', () => { // v1.3.90 : avance MANUELLE vers le niveau suivant (plus de délai auto)
   sfx.click();

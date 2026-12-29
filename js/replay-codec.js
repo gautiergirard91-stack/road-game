@@ -16,6 +16,7 @@ const TYPE_LANE_RIGHT = 5;
 const TYPE_CONTINUE = 6;
 const TYPE_CW_REAR = 7;
 const TYPE_CW_FRONT = 8;
+const TYPE_BANK = 9; // v1.3.120 : encaissement de combo
 
 const te = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
 const td = typeof TextDecoder !== 'undefined' ? new TextDecoder() : null;
@@ -126,6 +127,7 @@ function eventTypeOf(tp) {
   if (tp.lane === 'left' || tp.a === 'laneL') return TYPE_LANE_LEFT;
   if (tp.lane === 'right' || tp.a === 'laneR') return TYPE_LANE_RIGHT;
   if (tp.cont || tp.a === 'continue') return TYPE_CONTINUE;
+  if (tp.bank || tp.a === 'bank') return TYPE_BANK;
   const front = tp.a === 'front';
   if (tp.miss) return front ? TYPE_MISS_FRONT : TYPE_MISS_REAR;
   if (tp.cw) return front ? TYPE_CW_FRONT : TYPE_CW_REAR;
@@ -137,6 +139,7 @@ function tapFromType(type, t, x, y) {
   if (type === TYPE_LANE_LEFT) return { a: 'laneL', lane: 'left', t };
   if (type === TYPE_LANE_RIGHT) return { a: 'laneR', lane: 'right', t };
   if (type === TYPE_CONTINUE) return { a: 'continue', cont: 1, t };
+  if (type === TYPE_BANK) return { a: 'bank', bank: 1, t };
   if (type === TYPE_MISS_FRONT) return { a: 'front', miss: 1, t, ...pos };
   if (type === TYPE_MISS_REAR) return { a: 'rear', miss: 1, t, ...pos };
   if (type === TYPE_CW_FRONT) return { a: 'front', cw: 1, t, ...pos };
@@ -211,7 +214,7 @@ export function decodeReplay(payload) {
     for (let i = 0; i < count; i++) {
       t += readVarint(st);
       const type = readU8(st);
-      if (type > TYPE_CW_FRONT) return { ok: false, error: 'type' };
+      if (type > TYPE_BANK) return { ok: false, error: 'type' };
       let x;
       let y;
       if (hasXY && isTapLike(type)) {

@@ -32,6 +32,17 @@
     <button class="lane-btn" id="btn-lane-right" aria-label="Revenir voie de droite">➡</button>
   </div>
 
+  <button type="button" id="btn-bank-combo" class="hidden" aria-label="Encaisser le combo">Encaisser</button>
+
+  <div id="mod-picker" class="screen overlay hidden">
+    <div class="panel mod-picker-panel">
+      <h2 id="mod-picker-title">Choisis un bonus</h2>
+      <p class="overlay-sub" id="mod-picker-sub">Un modificateur pour cette course. Passer = course classée.</p>
+      <div id="mod-picker-cards" class="mod-picker-cards"></div>
+      <button class="btn secondary" id="btn-mod-skip">Passer — course classée</button>
+    </div>
+  </div>
+
   <div id="tut-banner" class="hidden">
     <div id="tut-head">
       <span id="tut-dots"></span>
@@ -76,6 +87,8 @@
       </div>
     </div>
     <div id="hud-combo"></div>
+    <div id="hud-mod" class="hidden" aria-live="polite"></div>
+    <div id="hud-bank" class="hidden" aria-live="polite">À risque +0</div>
     <div id="hud-right">
       <span id="hud-lives">❤️❤️❤️</span>
       <span id="hud-level"></span>
@@ -235,6 +248,8 @@
         <button class="btn secondary" id="btn-help-timing">🎯 Comprendre le « 0 ms » (schéma)</button>
         <label class="lb-optin"><input type="checkbox" id="s-opt-lefty"> 🤚 Mode gaucher (zones + swipes inversés)</label>
         <label class="lb-optin"><input type="checkbox" id="s-opt-training"> 🎓 Mode entraînement (vies infinies — <b>hors classement</b>)</label>
+        <label class="lb-optin"><input type="checkbox" id="s-opt-modsoff"> 🎲 Désactiver le choix de modificateur avant course</label>
+        <label class="lb-optin"><input type="checkbox" id="s-opt-bankoff"> 💰 Masquer le bouton Encaisser le combo</label>
         <div class="key-row"><span class="key-name">Vitesse entraînement</span><select id="s-opt-trainspeed" aria-label="Vitesse entraînement"><option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1">1×</option></select></div>
         <div class="key-row"><span class="key-name">Fenêtres de timing</span><select id="s-opt-windowlevel" aria-label="Fenêtres de timing"><option value="standard">Standard 45/100/160 ms</option><option value="large">Larges 60/130/210 — hors classement</option><option value="xlarge">Très larges 90/200/320 — hors classement</option></select></div>
         <div class="audio-offset-block">
@@ -529,6 +544,15 @@
       <div class="score-label">points</div>
       <div id="over-time" class="card-sub"></div> <!-- v1.3.77 : chrono du run (mode unique) -->
       <div id="over-next-rank" class="over-next-rank hidden"></div> <!-- v1.3.117 : delta vers le rang suivant -->
+      <div id="over-soclose" class="over-soclose hidden">
+        <div id="over-soclose-label">0 % de ton record</div>
+        <div class="over-soclose-track"><div id="over-soclose-fill"></div><div id="over-soclose-goal"></div></div>
+        <div id="over-soclose-hint" class="card-sub"></div>
+      </div>
+      <div id="over-chest" class="over-chest hidden">
+        <div id="over-chest-title">Coffre surprise</div>
+        <div id="over-chest-body">…</div>
+      </div>
       <div id="over-stats" class="stats-grid"></div>
       <div id="over-coins" class="coins-earned"></div>
       <div id="over-xp" class="over-xp">

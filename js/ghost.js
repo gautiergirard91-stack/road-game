@@ -96,8 +96,11 @@ function isLaneRight(tp) {
 function isContinue(tp) {
   return !!(tp && (tp.cont || tp.a === 'continue'));
 }
+function isBank(tp) {
+  return !!(tp && (tp.bank || tp.a === 'bank'));
+}
 function isScoringTap(tp) {
-  if (!tp || tp.miss || isLaneLeft(tp) || isLaneRight(tp) || isContinue(tp)) return false;
+  if (!tp || tp.miss || isLaneLeft(tp) || isLaneRight(tp) || isContinue(tp) || isBank(tp)) return false;
   return true;
 }
 

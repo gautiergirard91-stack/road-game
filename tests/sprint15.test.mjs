@@ -23,9 +23,9 @@ const mainSrc = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
 const sessionSrc = readFileSync(new URL('../js/session.js', import.meta.url), 'utf8');
 const gameSrc = readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
 
-assert.equal(cfg.includes("VERSION = '1.3.119'"), true);
-assert.equal(sw.includes('roadtap-v125'), true);
-assert.equal(version.version, '1.3.119');
+assert.equal(cfg.includes("VERSION = '1.3.120'"), true);
+assert.equal(sw.includes('roadtap-v126'), true);
+assert.equal(version.version, '1.3.120');
 assert.equal(ci.includes('node tests/sprint15.test.mjs'), true);
 
 const skin = findSkin('default');
@@ -161,4 +161,4 @@ const menuSet = new Set(labels(menu));
 const overlap = labels(more).filter((l) => menuSet.has(l));
 assert.deepEqual(overlap, [], `doublons menu/Plus : ${overlap.join(', ')}`);
 
-console.log('OK - sprint 15 : aperçu live, traînée, Jouer direct, Plus sans doublons, version 1.3.119');
+console.log('OK - sprint 15 : aperçu live, traînée, Jouer direct, Plus sans doublons, version 1.3.120');
