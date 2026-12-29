@@ -1,7 +1,26 @@
 import { THEMES, SKINS, WINDOWS, findSkin, findTrail } from './data.js';
 import { buildPattern, judge, pointsFor, maxMissesFor, axleDelta, mulberry32, levelSeed, makeInputBuffer, minPlayableGapPx, peakSpeedFor, piloteTune } from './core.js';
 import { initScenery, recycleScenery, updateAmbient, drawEnrichedBackground, drawRails } from './scenery.js';
-import { createFever, resetFever, applyFeverEvent, tickFever, applyFeverScore, feverMultiplier } from './fever.js';
+import { createFever, resetFever, applyFeverEvent, tickFever, applyFeverScore, feverMultiplier, FEVER_DURATION_MS } from './fever.js';
+import {
+  BANK_COMBO_MIN,
+  PACING_FLAG,
+  applyBank,
+  atRiskBonus,
+  canBankCombo,
+  closeCallBonus,
+  isCloseCallHit,
+  isCloseCallOvertake,
+  levelProgress01,
+  modifierBankMul,
+  modifierCloseMul,
+  modifierFeverBonusMs,
+  modifierForgive,
+  modifierStartCombo,
+  modifierTrafficMul,
+  pacedInterval,
+  pacingIntensity,
+} from './retention.js';
 import { GHOST_OPACITY, sampleGhostTimeline } from './ghost.js';
 import {
   rhythmConfig,
@@ -1114,6 +1133,10 @@ export class Game {
     this.audio = opts.audio || {};
     this.rhythmGrid = opts.rhythmGrid !== undefined ? !!opts.rhythmGrid : shouldUseRhythmGrid(opts.replay);
     this.rhythm = createRhythmState();
+    this.modifier = opts.modifier || (opts.replay && opts.replay.modifier) || null;
+    this.bankEnabled = opts.bankEnabled !== false;
+    this.closeCallOn = !!opts.closeCall;
+    this.pacingOn = opts.pacing !== false && !(opts.replay && opts.replay.pacing !== PACING_FLAG);
     this.onJudge = opts.onJudge || (() => {});
     this.onEnd = opts.onEnd || (() => {});
     this.onMiss = opts.onMiss || (() => {});
@@ -1182,9 +1205,12 @@ export class Game {
     this.distance = 0;
     this.score = 0;
     this.baseScore = 0; // v1.3.108 : score hors bonus Fever — sert au calcul des pièces
-    this.combo = 0;
-    this.bestCombo = 0;
-    this.stats = { perfects: 0, goods: 0, passables: 0, misses: 0, overtakes: 0, reactions: [], reactionsSigned: [], score: 0, baseScore: 0, lines: 0, feverTriggered: false } // v1.3.78 : dtMs signés (biais ±ms); // v1.3.35 : lignes résolues (paliers Survie ∞); v1.3.112 : Fever pour le Passe de Route
+    this.combo = modifierStartCombo(this.modifier);
+    this.bestCombo = this.combo;
+    this.bankMul = modifierBankMul(this.modifier);
+    this.closeMul = modifierCloseMul(this.modifier);
+    this.trafficMul = modifierTrafficMul(this.modifier);
+    this.stats = { perfects: 0, goods: 0, passables: 0, misses: 0, overtakes: 0, reactions: [], reactionsSigned: [], score: 0, baseScore: 0, lines: 0, feverTriggered: false, banks: 0, banked: 0, closeCalls: 0, modifier: this.modifier && this.modifier.id ? this.modifier.id : (typeof this.modifier === 'string' ? this.modifier : '') } // v1.3.78 : dtMs signés (biais ±ms); // v1.3.35 : lignes résolues (paliers Survie ∞); v1.3.112 : Fever pour le Passe de Route
     for (const p of this.popups) p.alive = false;
     for (const c of this.confetti) c.alive = false;
     for (const p of this.trailPool) p.alive = false;
@@ -1198,6 +1224,11 @@ export class Game {
     this.trailRibbonN = 0;
     this.trailTick = 0;
     resetFever(this.fever); // v1.3.108 : reset Fever à chaque run / retry / replay
+    this.fever.durationMs = FEVER_DURATION_MS + modifierFeverBonusMs(this.modifier);
+    if (!this.replayPlay) {
+      this.replay.pacing = PACING_FLAG;
+      this.replay.modifier = this.stats.modifier || '';
+    }
     resetRhythm(this.rhythm, { ...rcfg, offsetMs: this.access.audioOffsetMs || 0 });
     if (this.replay) this.replay.rhythm = this.rhythmGrid ? RHYTHM_REPLAY_FLAG : 0;
     this.shake = 0;
@@ -1228,7 +1259,7 @@ export class Game {
     this.autoStop = false;
     this.drops = this.dropPool;
     this.dropCount = 0;
-    this.maxMisses = this.training ? Infinity : maxMissesFor(this.mode); // v1.3.82 #1 : entraînement = vies infinies
+    this.maxMisses = this.training ? Infinity : maxMissesFor(this.mode) + modifierForgive(this.modifier); // v1.3.82 #1 : entraînement = vies infinies
     const mm = MODELS[this.skin.model] || MODELS.berline;
     this.frontAxleY = frontGuideY(this.wheelY, mm.bodyH);
     initScenery(this);
@@ -1433,6 +1464,7 @@ export class Game {
       // sting, vibration) — mais on ne déclenche JAMAIS l'écran de fin pendant le tutoriel.
       this.stats.misses++;
       this.combo = 0;
+      this.stats.atRisk = 0;
       applyFeverEvent(this.fever, 'miss');
       this.spawnPopup('RATÉ −1 ❤', ay - 70, 0.9, '#ff5c5c', false);
       if (!this.access.reduceAnims) this.bumpShake(4); // v1.3.80 #15 + v1.3.108 micro-shake
@@ -1443,7 +1475,10 @@ export class Game {
       return;
     }
     this.stats.misses++;
+    const lostBank = atRiskBonus(this.combo, { mul: this.bankMul, enabled: this.bankEnabled });
     this.combo = 0;
+    this.stats.atRisk = 0;
+    if (lostBank > 0) this.spawnPopup(`COMBO PERDU −${lostBank}`, ay - 108, 0.85, '#ff9f1c', false);
     applyFeverEvent(this.fever, 'miss');
     this.penaltyMs += 500; // v1.3.77 : raté = +0,5 s au chrono (mode unique, toujours)
     this.replay.taps.push({ a: axle, miss: 1, i: line && Number.isFinite(line._gi) ? line._gi : undefined, t: Math.round(this.time * 1000) }); // v1.3.79 : raté enregistré dans le replay
@@ -1777,7 +1812,8 @@ export class Game {
     const playerLeft = this.carXFrac < 0.6;
     const tune = piloteTune(this.level);
     if (this.tOncoming <= 0) {
-      this.tOncoming = 1.3 + this.rand() * 1.7;
+      const pace = this.pacingOn ? pacingIntensity(this.courseProgress()) * (this.trafficMul || 1) : 1;
+      this.tOncoming = pacedInterval(1.3 + this.rand() * 1.7, pace);
       // v1.3.76 : les voitures de face spawnent AUSSI quand le joueur est à gauche (c'est le danger
       // du dépassement manuel) — lead large = fenêtre d'action lisible (plus large en 11-13)
       if (this.oncoming.length < 4) {
@@ -1817,7 +1853,8 @@ export class Game {
     if (this.mode === 'pilote') {
       this.tSame -= dt;
       if (this.tSame <= 0) {
-        this.tSame = tune.sameSpawnMin + this.rand() * tune.sameSpawnVar;
+        const paceSame = this.pacingOn ? pacingIntensity(this.courseProgress()) * (this.trafficMul || 1) : 1;
+        this.tSame = pacedInterval(tune.sameSpawnMin + this.rand() * tune.sameSpawnVar, paceSame);
         // v1.3.76 / v1.3.105 : jamais 2 voitures d'affilée trop près — écart plus large en 11-13
         if (!this.sameDir.some((c) => c.p > this.distance - 400 && c.p < this.distance + tune.sameGap)) {
           this.sameDir.push({
@@ -1904,6 +1941,13 @@ export class Game {
       this.resumeWithContinue();
       return;
     }
+    if (tp.bank || tp.a === 'bank') {
+      const saved = this.replayPlay;
+      this.replayPlay = null;
+      this.bankCombo();
+      this.replayPlay = saved;
+      return;
+    }
     if (tp.miss) this.registerMiss(null, tp.a);
     else this.tap(tp.a, true);
   }
@@ -1934,17 +1978,24 @@ export class Game {
       this.laneTarget = ONCOMING_LANE;
       if (!this.replayPlay) this.replay.taps.push({ a: 'laneL', lane: 'left', t: Math.round(this.time * 1000) });
       this.stats.overtakes++;
-      const bonus = 50 + this.combo * 5;
+      let bonus = 50 + this.combo * 5;
+      const tight = this.closeCallOn && isCloseCallOvertake(target.grace);
+      if (tight) {
+        const extra = closeCallBonus({ mul: this.closeMul });
+        bonus += extra;
+        this.stats.closeCalls++;
+      }
       this.baseScore += bonus;
       this.score += bonus; // dépassement : pas de ×1.5 Fever (économie / score de ligne uniquement)
       this.stats.score = this.score;
       this.stats.baseScore = this.baseScore;
       // v1.3.103 : le dépassement donne des points et de la vitesse, sans gonfler le combo (réservé aux PARFAIT de ligne)
       if (this.speedrun) this.bonusSpeed = Math.min(this.bonusSpeed + 30, this.level.speed * 0.8);
-      this.spawnPopup(`DÉPASSEMENT +${bonus}`, this.wheelY - 120, 0.9, '#54f0ff', true);
-      if (!this.access.reduceAnims) this.bumpShake(3); // v1.3.80 #15
-      this.audio.perfect?.();
-      this.onJudge({ result: 'good', pts: bonus, combo: this.combo, score: this.score, overtake: true });
+      this.spawnPopup(tight ? `SERRÉ +${bonus}` : `DÉPASSEMENT +${bonus}`, this.wheelY - 120, 0.9, tight ? '#ff9f1c' : '#54f0ff', true);
+      if (!this.access.reduceAnims) this.bumpShake(tight ? 4 : 3); // v1.3.80 #15
+      if (tight) this.audio.closeCall?.() || this.audio.perfect?.();
+      else this.audio.perfect?.();
+      this.onJudge({ result: 'good', pts: bonus, combo: this.combo, score: this.score, overtake: true, closeCall: tight });
     }
   }
 
@@ -1992,6 +2043,34 @@ export class Game {
     this.paused = false;
     if (!this.replayPlay) this.replay.taps.push({ a: 'continue', cont: 1, t: Math.round(this.time * 1000) });
     this.onMiss(0);
+  }
+
+  courseProgress() {
+    const last = this.lines && this.lines.length ? this.lines[this.lines.length - 1].dist : 1;
+    return levelProgress01(this.distance, last, !!(this.level && this.level.endless));
+  }
+
+  bankCombo() {
+    if (this.replayPlay) return false;
+    if (!this.running || this.paused || this.tutHold) return false;
+    if (!canBankCombo(this.combo, this.bankEnabled)) return false;
+    const state = { combo: this.combo, score: this.score, banked: this.stats.banked || 0 };
+    const res = applyBank(state, { mul: this.bankMul, enabled: this.bankEnabled });
+    if (!res.ok) return false;
+    this.combo = 0;
+    this.score = res.score;
+    this.baseScore += res.bonus;
+    this.stats.score = this.score;
+    this.stats.baseScore = this.baseScore;
+    this.stats.banks = (this.stats.banks || 0) + 1;
+    this.stats.banked = state.banked;
+    this.stats.atRisk = 0;
+    this.replay.taps.push({ a: 'bank', bank: 1, t: Math.round(this.time * 1000) });
+    this.spawnPopup(`ENCAISSÉ +${res.bonus}`, this.wheelY - 120, 0.95, '#7ee081', true);
+    this.audio.coin?.() || this.audio.perfect?.();
+    this.haptic('good');
+    this.onJudge({ result: 'good', pts: res.bonus, combo: 0, score: this.score, bank: true, atRisk: 0 });
+    return true;
   }
 
   trailColor(i = 0) {
@@ -2164,10 +2243,18 @@ export class Game {
     applyFeverEvent(this.fever, result);
     pts = applyFeverScore(basePts, this.fever);
     if (feverMultiplier(this.fever) > 1) label = `${label} FEVER`;
-    this.baseScore += basePts;
+    let closeExtra = 0;
+    if (this.closeCallOn && result === 'perfect' && isCloseCallHit(dtMs, this.windows) && !(this.slowCause === 'traffic' && this.slow < 1)) {
+      closeExtra = closeCallBonus({ mul: this.closeMul });
+      pts += closeExtra;
+      this.stats.closeCalls++;
+      label = 'SERRÉ';
+    }
+    this.baseScore += basePts + closeExtra;
     this.score += pts;
     this.stats.score = this.score;
     this.stats.baseScore = this.baseScore;
+    this.stats.atRisk = atRiskBonus(this.combo, { mul: this.bankMul, enabled: this.bankEnabled });
     this.stats.reactions.push(Math.abs(dtMs));
     this.stats.reactionsSigned.push(dtMs);
     this.replay.taps.push({ a: axle, i: best._gi, dt: Math.round(dtMs * 10) / 10, t: Math.round(this.time * 1000), ...(pos ? { x: pos.x, y: pos.y } : {}) });
@@ -2196,11 +2283,12 @@ export class Game {
     if (result === 'perfect') this.haptic('perfect');
     else if (result === 'good') this.haptic('good');
     if (this.hasEffect('confetti') && result === 'perfect') this.spawnConfetti();
-    if (result === 'perfect') {
+    if (closeExtra > 0) this.audio.closeCall?.() || this.audio.perfect?.();
+    else if (result === 'perfect') {
       if (typeof this.audio.perfectCombo === 'function') this.audio.perfectCombo(this.combo);
       else this.audio.perfect?.();
     } else this.audio[result]?.();
-    this.onJudge({ result, pts, combo: this.combo, score: this.score, axle, type: best.type, lineDone: best.state === 'resolved', fever: this.fever.active, feverGauge: this.fever.gauge });
+    this.onJudge({ result, pts, combo: this.combo, score: this.score, axle, type: best.type, lineDone: best.state === 'resolved', fever: this.fever.active, feverGauge: this.fever.gauge, atRisk: this.stats.atRisk, closeCall: closeExtra > 0 });
     return true;
   }
 

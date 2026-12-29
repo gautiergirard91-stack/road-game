@@ -1,6 +1,6 @@
 # ✅ Assurance qualité
 
-> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.118** (`CACHE` `roadtap-v124`, `version.json` `1.3.118`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.118 restent décochées tant que la QA appareil n’a pas été faite.
+> **Note** : les checklists ci-dessous sont un *historique*. L'état courant du jeu est **v1.3.120** (`CACHE` `roadtap-v126`, `version.json` `1.3.120`). Chaque version ajoute sa checklist en bas du fichier ; ne pas modifier les anciennes. Les cases manuelles des versions 1.3.96 à 1.3.120 restent décochées tant que la QA appareil n’a pas été faite.
 
 ## Processus de test
 
@@ -1128,3 +1128,21 @@ Ouvrir une issue GitHub avec : comportement attendu / observé, appareil + navig
 - [ ] ▶ Jouer démarre une partie. Niveaux ouvre la grille. Plus n’a plus Garage ni Paramètres.
 - [ ] Animations réduites : aperçu fixe. Quitter la boutique arrête l’animation.
 - [ ] CI : sprint15 + audit.
+
+## v1.3.120 — Rétention : So Close, combo, mods, coffres, serré, retry, vagues
+
+- So Close : barre score / record perso en fin de course (masquée au premier run).
+- Encaisser le combo (≥ 10) via bouton dédié / touche B ; bonus perdu si raté avant.
+- 3 modificateurs avant campagne et Daily (Daily seedé par date) ; Passer = course classée.
+- Coffre de pièces occasionnel, jackpot rare, pity timer, jamais achetable.
+- Timing / dépassement SERRÉ : bonus lisible, les joueurs casual gardent PARFAIT.
+- Rejouer immédiat (R / Espace), animations de fin non bloquantes.
+- Vagues de trafic déterministes ; décors et musique inchangés.
+- SW `roadtap-v126`.
+- [ ] Fin de course sous le record : barre « xx % de ton record », « Si près ! » si ≥ 85 %.
+- [ ] Combo 10 : bouton Encaisser, HUD « À risque », raté = bonus perdu.
+- [ ] Avant une course campagne / Daily : 3 cartes + Passer. HUD affiche le bonus choisi.
+- [ ] Coffre en fin de course parfois ; reduced-motion = révélation instantanée.
+- [ ] PARFAIT très centré : popup SERRÉ.
+- [ ] Rejouer relance tout de suite, sans attendre le count-up.
+- [ ] CI : sprint16 + audit.

@@ -9,7 +9,7 @@ export const FEVER_GAIN_GOOD = 4;
 export const FEVER_DECAY_MISS = 18;
 
 export function createFever() {
-  return { gauge: 0, active: false, remainingMs: 0, justTriggered: false };
+  return { gauge: 0, active: false, remainingMs: 0, justTriggered: false, durationMs: FEVER_DURATION_MS };
 }
 
 export function resetFever(state) {
@@ -18,6 +18,7 @@ export function resetFever(state) {
   s.active = false;
   s.remainingMs = 0;
   s.justTriggered = false;
+  if (!Number.isFinite(s.durationMs) || s.durationMs <= 0) s.durationMs = FEVER_DURATION_MS;
   return s;
 }
 
@@ -47,7 +48,7 @@ export function applyFeverEvent(state, kind) {
   if (s.gauge >= FEVER_MAX) {
     s.gauge = FEVER_MAX;
     s.active = true;
-    s.remainingMs = FEVER_DURATION_MS;
+    s.remainingMs = Number.isFinite(s.durationMs) && s.durationMs > 0 ? s.durationMs : FEVER_DURATION_MS;
     s.justTriggered = true;
   }
   return s;
@@ -59,7 +60,8 @@ export function tickFever(state, dtMs) {
   if (!s.active) return s;
   const dt = Number.isFinite(dtMs) ? Math.max(0, dtMs) : 0;
   s.remainingMs = Math.max(0, s.remainingMs - dt);
-  s.gauge = clampGauge((s.remainingMs / FEVER_DURATION_MS) * FEVER_MAX);
+  const dur = Number.isFinite(s.durationMs) && s.durationMs > 0 ? s.durationMs : FEVER_DURATION_MS;
+  s.gauge = clampGauge((s.remainingMs / dur) * FEVER_MAX);
   if (s.remainingMs <= 0) {
     s.active = false;
     s.gauge = 0;

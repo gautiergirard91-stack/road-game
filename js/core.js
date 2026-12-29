@@ -47,7 +47,9 @@ export function maxPlausibleScore(level, stats) {
   const nLines = Math.max(authored, seen);
   const hits = endless ? Math.max(seen, 1) * 2 + 4 : Math.ceil(nLines * 1.45) * axleMul + 8;
   // v1.3.108 : le Mode Fever applique ×1.5 sur les hits scorés — le plafond honnête suit
-  return Math.round(hits * pointsFor('perfect', 40) * 1.5);
+  // v1.3.120 : marge encaissement de combo + timing serré (reste sous lines*1600 RTDB)
+  const extra = Math.round(nLines * 40);
+  return Math.round(hits * pointsFor('perfect', 40) * 1.5) + extra;
 }
 export function scoreIsPlausible(level, stats) {
   const score = Number(stats && stats.score);

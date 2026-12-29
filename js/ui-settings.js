@@ -30,6 +30,8 @@ export const ACCESS_OPTS = [
   { id: 'opt-vibrate', key: 'vibrate', set: (v) => { store.setVibrate(v); setHapticsEnabled(v); }, on: '📳 Vibrations haptiques activées', off: 'Vibrations haptiques désactivées' }, // v1.3.82 #7 / v1.3.115
   { id: 'opt-lefty', key: 'leftHanded', set: (v) => store.setLeftHanded(v), on: '🤚 Mode gaucher : zones et swipes inversés', off: 'Mode droitier (défaut)' }, // v1.3.82 #8
   { id: 'opt-training', key: 'training', set: (v) => store.setTraining(v), on: '🎓 Mode entraînement ON (vies infinies, vitesse réglable) — HORS classement', off: 'Mode entraînement OFF' }, // v1.3.82 #1
+  { id: 'opt-modsoff', key: 'modsOff', set: (v) => store.setModsOff(v), on: '🎲 Choix de modificateur désactivé', off: 'Choix de modificateur activé' },
+  { id: 'opt-bankoff', key: 'bankOff', set: (v) => store.setBankOff(v), on: '💰 Bouton Encaisser masqué', off: 'Bouton Encaisser visible dès combo 10' },
 ];
 export function syncAccessCheckboxes(prefix) {
   for (const o of ACCESS_OPTS) {

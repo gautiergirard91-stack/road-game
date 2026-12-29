@@ -1,6 +1,7 @@
 import { dayKey, weekKey, weeklyQuests, DEFAULT_KEYS, sanitizeKeys, bindKey } from './core.js';
 import { IAP_SKU_IDS, IAP_SKINS, TRAILS, findIapSku, findSkin, findTrail } from './data.js';
 import { emptyDailyState, sanitizeDailyState, recordDailyScore, completeDailyTrack, mergeDailyState, utcDayKey } from './daily.js';
+import { emptyChestState, sanitizeChestState } from './retention.js';
 import {
   emptySeasonProgress,
   sanitizeSeasonProgress,
@@ -88,6 +89,10 @@ const defaults = () => ({
   seasonBadge: '',
   seasonTitle: '',
   lastLevelId: 0, // v1.3.119 : dernier niveau de campagne lancé (▶ Jouer)
+  modsOff: false, // v1.3.120 : désactive le choix de modificateur avant course
+  bankOff: false, // v1.3.120 : masque le bouton Encaisser
+  chest: { pity: 0, opened: 0, lastCoins: 0, lastKind: '' }, // v1.3.120 : coffres de pièces (pity timer)
+  runIndex: 0, // v1.3.120 : tirage des 3 modificateurs campagne
 });
 
 let save;
@@ -128,6 +133,8 @@ function replayMap(v) {
         timeMs: num(r.timeMs, 0),
         hash: str(r.hash, ''),
         rhythm: r.rhythm === 1 || r.rhythm === true ? 1 : 0,
+        pacing: r.pacing === 1 || r.pacing === true ? 1 : 0,
+        modifier: typeof r.modifier === 'string' ? r.modifier.slice(0, 24) : '',
         taps: r.taps.slice(0, 10000).filter((t) => t && typeof t === 'object' && typeof t.t === 'number'),
       };
     }
@@ -278,6 +285,10 @@ function sanitize(s) {
   s.daily = sanitizeDailyState(s.daily); // v1.3.109
   s.season = sanitizeSeasonProgress(s.season); // v1.3.112
   s.seasonUnlocks = sanitizeSeasonUnlocks(s.seasonUnlocks);
+  s.modsOff = bool(s.modsOff);
+  s.bankOff = bool(s.bankOff);
+  s.chest = sanitizeChestState(s.chest || emptyChestState());
+  s.runIndex = Math.max(0, Math.floor(num(s.runIndex, 0)));
   return s;
 }
 
@@ -458,6 +469,8 @@ export function pushReplay(rep) { // ajoute en tête, garde 10 max
     comboMax: rep.comboMax | 0,
     dailyDate: typeof rep.dailyDate === 'string' ? rep.dailyDate : undefined,
     rhythm: rep.rhythm === 1 || rep.rhythm === true ? 1 : 0,
+    pacing: rep.pacing === 1 || rep.pacing === true ? 1 : 0,
+    modifier: typeof rep.modifier === 'string' ? rep.modifier.slice(0, 24) : '',
   };
   a.unshift(entry);
   while (a.length > 10) a.pop(); // v1.3.90 : 10 dernières parties max
@@ -790,6 +803,12 @@ export function setLineBeat(on) {
   save.lineBeat = Boolean(on);
   persist();
 }
+
+export function setModsOff(on) { save.modsOff = Boolean(on); persist(); }
+export function setBankOff(on) { save.bankOff = Boolean(on); persist(); }
+export function getChest() { return sanitizeChestState(save.chest); }
+export function setChest(next) { save.chest = sanitizeChestState(next); persist(); }
+export function bumpRunIndex() { save.runIndex = Math.max(0, Math.floor(Number(save.runIndex) || 0)) + 1; persist(); return save.runIndex; }
 
 export function setTrainingOfferSeen() {
   save.trainingOfferSeen = true;

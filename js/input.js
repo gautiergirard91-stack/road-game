@@ -180,6 +180,15 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.code === 'KeyP' && app.currentScreen === 'screen-game') togglePause();
   if (e.code === 'Escape' && app.currentScreen === 'screen-game') togglePause();
+  if (e.code === 'KeyB' && canPlay && app.game && !app.game.replayPlay) {
+    e.preventDefault();
+    app.game.bankCombo();
+  }
+  // v1.3.120 : retry instantané depuis l'écran de fin — R (déjà mappé) et Espace
+  if (app.currentScreen === 'screen-over' && app.currentLevel && e.code === 'Space') {
+    e.preventDefault();
+    startLevel(app.currentLevel);
+  }
 });
 
 window.addEventListener('resize', () => {
