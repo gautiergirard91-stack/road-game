@@ -10,6 +10,8 @@ import { validateScorePayload } from './anticheat.js';
 import { checkScoreRateLimit, clientIp } from './rate-limit.js';
 import { firebaseConfigured, writeVerifiedScore } from './firebase.js';
 import { verifyPlayPurchase } from './play-billing.js';
+import { verifyApplePurchase } from './apple-billing.js';
+import { revokeAppleToken } from './apple-revoke.js';
 
 export const SERVICE_NAME = 'roadtap-api';
 export const SERVICE_VERSION = '1.3.120';
@@ -98,7 +100,15 @@ async function route(request, env, ctx, deps, method, path) {
     return handleBilling(request, env, deps);
   }
 
-  if (path === '/health' || path === '/api/health' || path === '/api/score' || path === '/api/billing/verify') {
+  if (path === '/api/billing/verify-apple' && method === 'POST') {
+    return handleAppleBilling(request, env);
+  }
+
+  if (path === '/api/account/revoke-apple' && method === 'POST') {
+    return handleAppleRevoke(request, env, deps);
+  }
+
+  if (path === '/health' || path === '/api/health' || path === '/api/score' || path === '/api/billing/verify' || path === '/api/billing/verify-apple' || path === '/api/account/revoke-apple') {
     return json({ ok: false, reason: 'METHOD_NOT_ALLOWED' }, 405);
   }
 
@@ -154,6 +164,27 @@ async function handleScore(request, env, deps) {
 async function handleBilling(request, env, deps) {
   const payload = await readJsonBody(request);
   const result = await verifyPlayPurchase(env, payload, {
+    fetchImpl: deps.fetchImpl,
+    nowMs: deps.nowMs,
+  });
+  if (!result.ok) {
+    return json({ ok: false, reason: result.reason }, result.status || 400);
+  }
+  return json(result.value, result.status || 200);
+}
+
+async function handleAppleBilling(request, env) {
+  const payload = await readJsonBody(request);
+  const result = await verifyApplePurchase(env, payload);
+  if (!result.ok) {
+    return json({ ok: false, reason: result.reason }, result.status || 400);
+  }
+  return json(result.value, result.status || 200);
+}
+
+async function handleAppleRevoke(request, env, deps) {
+  const payload = await readJsonBody(request);
+  const result = await revokeAppleToken(env, payload, {
     fetchImpl: deps.fetchImpl,
     nowMs: deps.nowMs,
   });

@@ -71,7 +71,7 @@ for (const f of jsFiles) {
 // 4) fichiers référencés par index.html (script/link/manifest) existent
 for (const m of html.matchAll(/(?:src|href)="([^"#]+)"/g)) {
   const p = m[1];
-  if (p.startsWith('http') || p.startsWith('data:')) continue;
+  if (p.startsWith('http') || p.startsWith('data:') || p.startsWith('mailto:') || p.startsWith('tel:')) continue;
   if (!fs.existsSync(path.join(root, p))) { console.log(`❌ index.html référence un fichier absent: ${p}`); problems++; }
 }
 

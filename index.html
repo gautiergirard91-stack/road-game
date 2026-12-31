@@ -220,6 +220,15 @@
       <div class="picker-label">☁️ Compte &amp; Sauvegarde cloud</div>
       <div class="settings-info" id="set-account">Progression locale — connecte Google pour synchroniser.</div>
       <button class="btn secondary" id="btn-settings-account">☁️ Compte Google et pseudo</button>
+      <button class="btn secondary" id="btn-settings-restore">Restaurer les achats</button>
+      <button class="btn secondary" id="btn-delete-account">Supprimer mon compte</button>
+      <p class="card-sub">La suppression efface le compte, le cloud, les scores en ligne et les données locales. Confirmation obligatoire.</p>
+
+      <div class="picker-label">🛡 Modération</div>
+      <p class="settings-legal">
+        <a href="mailto:contact@roadtap.uk">Signaler un contenu : contact@roadtap.uk</a>
+      </p>
+      <div class="settings-info" id="set-blocked">Aucun joueur masqué.</div>
 
       <div class="picker-label">ℹ️ Infos &amp; Mentions légales</div>
       <div class="settings-info" id="set-version">v…</div>
@@ -516,7 +525,7 @@
     <div class="shop-page" data-cat="support">
       <h3 class="shop-section-title">💛 Soutenir &amp; Cosmétiques</h3>
       <div id="shop-supporter" class="supporter-badge hidden">★ Supporter</div>
-      <p id="iap-web-note" class="card-sub iap-note">Achats disponibles via l'app Google Play — toujours 100 % sans pub</p>
+      <p id="iap-web-note" class="card-sub iap-note">Achats disponibles via l'app Google Play ou l'app iOS — toujours 100 % sans pub</p>
       <div id="shop-support" class="cards"></div>
       <div class="trail-picker-wrap hidden">
         <p class="card-sub">Traînée derrière la voiture — « Aucune » par défaut.</p>
@@ -530,7 +539,7 @@
         <p class="card-sub">Titres de saison — affichage cosmétique uniquement.</p>
         <div id="shop-season-titles" class="trail-picker"></div>
       </div>
-      <button class="btn secondary" id="btn-restore-purchases">Restaurer mes achats</button>
+      <button class="btn secondary" id="btn-restore-purchases">Restaurer les achats</button>
     </div>
   </section>
 
@@ -611,10 +620,32 @@
     </div>
   </div>
 
+  <div id="delete-account-modal" class="screen overlay hidden">
+    <div class="panel">
+      <h2>Supprimer mon compte</h2>
+      <p class="overlay-sub">Cette action est définitive : compte, sauvegarde cloud, scores, amis et données locales. Tape <b>SUPPRIMER</b> pour confirmer.</p>
+      <input id="delete-account-input" maxlength="16" placeholder="SUPPRIMER" autocomplete="off">
+      <button class="btn big" id="btn-delete-account-confirm">Supprimer définitivement</button>
+      <button class="btn secondary" id="btn-delete-account-cancel">Annuler</button>
+    </div>
+  </div>
+
+  <div id="report-modal" class="screen overlay hidden">
+    <div class="panel">
+      <h2>Signaler ce joueur</h2>
+      <p class="overlay-sub" id="report-modal-sub">Le signalement est envoyé à la modération.</p>
+      <input id="report-reason" maxlength="120" placeholder="Motif (optionnel)" autocomplete="off">
+      <button class="btn big" id="btn-report-send">Envoyer le signalement</button>
+      <button class="btn secondary" id="btn-report-cancel">Annuler</button>
+      <p class="card-sub">Contact : <a href="mailto:contact@roadtap.uk">contact@roadtap.uk</a></p>
+    </div>
+  </div>
+
   <div id="pseudo-modal" class="screen overlay hidden">
     <div class="panel">
       <h2>✏️ Ton pseudo</h2>
       <button class="btn secondary hidden" id="btn-google-popup">🔑 Connexion Google</button>
+      <button class="btn secondary hidden" id="btn-apple-signin"> Connexion Apple</button>
       <p id="google-status" class="card-sub"></p>
       <button class="btn secondary hidden" id="btn-google-out">🔓 Se délier du compte Google</button>
       <input id="pseudo-input" maxlength="16" placeholder="Ex. Speedy" autocomplete="off">

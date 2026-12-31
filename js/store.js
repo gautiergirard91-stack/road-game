@@ -1,5 +1,6 @@
 import { dayKey, weekKey, weeklyQuests, DEFAULT_KEYS, sanitizeKeys, bindKey } from './core.js';
 import { IAP_SKU_IDS, IAP_SKINS, TRAILS, findIapSku, findSkin, findTrail } from './data.js';
+import { validatePseudo } from './moderation.js';
 import { emptyDailyState, sanitizeDailyState, recordDailyScore, completeDailyTrack, mergeDailyState, utcDayKey } from './daily.js';
 import { emptyChestState, sanitizeChestState } from './retention.js';
 import {
@@ -71,6 +72,8 @@ const defaults = () => ({
   uid: '',
   googleEmail: '',
   googleRefresh: '',
+  appleAuthToken: '',
+  authProvider: '',
   friends: [], // v1.3.36 : pseudos des amis pour le classement « amis » (voir core.filterFriendsByPseudo)
   deletedFriends: [], // v1.3.75 : tombstones — pseudos d'amis SUPPRIMÉS (ne doivent pas revenir via le cloud)
   friendRequestsOut: {}, // v1.3.86 : demandes d'amis envoyées — { toUid: { pseudo, date } } (statut relu côté serveur)
@@ -233,6 +236,8 @@ function sanitize(s) {
     s.lastLevelId = n >= 1 && n <= 15 ? n : 0;
   }
   s.pseudo = str(s.pseudo).slice(0, 16);
+  s.appleAuthToken = str(s.appleAuthToken);
+  s.authProvider = str(s.authProvider);
   s.leaderboardOptIn = bool(s.leaderboardOptIn);
   s.sound = bool(s.sound, true);
   s.music = bool(s.music, true);
@@ -749,8 +754,17 @@ export function setLessonDone(kind) {
 }
 
 export function setPseudo(p) {
-  save.pseudo = str(p).slice(0, 16); // v1.3.27 : toujours une string sûre, même en session
+  const raw = str(p).slice(0, 16); // v1.3.27 : toujours une string sûre, même en session
+  if (!raw) {
+    save.pseudo = '';
+    persist();
+    return true;
+  }
+  const v = validatePseudo(raw);
+  if (!v.ok) return false;
+  save.pseudo = v.pseudo;
   persist();
+  return true;
 }
 
 export function setLeaderboardOptIn(on) {
@@ -920,10 +934,12 @@ export function finishDailyTrack(score) {
 }
 
 // --- compte Google (uid) : la sauvegarde cloud est keyed par uid quand lié ---
-export function setGoogleAccount(uid, email, refreshToken) {
+export function setGoogleAccount(uid, email, refreshToken, extra = {}) {
   save.uid = uid || '';
   save.googleEmail = email || '';
   if (refreshToken) save.googleRefresh = refreshToken;
+  if (extra && extra.appleAuthToken) save.appleAuthToken = extra.appleAuthToken;
+  if (extra && extra.provider) save.authProvider = extra.provider;
   persist();
 }
 
@@ -931,6 +947,8 @@ export function clearGoogleAccount() {
   save.uid = '';
   save.googleEmail = '';
   save.googleRefresh = '';
+  save.appleAuthToken = '';
+  save.authProvider = '';
   persist();
 }
 

@@ -105,7 +105,18 @@ Le jeu reste un site ; un AAB TWA l’ouvre en plein écran. Compte Play Console
 
 Dépôt déjà en place : `CNAME` = `roadtap.uk`, `.nojekyll`, Pages sur `main` / racine, DNS Cloudflare CNAME `@` → `gautiergirard91-stack.github.io` en **DNS only**. `.well-known/assetlinks.json` et la copie racine `assetlinks.json` utilisent `uk.roadtap.game`. Seule l’URL `https://roadtap.uk/.well-known/assetlinks.json` sert à la TWA. L’empreinte SHA-256 est encore `REMPLACER_PAR_L_EMPREINTE_SHA256_DE_LA_CLE_DE_SIGNATURE` — à remplacer avec la clé Play, jamais une valeur inventée.
 
-Projet TWA prêt : `android/` (Bubblewrap, package `uk.roadtap.game`). Guide pas à pas (keystore, AAB local ou GitHub Actions, Play Console, SHA-256, tests sans téléphone) : [`android/RELEASE_PLAY_STORE.md`](android/RELEASE_PLAY_STORE.md). Fiche store : `https://roadtap.uk/privacy.html` + `cgu.html` + `mentions-legales.html`, pas de pub, pas d’achat in-app. Contact public : `contact@roadtap.uk`. Éditeur anonyme LCEN (`docs/LEGAL.md`).
+Projet TWA prêt : `android/` (Bubblewrap, package `uk.roadtap.game`). Guide pas à pas (keystore, AAB local ou GitHub Actions, Play Console, SHA-256, tests sans téléphone) : [`android/RELEASE_PLAY_STORE.md`](android/RELEASE_PLAY_STORE.md). Fiche store : `https://roadtap.uk/privacy.html` + `cgu.html` + `mentions-legales.html`, pas de pub. Contact public : `contact@roadtap.uk`. Éditeur anonyme LCEN (`docs/LEGAL.md`).
+
+## 🍎 App Store (iOS / Capacitor)
+
+Coque native iOS dans `ios/` (Capacitor 8, bundle `uk.roadtap.game`). Le site GitHub Pages **ne build rien** : `package.json` sert uniquement à assembler `www/` (gitignoré) pour Xcode. Guide pas à pas (compte Apple, IAP, Firebase iOS, App Attest, Sign in with Apple, TestFlight) : [`ios/RELEASE_APP_STORE.md`](ios/RELEASE_APP_STORE.md). Notes de review : [`ios/REVIEW_NOTES.md`](ios/REVIEW_NOTES.md).
+
+Firebase iOS (à faire dans la console, **ne pas commiter** `GoogleService-Info.plist`) :
+
+1. Ajouter une app iOS `uk.roadtap.game`, télécharger `GoogleService-Info.plist` → `ios/App/App/` (gitignoré).
+2. App Check → enregistrer l’app iOS avec **App Attest** (DeviceCheck en repli, debug token pour le simulateur).
+3. Authentication → activer **Apple** (Services ID, Team ID, Key ID, clé `.p8`) en plus de Google.
+4. Republier `database.rules.json` après validation (suppression de compte + signalements).
 
 Mises à jour web : bumper `VERSION` (`js/config.js`), `CACHE` (`sw.js`, `roadtap-vN` +1) et `version.json`, puis pousser. Rebuild TWA seulement si manifest/domaine change.
 

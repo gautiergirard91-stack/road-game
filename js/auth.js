@@ -1,6 +1,8 @@
 // Connexion "Google" sans SDK Firebase : Google Identity Services (bouton officiel)
 // + API REST Firebase (identitytoolkit / securetoken). Zéro dépendance ajoutée.
 import { FIREBASE_WEB_API_KEY, FIREBASE_OAUTH_CLIENT_ID, FIREBASE_PROJECT_ID, FIREBASE_AUTH_DOMAIN, FIREBASE_APP_ID } from './config.js';
+import { authBackend, isNativeIOS } from './platform.js';
+import { nativePlugin } from './native-bridge.js';
 
 let memIdToken = null; // jeton Firebase en mémoire (jamais persisté en clair côté cloud)
 
@@ -112,11 +114,126 @@ export async function signInWithPopupGoogle() {
   const cred = await authMod.signInWithPopup(auth, new authMod.GoogleAuthProvider());
   const user = cred.user;
   const idToken = await user.getIdToken();
+  return sessionFromUser(user, idToken);
+}
+
+async function loadFirebaseAuth() {
+  const appMod = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js');
+  const authMod = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js');
+  if (!fbApp) {
+    fbApp = appMod.getApps && appMod.getApps().length
+      ? appMod.getApp()
+      : appMod.initializeApp({
+        apiKey: FIREBASE_WEB_API_KEY,
+        appId: FIREBASE_APP_ID || undefined,
+        authDomain: FIREBASE_AUTH_DOMAIN,
+        projectId: FIREBASE_PROJECT_ID,
+      });
+  }
+  const auth = authMod.getAuth(fbApp);
+  try {
+    await authMod.setPersistence(auth, authMod.browserLocalPersistence);
+  } catch {
+    /* persistance best-effort */
+  }
+  return { authMod, auth };
+}
+
+function sessionFromUser(user, idToken, extra = {}) {
   return {
     uid: user.uid,
     idToken,
     refreshToken: user.refreshToken || '',
     email: user.email || '',
     displayName: user.displayName || '',
+    provider: extra.provider || 'google',
+    appleAuthToken: extra.appleAuthToken || '',
   };
+}
+
+async function signInJsWithCredential(credential, extra) {
+  const { authMod, auth } = await loadFirebaseAuth();
+  const cred = await authMod.signInWithCredential(auth, credential);
+  const user = cred.user;
+  const idToken = await user.getIdToken();
+  return sessionFromUser(user, idToken, extra);
+}
+
+async function nativeGoogleSignIn() {
+  const plugin = nativePlugin('FirebaseAuthentication');
+  if (!plugin || typeof plugin.signInWithGoogle !== 'function') {
+    throw new Error('Plugin FirebaseAuthentication indisponible');
+  }
+  const result = await plugin.signInWithGoogle({ skipNativeAuth: true });
+  const idToken = result && result.credential && result.credential.idToken;
+  if (!idToken) throw new Error('Jeton Google natif manquant');
+  const { authMod } = await loadFirebaseAuth();
+  const credential = authMod.GoogleAuthProvider.credential(idToken);
+  return signInJsWithCredential(credential, { provider: 'google' });
+}
+
+async function nativeAppleSignIn() {
+  const plugin = nativePlugin('FirebaseAuthentication');
+  if (!plugin || typeof plugin.signInWithApple !== 'function') {
+    throw new Error('Plugin FirebaseAuthentication indisponible');
+  }
+  const result = await plugin.signInWithApple({ skipNativeAuth: true });
+  const idToken = result && result.credential && result.credential.idToken;
+  const nonce = result && result.credential && result.credential.nonce;
+  if (!idToken) throw new Error('Jeton Apple natif manquant');
+  const { authMod } = await loadFirebaseAuth();
+  const provider = new authMod.OAuthProvider('apple.com');
+  const credential = provider.credential({ idToken, rawNonce: nonce });
+  const appleAuthToken = (result.credential && (result.credential.accessToken || result.credential.authorizationCode)) || '';
+  return signInJsWithCredential(credential, { provider: 'apple', appleAuthToken });
+}
+
+export async function signInGoogle() {
+  if (authBackend() === 'native') return nativeGoogleSignIn();
+  return signInWithPopupGoogle();
+}
+
+export async function signInApple() {
+  if (!isNativeIOS()) throw new Error('Sign in with Apple est réservé à l’app iOS');
+  return nativeAppleSignIn();
+}
+
+export function getAuthBackend() {
+  return authBackend();
+}
+
+export async function deleteFirebaseUser() {
+  const { auth } = await loadFirebaseAuth();
+  const user = auth.currentUser;
+  if (!user) {
+    const token = getAuthToken();
+    if (!token) return false;
+    const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${FIREBASE_WEB_API_KEY}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken: token }),
+    });
+    if (!res.ok) {
+      let msg = `HTTP ${res.status}`;
+      try {
+        const e = await res.json();
+        if (e && e.error && e.error.message) msg = e.error.message;
+      } catch { /* ignore */ }
+      const err = new Error(msg);
+      err.code = msg.includes('CREDENTIAL_TOO_OLD') || msg.includes('TOKEN_EXPIRED') ? 'auth/requires-recent-login' : msg;
+      throw err;
+    }
+    return true;
+  }
+  await user.delete();
+  return true;
+}
+
+export async function reauthenticateCurrentUser() {
+  if (isNativeIOS()) {
+    const provider = (typeof window !== 'undefined' && window.__ROADTAP_LAST_PROVIDER__) || 'google';
+    if (provider === 'apple') return nativeAppleSignIn();
+    return nativeGoogleSignIn();
+  }
+  return signInWithPopupGoogle();
 }

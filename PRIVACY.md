@@ -33,9 +33,12 @@ L’onglet **👥 Amis** envoie des **demandes** (`/friendRequests/<uidDestinata
 ## Tes droits (RGPD)
 
 - **Accès / rectification** : change ton pseudo dans le jeu ; tes scores sont visibles publiquement dans le classement.
-- **Suppression** : vide les données du navigateur pour la sauvegarde locale ; pour `players/<uid>` et les entrées de classement, écris à [contact@roadtap.uk](mailto:contact@roadtap.uk) ou ouvre une issue sur le dépôt GitHub (suppression sous 30 jours). Désinstaller l’app ne supprime pas les données serveur.
+- **Suppression** : dans ⚙️ Paramètres → **Supprimer mon compte** (confirmation `SUPPRIMER`). Cela efface le compte Firebase, `players/<uid>`, les scores / défis / demandes d’amis liés à l’uid, et les données locales. Tu peux aussi écrire à [contact@roadtap.uk](mailto:contact@roadtap.uk). Désinstaller l’app seule ne supprime pas les données serveur.
 - **Aucune publicité** (pas de bannière, pas de rewarded). Aucun traceur publicitaire, aucune vente de données. Monétisation 100 % cosmétique, jamais pay-to-win.
-- **Achats Google Play** (app Android uniquement) : Google traite le paiement. Le jeu reçoit un jeton d’achat et l’identifiant produit (`supporter_pack`, `pack_trails_neon`, `pack_collector_cars`) pour débloquer des cosmétiques. Ces droits (`iapSkus`) restent dans la sauvegarde locale et, si tu es connecté, dans `players/<uid>`.
+- **Achats Google Play** (app Android) : Google traite le paiement. Le jeu reçoit un jeton d’achat et l’identifiant produit (`supporter_pack`, `pack_trails_neon`, `pack_collector_cars`) pour débloquer des cosmétiques.
+- **Achats App Store** (app iOS) : Apple traite le paiement StoreKit. Mêmes 3 product IDs. **Restaurer les achats** est disponible dans la Boutique et les Paramètres.
+- **Connexion Apple** (iOS, Guideline 4.8) : Sign in with Apple peut être proposé à côté de Google. Les droits d’achat (`iapSkus`) restent dans la sauvegarde locale et, si tu es connecté, dans `players/<uid>`.
+- **Modération** : les pseudos sont filtrés. Tu peux **Signaler** ou **Masquer** un joueur depuis le classement. Contact : [contact@roadtap.uk](mailto:contact@roadtap.uk).
 - **Replays** : les 10 dernières parties restent sur l'appareil (`roadtap_replays_v1`), sauf téléchargement volontaire du `.json`. Un lien de replay (`?replay=`) contient le pseudo, le score et les taps dans l’URL ; rien n’est envoyé à nos serveurs.
 
 Les conditions d’utilisation sont dans [cgu.html](https://roadtap.uk/cgu.html). Les mentions légales (éditeur anonyme LCEN, hébergement) sont dans [mentions-legales.html](https://roadtap.uk/mentions-legales.html).

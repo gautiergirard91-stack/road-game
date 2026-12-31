@@ -1,0 +1,30 @@
+{
+  "name": "road-tap-racer",
+  "version": "1.3.120",
+  "private": true,
+  "description": "Road Tap Racer — PWA vanilla + coque iOS Capacitor (GitHub Pages sert la racine, sans bundler)",
+  "type": "module",
+  "scripts": {
+    "copy:web": "node tools/copy-web.mjs",
+    "cap:sync": "npm run copy:web && npx cap sync ios",
+    "cap:ios": "npm run cap:sync",
+    "assets:ios": "node tools/make-ios-assets.mjs",
+    "test:ios": "node tests/ios.test.mjs"
+  },
+  "dependencies": {
+    "@capacitor-firebase/app-check": "^8.7.0",
+    "@capacitor-firebase/authentication": "^8.7.0",
+    "@capacitor/app": "^8.1.3",
+    "@capacitor/core": "^8.7.2",
+    "@capacitor/ios": "^8.7.2",
+    "@capacitor/splash-screen": "^8.0.3",
+    "@capacitor/status-bar": "^8.0.6",
+    "capacitor-game-connect-8": "^8.0.0",
+    "capacitor-plugin-cdv-purchase": "^13.20.1"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.7.2",
+    "sharp": "^0.34.5"
+  }
+}

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  PLACEHOLDER — NE PAS utiliser tel quel.
+  1. Firebase console → Paramètres du projet → Ajouter une app iOS (bundle uk.roadtap.game)
+  2. Télécharger GoogleService-Info.plist
+  3. Le placer ici sous le nom GoogleService-Info.plist (gitignoré, jamais commité)
+  4. Copier REVERSED_CLIENT_ID dans le réglage Xcode GOOGLE_REVERSED_CLIENT_ID
+-->
+<plist version="1.0">
+<dict>
+	<key>BUNDLE_ID</key>
+	<string>uk.roadtap.game</string>
+	<key>PROJECT_ID</key>
+	<string>realtime-database-5fd49</string>
+	<key>GOOGLE_APP_ID</key>
+	<string>REMPLACER_PAR_L_APP_ID_IOS</string>
+</dict>
+</plist>

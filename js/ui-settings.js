@@ -17,6 +17,8 @@ import { VERSION } from './config.js';
 import { show, updateSoundBtn, updateMusicBtn, pingServer } from './ui-progress.js';
 import { startLevel } from './session.js';
 import { levelLabel } from './ui-leaderboard.js';
+import { deleteAccount } from './account.js';
+import { blockedIds } from './moderation.js';
 
 export const ACCESS_OPTS = [
   { id: 'opt-widewindows', key: 'wideWindows', set: (v) => store.setWideWindows(v), on: 'Fenêtres de timing élargies (accessibilité)', off: 'Fenêtres de timing standard' },
@@ -328,6 +330,11 @@ export function renderSettings() {
       : 'Progression locale — connecte Google pour synchroniser.';
   }
   updateServerStatus();
+  const blocked = $('#set-blocked');
+  if (blocked) {
+    const n = blockedIds().length;
+    blocked.textContent = n ? `${n} joueur${n > 1 ? 's' : ''} masqué${n > 1 ? 's' : ''} sur cet appareil.` : 'Aucun joueur masqué.';
+  }
 }
 
 // v1.3.58 : texte explicite de la CAUSE quand le serveur semble « injoignable »
@@ -445,6 +452,48 @@ on('btn-set-music', 'click', () => {
 on('btn-set-refresh', 'click', () => {
   sfx.click();
   updateServerStatus();
+});
+on('btn-delete-account', 'click', () => {
+  sfx.click();
+  const modal = $('#delete-account-modal');
+  const inp = $('#delete-account-input');
+  if (inp) inp.value = '';
+  if (modal) {
+    modal.classList.remove('hidden');
+    modal.classList.add('active');
+  }
+});
+on('btn-delete-account-cancel', 'click', () => {
+  sfx.click();
+  const modal = $('#delete-account-modal');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('active');
+  }
+});
+on('btn-delete-account-confirm', 'click', async () => {
+  sfx.click();
+  const inp = $('#delete-account-input');
+  const res = await deleteAccount({ confirmText: inp && inp.value });
+  if (!res.ok && res.reason === 'confirm') {
+    toast('Tape SUPPRIMER pour confirmer');
+    return;
+  }
+  if (!res.ok && res.reason === 'reauth') {
+    toast('Reconnecte-toi puis réessaie la suppression (sécurité Firebase)');
+    return;
+  }
+  if (!res.ok) {
+    toast('Suppression impossible pour le moment');
+    return;
+  }
+  const modal = $('#delete-account-modal');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('active');
+  }
+  toast('Compte et données locales supprimés');
+  location.reload();
 });
 for (const [btnId, action] of [['btn-key-front', 'front'], ['btn-key-rear', 'rear'], ['btn-key-swipe', 'swipe'], ['btn-key-retry', 'retry']]) { // v1.3.49 : retry
   on(btnId, 'click', () => {

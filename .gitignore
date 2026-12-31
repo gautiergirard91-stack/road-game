@@ -11,3 +11,23 @@ android/.idea/
 *.keystore
 *.aab
 *.apk
+
+# Capacitor / iOS — dépendances, web assemblé, secrets Apple
+node_modules/
+www/
+ios/App/Pods/
+ios/App/public/
+ios/App/App/public/
+ios/capacitor-cordova-ios-plugins/
+ios/App/App/GoogleService-Info.plist
+ios/App/App/GoogleService-Info.plist.bak
+*.p12
+*.mobileprovision
+*.p8
+*.cer
+DerivedData/
+ios/App/build/
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots
+fastlane/test_output

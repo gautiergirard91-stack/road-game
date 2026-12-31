@@ -25,6 +25,8 @@ jobs:
         run: node tests/auth.test.mjs
       - name: Test App Check (header X-Firebase-AppCheck sur RTDB uniquement)
         run: node tests/appcheck.test.mjs
+      - name: Test iOS (plateforme, StoreKit, moderation, suppression de compte)
+        run: node tests/ios.test.mjs
       - name: Sprint 1 (économie, Pilote, Sans repère, Paramètres)
         run: node tests/sprint1.test.mjs
       - name: Sprint 2 (replays partageables, décor, easter eggs)
@@ -61,3 +63,9 @@ jobs:
         run: npm test --prefix worker
       - name: Audit statique (IDs HTML↔JS, imports↔exports, assets SW, manifest)
         run: node tools/audit.mjs
+      - name: Valider la config Capacitor iOS (sans Xcode)
+        run: |
+          npm ci
+          npm run copy:web
+          node -e "const c=require('./capacitor.config.json'); if(c.appId!=='uk.roadtap.game'||c.webDir!=='www') process.exit(1)"
+          npx cap sync ios || npx cap copy ios

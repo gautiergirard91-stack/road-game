@@ -23,6 +23,7 @@ import { Tutorial } from './tutorial.js';
 import * as leaderboard from './leaderboard.js';
 import * as cloudsave from './cloudsave.js';
 import { restoreGoogleSession, setAuthToken, getAuthToken, signOutGoogle, isGoogleAuthConfigured, signInWithPopupGoogle } from './auth.js';
+import { submitGameCenterScore } from './gamecenter.js';
 import { initAppCheck, installAppCheckFetch, appCheckDebug, warmAppCheck } from './appcheck.js';
 import { logEvent } from './analytics.js';
 import { VERSION } from './config.js';
@@ -665,6 +666,7 @@ export async function onGameEnd(stats, level) {
       .catch(() => {});
     // v1.3.81 #25 : le score est aussi envoyé à la saison hebdomadaire (reset lundi, weekKey)
     leaderboard.submitSeason(weekKey(), { pseudo: app.save.pseudo, uid: app.save.uid || '', score: stats.score, level: level.name, levelId: level.id, mode: app.save.difficulty, date: Date.now(), lines: linesCount }, getAuthToken()).catch(() => {});
+    submitGameCenterScore(stats.score, app.save.difficulty).catch(() => {});
   }
   // v1.3.68 : si le résultat n'est PAS envoyé au classement en ligne, on dit POURQUOI (sinon « mon score n'apparaît pas »)
   if (!isReplay && usedContinue) toast('Continuer utilisé : score hors classement, défi du jour non validé. Le chrono compte les +2 s.');

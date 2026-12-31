@@ -18,6 +18,7 @@ import { openLevel, startLevel, startTutorial } from './session.js';
 import { registerPreview, clearPreviews } from './ui-shop.js';
 import { updateSeasonBanner } from './ui-season.js';
 import { levelLabel } from './ui-leaderboard.js';
+import { unlockGameCenterAchievements } from './gamecenter.js';
 
 export const MODEL_LABEL = { berline: 'Berline', sport: 'Sport', citadine: 'Citadine', suv: '4x4', f1: 'Formule 1', camion: 'Camion', van: 'Fourgon', decapotable: 'Décapotable', kart: 'Kart', limo: 'Limousine', '2cv': '2CV', monster: 'Monster truck', supercar: 'Supercar' };
 
@@ -79,6 +80,7 @@ export function checkAchievements(stats, level) {
     }
     for (const [key, n] of Object.entries(byCur)) parts.push(`+${n} ${cur(key).icon}`);
     toast(`🏅 Succès débloqué${newly.length > 1 ? 's' : ''} : ${newly.map((a) => a.name).join(', ')} (${parts.join(', ')})`);
+    unlockGameCenterAchievements(newly.map((a) => a.id)).catch(() => {});
   }
 }
 
