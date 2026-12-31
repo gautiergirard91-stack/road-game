@@ -1146,3 +1146,13 @@ Ouvrir une issue GitHub avec : comportement attendu / observé, appareil + navig
 - [ ] PARFAIT très centré : popup SERRÉ.
 - [ ] Rejouer relance tout de suite, sans attendre le count-up.
 - [ ] CI : sprint16 + audit.
+
+## iOS App Store (branche Capacitor, VERSION web inchangée 1.3.120)
+
+- Coque Capacitor iOS, StoreKit, Sign in with Apple, App Attest, Game Center optionnel.
+- Suppression de compte, restauration des achats, filtre pseudo + Signaler / Masquer.
+- SW `roadtap-v126` inchangé (VERSION web **non** bumpée) ; les nouveaux modules JS sont listés dans ASSETS.
+- [ ] PWA web : popup Google, SW, boutique hors TWA inchangés.
+- [ ] TWA Android : Play Billing Digital Goods inchangé.
+- [ ] iOS : Restaurer les achats (Boutique + Paramètres), Supprimer mon compte, Connexion Apple.
+- [ ] CI : `tests/ios.test.mjs` + worker Apple stubs + audit + `cap sync` / config.

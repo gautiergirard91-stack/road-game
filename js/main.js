@@ -21,6 +21,9 @@ import { renderSettings, syncAccessCheckboxes, wireAccessCheckboxes, openTimingH
 import { noteRestoredPseudo, updatePseudoSaveState, updateGoogleStatus } from './ui-auth.js';
 import { renderReplays } from './replays-ui.js';
 import { checkServerVersion } from './pwa.js';
+import { shouldRegisterServiceWorker, isNativeIOS } from './platform.js';
+import { initGameCenter } from './gamecenter.js';
+import { unlockAudio } from './audio.js';
 import { bootSharedReplay } from './replay-share.js';
 import './input.js';
 import './ui-settings.js';
@@ -298,6 +301,10 @@ on('btn-restore-purchases', 'click', async () => {
   sfx.click();
   await restorePurchasesFromUi();
 });
+on('btn-settings-restore', 'click', async () => {
+  sfx.click();
+  await restorePurchasesFromUi();
+});
 
 on('btn-pause', 'click', () => togglePause());
 on('btn-resume', 'click', () => togglePause(false));
@@ -426,9 +433,24 @@ app.rafId = requestAnimationFrame(loop);
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
+    if (!shouldRegisterServiceWorker()) {
+      navigator.serviceWorker.getRegistrations()
+        .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+        .catch(() => {});
+      return;
+    }
     navigator.serviceWorker.register('sw.js').catch(() => {});
   });
 }
+
+// WKWebView iOS : déverrouiller WebAudio au premier geste (capture).
+if (isNativeIOS()) {
+  const unlockOnce = () => { try { unlockAudio(); } catch { /* ignore */ } };
+  window.addEventListener('touchstart', unlockOnce, { once: true, passive: true, capture: true });
+  window.addEventListener('pointerdown', unlockOnce, { once: true, passive: true, capture: true });
+}
+
+initGameCenter().catch(() => { /* Game Center optionnel, jamais bloquant */ });
 
 applySeasonIcon();
 refreshCoins();

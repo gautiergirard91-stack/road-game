@@ -3,6 +3,9 @@
 export const PROD_ORIGINS = Object.freeze([
   'https://roadtap.uk',
   'https://www.roadtap.uk',
+  'https://localhost',
+  'capacitor://localhost',
+  'ionic://localhost',
 ]);
 
 const LOCAL_ORIGIN_RE = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;

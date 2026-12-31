@@ -5,6 +5,8 @@
 // Dégradé gracieux : si App Check est indisponible (hors ligne, gstatic bloqué, pas de clé),
 // on n'ajoute aucun header — les appels passent tant que l'enforce n'est pas activé côté console.
 import { FIREBASE_WEB_API_KEY, FIREBASE_PROJECT_ID, FIREBASE_AUTH_DOMAIN, FIREBASE_APP_CHECK_SITE_KEY, FIREBASE_APP_ID } from './config.js';
+import { appCheckBackend } from './platform.js';
+import { nativePlugin } from './native-bridge.js';
 
 const FB_MOD = 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 const AC_MOD = 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check.js';
@@ -46,6 +48,29 @@ export async function initAppCheck() {
       const app = appMod.getApps().length
         ? appMod.getApp()
         : appMod.initializeApp({ apiKey: FIREBASE_WEB_API_KEY, appId: FIREBASE_APP_ID, authDomain: FIREBASE_AUTH_DOMAIN, projectId: FIREBASE_PROJECT_ID });
+      if (appCheckBackend() === 'appattest') {
+        const native = nativePlugin('FirebaseAppCheck');
+        if (!native) throw new Error('Plugin FirebaseAppCheck indisponible');
+        const debug = Boolean(typeof window !== 'undefined' && (window.__ROADTAP_APPCHECK_DEBUG__ || /simulator|TestFlight/i.test(navigator.userAgent || '')));
+        await native.initialize({
+          debugToken: debug,
+          isTokenAutoRefreshEnabled: true,
+        });
+        const provider = new acMod.CustomProvider({
+          getToken: async () => {
+            const res = await native.getToken({ forceRefresh: false });
+            const token = res && res.token;
+            const expireTimeMillis = (res && (res.expireTimeMillis || res.expirationTimeMillis))
+              || (Date.now() + 55 * 60 * 1000);
+            return { token, expireTimeMillis };
+          },
+        });
+        appCheckInstance = acMod.initializeAppCheck(app, {
+          provider,
+          isTokenAutoRefreshEnabled: true,
+        });
+        return appCheckInstance;
+      }
       appCheckInstance = acMod.initializeAppCheck(app, {
         // v1.3.34 : reCAPTCHA ENTERPRISE (Fraud Defense) — l'onboarding v3 est déprécié par Firebase
         provider: new acMod.ReCaptchaEnterpriseProvider(FIREBASE_APP_CHECK_SITE_KEY), // site key Enterprise, publique

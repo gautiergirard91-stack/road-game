@@ -13,6 +13,9 @@ import { initAppCheck, installAppCheckFetch, appCheckDebug, warmAppCheck } from 
 import { logEvent } from './analytics.js';
 import { VERSION } from './config.js';
 import { pushCloud } from './cloud-sync.js';
+import { displayPseudo, filterBlocked, hidePlayer, isBlocked } from './moderation.js';
+import { FIREBASE_DB_URL } from './config.js';
+import { appCheckHeader } from './appcheck.js';
 
 export const LB_FILTERS_KEY = 'roadtap_lb_filters_v1';
 export function loadLbFilters() {
@@ -86,6 +89,83 @@ function attachDuel(row, e, me) {
   }
 }
 
+let pendingReport = null;
+
+function attachModeration(row, e, me) {
+  if (me || !e) return;
+  const hide = document.createElement('button');
+  hide.className = 'btn small lb-mod';
+  hide.textContent = 'Masquer';
+  hide.title = 'Masquer ce joueur';
+  hide.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    hidePlayer(e);
+    toast('Joueur masqué sur cet appareil');
+    renderLeaderboard();
+  });
+  const report = document.createElement('button');
+  report.className = 'btn small lb-mod';
+  report.textContent = 'Signaler';
+  report.title = 'Signaler ce joueur';
+  report.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    pendingReport = e;
+    const sub = $('#report-modal-sub');
+    if (sub) sub.textContent = `Signaler ${displayPseudo(e.pseudo)} — le signalement part vers la modération.`;
+    const modal = $('#report-modal');
+    if (modal) {
+      modal.classList.remove('hidden');
+      modal.classList.add('active');
+    }
+  });
+  row.appendChild(hide);
+  row.appendChild(report);
+}
+
+async function sendReport() {
+  const e = pendingReport;
+  const modal = $('#report-modal');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('active');
+  }
+  if (!e) return;
+  if (!app.save.uid || !getAuthToken()) {
+    toast('Connecte-toi pour signaler un joueur');
+    return;
+  }
+  const reason = String(($('#report-reason') && $('#report-reason').value) || '').slice(0, 120);
+  try {
+    const headers = { 'Content-Type': 'application/json', ...(await appCheckHeader()) };
+    const res = await fetch(`${FIREBASE_DB_URL.replace(/\/$/, '')}/reports.json?auth=${encodeURIComponent(getAuthToken())}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        reporterUid: app.save.uid,
+        targetUid: e.uid || '',
+        targetPseudo: String(e.pseudo || '').slice(0, 16),
+        reason,
+        date: Date.now(),
+      }),
+    });
+    toast(res.ok ? 'Signalement envoyé. Merci.' : 'Signalement impossible pour le moment — écris à contact@roadtap.uk');
+  } catch {
+    toast('Signalement impossible — écris à contact@roadtap.uk');
+  }
+  pendingReport = null;
+}
+
+on('btn-report-send', 'click', () => { sfx.click(); sendReport(); });
+on('btn-report-cancel', 'click', () => {
+  sfx.click();
+  pendingReport = null;
+  const modal = $('#report-modal');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('active');
+  }
+});
+
 function paintMeCard(el, top, opts) {
   if (!el) return;
   const idx = (top || []).findIndex((e) => isMeEntry(e));
@@ -98,7 +178,7 @@ function paintMeCard(el, top, opts) {
   const e = top[idx];
   el.classList.remove('hidden');
   el.hidden = false;
-  el.innerHTML = `<span class="lb-me-kicker">Ta position</span><span class="lb-me-rank">#${idx + 1}</span><span class="lb-me-name">${escapeHtml(e.pseudo || 'Toi')}</span><span class="lb-me-score">${opts.scoreOf(e)}</span>`;
+  el.innerHTML = `<span class="lb-me-kicker">Ta position</span><span class="lb-me-rank">#${idx + 1}</span><span class="lb-me-name">${escapeHtml(displayPseudo(e.pseudo) || 'Toi')}</span><span class="lb-me-score">${opts.scoreOf(e)}</span>`;
 }
 
 function paintPodium(el, top, opts) {
@@ -124,7 +204,7 @@ function paintPodium(el, top, opts) {
     const me = isMeEntry(e);
     const slot = document.createElement('div');
     slot.className = `lb-podium-slot ${m.cls}` + (me ? ' me' : '');
-    slot.innerHTML = `<div class="lb-podium-medal">${m.place}</div><div class="lb-podium-place">${m.label}</div><div class="lb-podium-name${me ? ' me' : ''}">${escapeHtml(e.pseudo || 'Anonyme')}</div>${opts.podiumScoreOf ? opts.podiumScoreOf(e) : `<div class="lb-podium-score">${opts.scoreOf(e)}</div>`}<div class="lb-podium-level">${escapeHtml(levelLabel(e) || '—')}</div>`;
+    slot.innerHTML = `<div class="lb-podium-medal">${m.place}</div><div class="lb-podium-place">${m.label}</div><div class="lb-podium-name${me ? ' me' : ''}">${escapeHtml(displayPseudo(e.pseudo) || 'Anonyme')}</div>${opts.podiumScoreOf ? opts.podiumScoreOf(e) : `<div class="lb-podium-score">${opts.scoreOf(e)}</div>`}<div class="lb-podium-level">${escapeHtml(levelLabel(e) || '—')}</div>`;
     attachDuel(slot, e, me);
     el.appendChild(slot);
   }
@@ -429,7 +509,7 @@ export async function renderLeaderboard() {
       // v1.3.68/70 : la difficulté active filtre (même avec un niveau choisi) ; on garde TOUT pour trier après
       const all = await leaderboard.getAll(app.lbFilter);
       stScores = leaderboard.getLbStatus(); // v1.3.88 : AVANT getSpeedrunAll (qui écrase le statut)
-      top = leaderboard.dedupeByPlayer(leaderboard.filterLevel(all, app.lbLevelFilter), 'score');
+      top = filterBlocked(leaderboard.dedupeByPlayer(leaderboard.filterLevel(all, app.lbLevelFilter), 'score'));
       // v1.3.68 : colonne temps — meilleur temps speedrun de chaque joueur (même difficulté, même filtre niveau)
       try {
         const srAll = await leaderboard.getSpeedrunAll(); // v1.3.74 : toutes les entrées (plus de dedupe global)
@@ -440,7 +520,7 @@ export async function renderLeaderboard() {
     // v1.3.70 : tri Score (défaut) ou Temps — on voit le meilleur score ET le meilleur temps
     if (!isReact && !isSeason) top = leaderboard.sortLbRows(top, app.lbSort, timeByPlayer);
     else if (isSeason) top = leaderboard.sortLbRows(top, app.lbSort, null); // v1.3.81 : tri saison (score/temps sans map speedrun)
-    top = top.slice(0, 50);
+    top = filterBlocked(top).slice(0, 50);
   } catch {
     top = [];
   }
@@ -516,8 +596,9 @@ export async function renderLeaderboard() {
     // v1.3.68 : colonne temps à côté du score (sauf onglet réaction) — '—' si le joueur n'a pas de temps speedrun ici
     const timeCell = timeCellHtml(e, isSr, isReact, timeByPlayer, timeLevelByPlayer);
     const badge = me && store.isSupporter() ? ' <span class="supporter-badge inline">★ Supporter</span>' : '';
-    row.innerHTML = `<span class="lb-rank">${i + 1}</span><span class="lb-name${me ? ' me' : ''}">${escapeHtml(e.pseudo || 'Anonyme')}${badge}</span><span class="lb-level">${escapeHtml(levelLabel(e))}</span><span class="lb-score">${right}</span>${timeCell}`;
+    row.innerHTML = `<span class="lb-rank">${i + 1}</span><span class="lb-name${me ? ' me' : ''}">${escapeHtml(displayPseudo(e.pseudo) || 'Anonyme')}${badge}</span><span class="lb-level">${escapeHtml(levelLabel(e))}</span><span class="lb-score">${right}</span>${timeCell}`;
     attachDuel(row, e, me);
+    attachModeration(row, e, me);
     list.appendChild(row);
   });
 }

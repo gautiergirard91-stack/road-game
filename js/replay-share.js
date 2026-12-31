@@ -9,6 +9,7 @@ import { startLevel, startGhostChallenge } from './session.js';
 import { decodeReplay, readReplayFromLocation, runToSharePayload, buildReplayUrl, buildChallengeUrl } from './replay-codec.js';
 import { challengeShareMessage } from './ghost.js';
 import { shareScoreCard } from './share-card.js';
+import { isBlocked } from './moderation.js';
 
 export function shareableRunFrom(rep, extras = {}) {
   if (!rep || !Array.isArray(rep.taps) || !rep.taps.length) return null;
@@ -106,6 +107,7 @@ export function hideGhostChooser() {
 export function showGhostChooser(decoded) {
   const el = $('#ghost-chooser');
   if (!el || !decoded) return false;
+  if (isBlocked({ pseudo: decoded.playerName, uid: decoded.uid })) return false;
   const level = decoded.levelId === DAILY_LEVEL_ID
     ? dailyLevelMatchingSeed(decoded.seed)
     : findLevelById(decoded.levelId);

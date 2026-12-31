@@ -9,6 +9,8 @@ describe('CORS allowlist', () => {
     const env = { ENV: 'production' };
     assert.equal(isAllowedOrigin('https://roadtap.uk', env), true);
     assert.equal(isAllowedOrigin('https://www.roadtap.uk', env), true);
+    assert.equal(isAllowedOrigin('capacitor://localhost', env), true);
+    assert.equal(isAllowedOrigin('https://localhost', env), true);
     assert.equal(isAllowedOrigin('http://localhost:8080', env), false);
     assert.equal(isAllowedOrigin('https://evil.example', env), false);
   });

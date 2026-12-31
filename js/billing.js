@@ -2,6 +2,7 @@
 // Achats non consommables, 100 % cosmétiques. Hors TWA : repli web sans erreur bloquante.
 import { IAP_SKU_IDS, findIapSku } from './data.js';
 import * as store from './store.js';
+import { billingBackend } from './platform.js';
 
 export const PLAY_BILLING_METHOD = 'https://play.google.com/billing';
 
@@ -92,12 +93,30 @@ async function restoreFromService() {
   return owned;
 }
 
+export function getBillingBackend() {
+  return billingBackend();
+}
+
 export async function initBilling() {
   state.ready = false;
   state.available = false;
   state.service = null;
   state.details = {};
   state.lastError = '';
+  if (billingBackend() === 'storekit') {
+    try {
+      const sk = await import('./billing-storekit.js');
+      const res = await sk.initStoreKit();
+      state.available = Boolean(res && res.available);
+      state.details = (res && res.details) || {};
+    } catch (e) {
+      state.available = false;
+      state.lastError = String((e && e.message) || e || 'storekit');
+    }
+    state.ready = true;
+    notify();
+    return getBillingState();
+  }
   const w = root();
   if (!w || typeof w.getDigitalGoodsService !== 'function') {
     state.ready = true;
@@ -130,6 +149,12 @@ export async function purchaseSku(skuId) {
   const sku = findIapSku(skuId);
   if (!sku) return { ok: false, reason: 'unknown' };
   if (store.ownsIap(skuId)) return { ok: true, alreadyOwned: true, skuId };
+  if (billingBackend() === 'storekit') {
+    const sk = await import('./billing-storekit.js');
+    const res = await sk.purchaseStoreKit(skuId);
+    if (res && res.ok) notify();
+    return res;
+  }
   if (!state.available || !state.service) {
     return { ok: false, reason: 'unavailable' };
   }
@@ -165,6 +190,16 @@ export async function purchaseSku(skuId) {
 }
 
 export async function restorePurchases() {
+  if (billingBackend() === 'storekit') {
+    try {
+      const sk = await import('./billing-storekit.js');
+      const res = await sk.restoreStoreKit();
+      notify();
+      return res;
+    } catch (e) {
+      return { ok: false, restored: [], available: true, message: String((e && e.message) || e) };
+    }
+  }
   if (!state.available || !state.service) {
     // Hors TWA : on ré-applique seulement ce qui est déjà dans la save (cloud / local).
     const local = store.get().iapSkus || [];

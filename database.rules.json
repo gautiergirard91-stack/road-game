@@ -4,7 +4,7 @@
       ".read": true,
       "$mode": {
         "$id": {
-          ".write": "!data.exists() && newData.exists() && newData.hasChildren(['pseudo','score','level','mode','date','lines']) && auth != null && newData.child('uid').val() == auth.uid && newData.child('score').val() <= 1000000 && newData.child('lines').val() >= 1 && newData.child('lines').val() <= 10000 && newData.child('score').val() <= newData.child('lines').val() * 1600 && (!newData.child('avgMs').exists() || (newData.child('avgMs').val() >= 0 && newData.child('avgMs').val() <= 2000)) && (!newData.child('biasMs').exists() || (newData.child('biasMs').val() >= -1000 && newData.child('biasMs').val() <= 1000)) && (!newData.child('misses').exists() || (newData.child('misses').val() >= 0 && newData.child('misses').val() <= 1000)) && (!newData.child('hash').exists() || newData.child('hash').val().matches(/^[0-9a-f]{64}$/)) && newData.child('pseudo').val().length <= 16 && newData.child('aids').val() != true && newData.child('wideWindows').val() != true"
+          ".write": "auth != null && ((!data.exists() && newData.exists() && newData.hasChildren(['pseudo','score','level','mode','date','lines']) && newData.child('uid').val() == auth.uid && newData.child('score').val() <= 1000000 && newData.child('lines').val() >= 1 && newData.child('lines').val() <= 10000 && newData.child('score').val() <= newData.child('lines').val() * 1600 && (!newData.child('avgMs').exists() || (newData.child('avgMs').val() >= 0 && newData.child('avgMs').val() <= 2000)) && (!newData.child('biasMs').exists() || (newData.child('biasMs').val() >= -1000 && newData.child('biasMs').val() <= 1000)) && (!newData.child('misses').exists() || (newData.child('misses').val() >= 0 && newData.child('misses').val() <= 1000)) && (!newData.child('hash').exists() || newData.child('hash').val().matches(/^[0-9a-f]{64}$/)) && newData.child('pseudo').val().length <= 16 && newData.child('aids').val() != true && newData.child('wideWindows').val() != true) || (data.exists() && !newData.exists() && data.child('uid').val() == auth.uid))"
         },
         ".indexOn": [
           "score"
@@ -15,7 +15,7 @@
       ".read": true,
       "$level": {
         "$id": {
-          ".write": "!data.exists() && newData.exists() && newData.hasChildren(['pseudo','timeMs','level','date','lines']) && auth != null && newData.child('uid').val() == auth.uid && newData.child('timeMs').val() >= 1000 && newData.child('timeMs').val() <= 3600000 && newData.child('lines').val() >= 1 && newData.child('lines').val() <= 10000 && newData.child('timeMs').val() >= newData.child('lines').val() * 400 && (!newData.child('score').exists() || newData.child('score').val() <= newData.child('lines').val() * 1600) && (!newData.child('avgMs').exists() || (newData.child('avgMs').val() >= 0 && newData.child('avgMs').val() <= 2000)) && (!newData.child('misses').exists() || (newData.child('misses').val() >= 0 && newData.child('misses').val() <= 1000)) && (!newData.child('biasMs').exists() || (newData.child('biasMs').val() >= -1000 && newData.child('biasMs').val() <= 1000)) && (!newData.child('hash').exists() || newData.child('hash').val().matches(/^[0-9a-f]{64}$/)) && newData.child('pseudo').val().length <= 16 && newData.child('aids').val() != true && newData.child('wideWindows').val() != true"
+          ".write": "auth != null && ((!data.exists() && newData.exists() && newData.hasChildren(['pseudo','timeMs','level','date','lines']) && newData.child('uid').val() == auth.uid && newData.child('timeMs').val() >= 1000 && newData.child('timeMs').val() <= 3600000 && newData.child('lines').val() >= 1 && newData.child('lines').val() <= 10000 && newData.child('timeMs').val() >= newData.child('lines').val() * 400 && (!newData.child('score').exists() || newData.child('score').val() <= newData.child('lines').val() * 1600) && (!newData.child('avgMs').exists() || (newData.child('avgMs').val() >= 0 && newData.child('avgMs').val() <= 2000)) && (!newData.child('misses').exists() || (newData.child('misses').val() >= 0 && newData.child('misses').val() <= 1000)) && (!newData.child('biasMs').exists() || (newData.child('biasMs').val() >= -1000 && newData.child('biasMs').val() <= 1000)) && (!newData.child('hash').exists() || newData.child('hash').val().matches(/^[0-9a-f]{64}$/)) && newData.child('pseudo').val().length <= 16 && newData.child('aids').val() != true && newData.child('wideWindows').val() != true) || (data.exists() && !newData.exists() && data.child('uid').val() == auth.uid))"
         },
         ".indexOn": [
           "timeMs"
@@ -27,7 +27,7 @@
       "$week": {
         "$mode": {
           "$id": {
-            ".write": "!data.exists() && newData.exists() && newData.hasChildren(['pseudo','score','level','mode','date','lines']) && auth != null && newData.child('uid').val() == auth.uid && newData.child('score').val() <= 1000000 && newData.child('lines').val() >= 1 && newData.child('lines').val() <= 10000 && newData.child('score').val() <= newData.child('lines').val() * 1600 && newData.child('pseudo').val().length <= 16 && newData.child('aids').val() != true && newData.child('wideWindows').val() != true"
+            ".write": "auth != null && ((!data.exists() && newData.exists() && newData.hasChildren(['pseudo','score','level','mode','date','lines']) && newData.child('uid').val() == auth.uid && newData.child('score').val() <= 1000000 && newData.child('lines').val() >= 1 && newData.child('lines').val() <= 10000 && newData.child('score').val() <= newData.child('lines').val() * 1600 && newData.child('pseudo').val().length <= 16 && newData.child('aids').val() != true && newData.child('wideWindows').val() != true) || (data.exists() && !newData.exists() && data.child('uid').val() == auth.uid))"
           },
           ".indexOn": [
             "score"
@@ -39,7 +39,7 @@
       ".read": true,
       "$day": {
         "$id": {
-          ".write": "$day.matches(/^\\d{4}-\\d{2}-\\d{2}$/) && !data.exists() && newData.exists() && newData.hasChildren(['pseudo','score','level','mode','date','lines','day']) && auth != null && newData.child('uid').val() == auth.uid && newData.child('day').val() == $day && newData.child('score').val() <= 1000000 && newData.child('lines').val() >= 1 && newData.child('lines').val() <= 10000 && newData.child('score').val() <= newData.child('lines').val() * 1600 && newData.child('pseudo').val().length <= 16 && newData.child('aids').val() != true && newData.child('wideWindows').val() != true"
+          ".write": "$day.matches(/^\\d{4}-\\d{2}-\\d{2}$/) && auth != null && ((!data.exists() && newData.exists() && newData.hasChildren(['pseudo','score','level','mode','date','lines','day']) && newData.child('uid').val() == auth.uid && newData.child('day').val() == $day && newData.child('score').val() <= 1000000 && newData.child('lines').val() >= 1 && newData.child('lines').val() <= 10000 && newData.child('score').val() <= newData.child('lines').val() * 1600 && newData.child('pseudo').val().length <= 16 && newData.child('aids').val() != true && newData.child('wideWindows').val() != true) || (data.exists() && !newData.exists() && data.child('uid').val() == auth.uid))"
         },
         ".indexOn": [
           "score"
@@ -50,7 +50,7 @@
       ".read": true,
       "$day": {
         "$id": {
-          ".write": "!data.exists() && newData.exists() && newData.hasChildren(['pseudo','score','mode','date']) && auth != null && newData.child('uid').val() == auth.uid && newData.child('score').val() <= 1000000 && newData.child('pseudo').val().length <= 16 && newData.child('aids').val() != true && newData.child('wideWindows').val() != true && (!newData.child('target').exists() || (newData.child('mode').val() == 'duel' && newData.child('target').val().length <= 16 && newData.child('levelId').exists()))"
+          ".write": "auth != null && ((!data.exists() && newData.exists() && newData.hasChildren(['pseudo','score','mode','date']) && newData.child('uid').val() == auth.uid && newData.child('score').val() <= 1000000 && newData.child('pseudo').val().length <= 16 && newData.child('aids').val() != true && newData.child('wideWindows').val() != true && (!newData.child('target').exists() || (newData.child('mode').val() == 'duel' && newData.child('target').val().length <= 16 && newData.child('levelId').exists()))) || (data.exists() && !newData.exists() && data.child('uid').val() == auth.uid))"
         },
         ".indexOn": [
           "score"
@@ -60,16 +60,23 @@
     "friendRequests": {
       "$toUid": {
         ".read": "auth != null && auth.uid == $toUid",
+        ".write": "auth != null && auth.uid == $toUid && !newData.exists()",
         "$fromUid": {
           ".read": "auth != null && (auth.uid == $toUid || auth.uid == $fromUid)",
-          ".write": "auth != null && ((!data.exists() && newData.exists() && newData.hasChildren(['fromPseudo','fromUid','status','date']) && newData.child('fromUid').val() == auth.uid && newData.child('status').val() == 'pending' && newData.child('fromPseudo').val().length <= 16) || (data.exists() && auth.uid == $toUid && (newData.child('status').val() == 'accepted' || newData.child('status').val() == 'refused') && (!newData.child('fromUid').exists() || newData.child('fromUid').val() == data.child('fromUid').val()) && (!newData.child('fromPseudo').exists() || newData.child('fromPseudo').val() == data.child('fromPseudo').val())) || (data.exists() && auth.uid == $toUid && !newData.exists()))"
+          ".write": "auth != null && ((!data.exists() && newData.exists() && newData.hasChildren(['fromPseudo','fromUid','status','date']) && newData.child('fromUid').val() == auth.uid && newData.child('status').val() == 'pending' && newData.child('fromPseudo').val().length <= 16) || (data.exists() && auth.uid == $toUid && (newData.child('status').val() == 'accepted' || newData.child('status').val() == 'refused') && (!newData.child('fromUid').exists() || newData.child('fromUid').val() == data.child('fromUid').val()) && (!newData.child('fromPseudo').exists() || newData.child('fromPseudo').val() == data.child('fromPseudo').val())) || (data.exists() && !newData.exists() && (auth.uid == $toUid || auth.uid == $fromUid)))"
         }
       }
     },
     "players": {
       "$id": {
         ".read": "auth != null && auth.uid == $id",
-        ".write": "auth != null && auth.uid == $id && newData.exists()"
+        ".write": "auth != null && auth.uid == $id"
+      }
+    },
+    "reports": {
+      ".read": false,
+      "$id": {
+        ".write": "auth != null && !data.exists() && newData.exists() && newData.hasChildren(['reporterUid','targetPseudo','date']) && newData.child('reporterUid').val() == auth.uid && newData.child('targetPseudo').val().length <= 16 && (!newData.child('reason').exists() || newData.child('reason').val().length <= 120)"
       }
     },
     "analytics": {

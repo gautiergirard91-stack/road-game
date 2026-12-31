@@ -1,7 +1,7 @@
 import { app } from './state.js';
 import { $, $$, on, escapeHtml, toast } from './dom.js';
 import { LEVELS, THEMES, SKINS, ALL_SKINS, EFFECTS, DIFFICULTIES, CURRENCIES, WINDOWS, ACHIEVEMENTS, THEME_SHOP, ENDLESS_LEVEL, WEEKEND_LEVEL, WEEKLY_LEVEL, PACKS, SOUND_PACKS, IAP_SKUS, TRAILS, findSkin, findTrail } from './data.js';
-import { isBillingAvailable, formatSkuPrice, purchaseSku, restorePurchases, getBillingState } from './billing.js';
+import { isBillingAvailable, formatSkuPrice, purchaseSku, restorePurchases, getBillingState, getBillingBackend } from './billing.js';
 import { Game, CAR_STYLE_LABEL, renderCarPreview, renderEffectPreview, renderThemePreview, renderPackPreview, renderSoundPreview, renderGarageRoadPreview, previewReducedMotion, liveTrailBadgeLabel, trailChipActive } from './game.js';
 import * as store from './store.js';
 import { sfx, setEnabled, setMusicEnabled, unlockAudio, pauseAudio, resumeAudio, applySoundPack, setMusicCombo, musicComboForJudge, musicSting, musicVictory, scheduleLineBeat, clearLineBeats, musicKick, musicLineAnchor } from './audio.js';
@@ -419,9 +419,12 @@ export function renderSupportShop() {
   const billingOn = isBillingAvailable();
   const note = $('#iap-web-note');
   if (note) {
+    const backend = getBillingBackend();
     note.textContent = billingOn
-      ? 'Paiement Google Play — 100 % cosmétique, sans pub, sans avantage en jeu.'
-      : 'Achats disponibles via l\'app Google Play — toujours 100 % sans pub';
+      ? (backend === 'storekit'
+        ? 'Paiement App Store — 100 % cosmétique, sans pub, sans avantage en jeu.'
+        : 'Paiement Google Play — 100 % cosmétique, sans pub, sans avantage en jeu.')
+      : 'Achats disponibles via l\'app Google Play ou l\'app iOS — toujours 100 % sans pub';
     note.classList.toggle('iap-web', !billingOn);
   }
   for (const sku of IAP_SKUS) {
@@ -447,7 +450,7 @@ export function renderSupportShop() {
       if (trailPick) setPreviewTrail(trailPick.id);
       setPreviewNote(sku.name);
       if (!billingOn) {
-        toast('Achats disponibles via l\'app Google Play — toujours 100 % sans pub');
+        toast('Achats disponibles via l\'app Google Play ou l\'app iOS — toujours 100 % sans pub');
         renderShop();
         return;
       }
@@ -466,7 +469,7 @@ export function renderSupportShop() {
         toast('Achat annulé');
         btn.disabled = false;
       } else if (res.reason === 'unavailable') {
-        toast('Achats disponibles via l\'app Google Play — toujours 100 % sans pub');
+        toast('Achats disponibles via l\'app Google Play ou l\'app iOS — toujours 100 % sans pub');
         btn.disabled = false;
       } else {
         toast('Achat impossible pour le moment — réessaie plus tard');
@@ -551,15 +554,16 @@ export async function restorePurchasesFromUi() {
     return res;
   }
   const billing = getBillingState();
+  const storeName = getBillingBackend() === 'storekit' ? 'App Store' : 'Google Play';
   if (!billing.available) {
     toast(store.get().iapSkus.length
-      ? 'Achats déjà présents sur cet appareil. Pour restaurer depuis Google Play, ouvre l\'app Android.'
-      : 'Achats disponibles via l\'app Google Play — toujours 100 % sans pub');
+      ? `Achats déjà présents sur cet appareil. Pour restaurer depuis ${storeName}, ouvre l'app native.`
+      : 'Achats disponibles via l\'app Google Play ou l\'app iOS — toujours 100 % sans pub');
   } else if (res.restored.length) {
     toast(`Achats restaurés : ${res.restored.length} pack${res.restored.length > 1 ? 's' : ''} débloqué${res.restored.length > 1 ? 's' : ''}`);
     pushCloud();
   } else {
-    toast('Aucun achat Google Play à restaurer');
+    toast(`Aucun achat ${storeName} à restaurer`);
   }
   renderShop();
   renderGarage();

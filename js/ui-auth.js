@@ -8,7 +8,9 @@ import { coinsForResult, accuracy, avgReaction, biasReaction, levelSeed, weekKey
 import { Tutorial } from './tutorial.js';
 import * as leaderboard from './leaderboard.js';
 import * as cloudsave from './cloudsave.js';
-import { restoreGoogleSession, setAuthToken, getAuthToken, signOutGoogle, isGoogleAuthConfigured, signInWithPopupGoogle } from './auth.js';
+import { restoreGoogleSession, setAuthToken, getAuthToken, signOutGoogle, isGoogleAuthConfigured, signInGoogle, signInApple } from './auth.js';
+import { isNativeIOS } from './platform.js';
+import { validatePseudo, pseudoErrorMessage } from './moderation.js';
 import { initAppCheck, installAppCheckFetch, appCheckDebug, warmAppCheck } from './appcheck.js';
 import { logEvent } from './analytics.js';
 import { VERSION } from './config.js';
@@ -27,7 +29,8 @@ export function noteRestoredPseudo(hadPseudo) { // v1.3.89 : toast + UI quand le
 
 export async function completeGoogleSignIn(sess) {
   setAuthToken(sess.idToken);
-  store.setGoogleAccount(sess.uid, sess.email, sess.refreshToken);
+  store.setGoogleAccount(sess.uid, sess.email, sess.refreshToken, { provider: sess.provider, appleAuthToken: sess.appleAuthToken });
+  try { window.__ROADTAP_LAST_PROVIDER__ = sess.provider || 'google'; } catch { /* ignore */ }
   sfx.coin();
   // v1.3.37 : si la modale forcée est ouverte, on pré-remplit le pseudo depuis le compte Google
   const pmodal = $('#pseudo-modal');
@@ -83,12 +86,16 @@ export function updateGoogleStatus() {
   const el = $('#google-status');
   const out = $('#btn-google-out');
   const popup = $('#btn-google-popup');
+  const apple = $('#btn-apple-signin');
   if (popup) popup.classList.toggle('hidden', !isGoogleAuthConfigured() || !!app.save.uid);
+  if (apple) apple.classList.toggle('hidden', !isNativeIOS() || !!app.save.uid);
   if (el) {
     el.textContent = app.save.uid
-      ? `🔗 Compte Google lié : ${app.save.googleEmail || app.save.uid}`
+      ? `🔗 Compte lié : ${app.save.googleEmail || app.save.uid}`
       : isGoogleAuthConfigured()
-        ? 'Connecte-toi avec Google : ta progression sera sauvegardée dans le cloud (sécurisé, liée à ton compte) sur tous tes appareils.'
+        ? (isNativeIOS()
+          ? 'Connecte-toi avec Google ou Apple : ta progression sera sauvegardée dans le cloud sur tous tes appareils.'
+          : 'Connecte-toi avec Google : ta progression sera sauvegardée dans le cloud (sécurisé, liée à ton compte) sur tous tes appareils.')
         : 'Google Sign-In non configuré (clés dans js/config.js — voir docs/FIREBASE.md §5). Sans Google, la progression reste locale (cet appareil uniquement).';
   }
   if (out) out.classList.toggle('hidden', !app.save.uid);
@@ -154,7 +161,7 @@ on('btn-pseudo', 'click', () => {
 // v1.3.38 : UNIQUE bouton de connexion Google — popup SDK Firebase chargé depuis gstatic
 on('btn-google-popup', 'click', () => {
   sfx.click();
-  signInWithPopupGoogle()
+  signInGoogle()
     .then((sess) => {
       if (sess && sess.uid) completeGoogleSignIn(sess);
       else toast('❌ Connexion Google annulée');
@@ -162,6 +169,18 @@ on('btn-google-popup', 'click', () => {
     .catch((err) => {
       console.error('[auth] popup error:', err);
       toast('❌ Connexion Google impossible : ' + (err && err.message ? err.message : 'erreur inconnue') + ' — vérifie les domaines autorisés (docs/FIREBASE.md §5)');
+    });
+});
+on('btn-apple-signin', 'click', () => {
+  sfx.click();
+  signInApple()
+    .then((sess) => {
+      if (sess && sess.uid) completeGoogleSignIn(sess);
+      else toast('Connexion Apple annulée');
+    })
+    .catch((err) => {
+      console.error('[auth] apple error:', err);
+      toast('Connexion Apple impossible : ' + (err && err.message ? err.message : 'erreur inconnue'));
     });
 });
 on('btn-google-out', 'click', () => {
@@ -193,15 +212,22 @@ on('btn-pseudo-cancel', 'click', () => {
 on('pseudo-input', 'input', () => updatePseudoSaveState()); // v1.3.37 : réactive Enregistrer dès qu'un pseudo est tapé
 on('btn-pseudo-save', 'click', () => {
   // v1.3.40 : plus besoin de Google pour jouer — seul le pseudo est obligatoire en mode forcé
-  const p = $('#pseudo-input').value.trim().slice(0, 16);
+  const raw = $('#pseudo-input').value.trim().slice(0, 16);
+  const checked = validatePseudo(raw);
+  const p = checked.ok ? checked.pseudo : '';
   // v1.3.84 : le pseudo n'est enregistrable QU'APRÈS connexion Google
   if (!app.save.uid) {
     toast("🔑 Connecte ton compte Google d'abord (bouton ci-dessus), puis choisis ton pseudo 🏆");
     sfx.miss?.();
     return;
   }
-  if (app.pseudoForced && !p) {
+  if (app.pseudoForced && !raw) {
     toast('Choisis un pseudo pour jouer 🙂 (16 caractères max)');
+    sfx.miss?.();
+    return;
+  }
+  if (raw && !checked.ok) {
+    toast(pseudoErrorMessage(checked.reason));
     sfx.miss?.();
     return;
   }
